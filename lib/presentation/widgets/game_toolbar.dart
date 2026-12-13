@@ -49,6 +49,7 @@ class GameToolbar extends StatelessWidget {
         icon: Icons.edit_outlined,
         label: l.pencil,
         selected: pencil,
+        isToggle: true,
         onTap: onPencil,
       ),
       _Tool(
@@ -58,13 +59,18 @@ class GameToolbar extends StatelessWidget {
         onTap: onHint,
       ),
     ];
-    return Row(
-      children: [
-        for (var i = 0; i < tools.length; i++) ...[
-          if (i > 0) const SizedBox(width: SudokuTokens.space2),
-          Expanded(child: tools[i]),
+    // Rótulos curtos em largura fixa: a fonte do sistema amplia até 1,3×,
+    // sem cortar as palavras (DS-09).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Row(
+        children: [
+          for (var i = 0; i < tools.length; i++) ...[
+            if (i > 0) const SizedBox(width: SudokuTokens.space2),
+            Expanded(child: tools[i]),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -75,10 +81,12 @@ class _Tool extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.isToggle = false,
     super.key,
   });
 
   final IconData icon;
+  final bool isToggle;
   final String label;
   final VoidCallback? onTap;
   final bool selected;
@@ -92,7 +100,8 @@ class _Tool extends StatelessWidget {
         : (enabled ? t.ink : t.inkMuted.withValues(alpha: 0.5));
     return Semantics(
       button: true,
-      toggled: selected ? true : null,
+      // O lápis é lido como alternância, ligado ou desligado (QA-05).
+      toggled: isToggle ? selected : null,
       enabled: enabled,
       label: label,
       excludeSemantics: true,

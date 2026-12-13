@@ -67,24 +67,26 @@ O status de cada item está na tabela a seguir (✅ aplicado, ⏭️ adiado, ⛔
 
 | Achados | Status | O que foi feito |
 |---|---|---|
-| AR-01, AR-02, AR-12 | ⏳ | |
-| AR-03 | ⏳ | |
-| AR-04, QA-09 | ⏳ | |
-| AR-08, QA-07, QA-08, AR-09, QA-10, AR-13 | ⏳ | |
-| MG-01–MG-08, JE-02–JE-04 | ⏳ | |
-| JE-01 | ⏳ | |
-| JE-05, JE-06, QA-14, NU-01, DS-12 | ⏳ | |
-| NU-02, DS-03, JE-09, DS-02, QA-03 | ⏳ | |
-| DS-06 | ⏳ | |
-| DS-01, NU-08 | ⏳ | |
-| DS-07, JE-14, NU-09, NU-03 | ⏳ | |
-| NU-04, NU-05, NU-06, JE-07, NU-07 | ⏳ | |
-| JE-08, DS-10, NU-11 | ⏳ | |
-| JE-10, JE-11, JE-12, NU-12, QA-02 | ⏳ | |
-| QA-01, QA-05, QA-06, QA-13 | ⏳ | |
-| DS-04, DS-05, QA-15 | ⏳ | |
-| DS-08, DS-09, NU-10, QA-11, DS-13, NU-15, DS-14, QA-04 | ⏳ | |
-| DS-16, NU-13, DS-15, NU-14 | ⏳ | |
-| AR-06 | ⏳ | |
-| AR-10, AR-11 | ⏳ | |
-| AR-05 | ⏳ | |
+| AR-01, AR-02, AR-12 | ✅ | Fila única de gravação, `.tmp` único, testes de concorrência (D76) |
+| AR-03 | ✅ | Arquivo ilegível guardado à parte (D77) |
+| AR-04, QA-09 | ✅ | Invariantes conferidas na leitura (D77) |
+| AR-08, QA-07, QA-08, AR-09, QA-10, AR-13 | ✅ | D89 |
+| MG-01–MG-08, JE-02–JE-04 | ✅ | Rater por técnicas, cavada guiada, níveis sem sobreposição (D78, D79) |
+| JE-01 | ✅ | D82 |
+| JE-05, JE-06, QA-14, NU-01, DS-12 | ✅ | D81, D82 |
+| NU-02, DS-03, JE-09, DS-02, QA-03 | ✅ | D81 |
+| DS-06 | ✅ | D81 |
+| DS-01, NU-08 | ✅ | D90 |
+| DS-07, JE-14, NU-09, NU-03 | ✅ | D84, D90 |
+| NU-04, NU-05, NU-06, JE-07, NU-07 | ✅ | D84; rascunhos de 13 px |
+| JE-08, DS-10, NU-11 | ✅ | D80 (com o destaque ligado, o contador continua, como manda o RF10) |
+| JE-10, JE-11, JE-12, NU-12, QA-02 | ✅ | D83, D85 |
+| QA-01, QA-05, QA-06, QA-13 | ✅ | D85 (navegação por linha ou bloco adiada) |
+| DS-04, DS-05, QA-15 | ✅ | D90 |
+| DS-08, DS-09, NU-10, QA-11, DS-13, NU-15, DS-14, QA-04 | ✅ | D90 |
+| DS-16, NU-13, DS-15, NU-14 | ✅ | D91 (o botão de descarte mantém o destaque, com texto que diz o resultado) |
+| AR-06 | ✅ | D88 |
+| AR-10, AR-11 | ✅ | D86, D87 |
+| AR-05 | ⏭️ | D92 |
+| AR-07, DS-17, QA-12 | ⏭️ | D92 (QA-12 melhorou: linhas finas e destaques mais fortes, mas sem chegar a 3:1) |
+| JE-13, estatísticas, tutorial | ⛔ | Contrariam a PRD (D92) |

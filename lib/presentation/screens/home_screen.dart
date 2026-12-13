@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sudoku/app/routes.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 import 'package:sudoku/presentation/widgets/discard_dialog.dart';
@@ -25,6 +27,18 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _starting = false;
 
+  /// Nível sendo gerado e se a geração já passou de 150 ms: só então a linha
+  /// mostra um indicador, para não piscar nas gerações rápidas (DS-04).
+  Difficulty? _startingLevel;
+  bool _slow = false;
+  Timer? _slowTimer;
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
+  }
+
   GameController get _controller => ref.read(gameControllerProvider.notifier);
 
   Future<void> _startLevel(Difficulty d) async {
@@ -38,10 +52,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
       if (!ok || !mounted) return;
     }
-    setState(() => _starting = true);
+    setState(() {
+      _starting = true;
+      _startingLevel = d;
+    });
+    _slowTimer = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) setState(() => _slow = true);
+    });
     final started = await _controller.startNew(d);
+    _slowTimer?.cancel();
     if (!mounted) return;
-    setState(() => _starting = false);
+    setState(() {
+      _starting = false;
+      _startingLevel = null;
+      _slow = false;
+    });
     if (started) {
       context.go(Routes.game);
     } else {
@@ -49,6 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l.generationFailed),
+          duration: const Duration(seconds: 8),
           action: SnackBarAction(
             label: l.tryAgain,
             onPressed: () => _startLevel(d),
@@ -106,13 +132,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: Text(
-                l.difficulty,
-                style: TextStyle(
-                  fontSize: 18,
-                  height: 24 / 18,
-                  fontWeight: FontWeight.w600,
-                  color: t.ink,
+              // Título de seção para o leitor de tela (QA-13).
+              child: Semantics(
+                header: true,
+                child: Text(
+                  l.difficulty,
+                  style: TextStyle(
+                    fontSize: 18,
+                    height: 24 / 18,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
                 ),
               ),
             ),
@@ -125,7 +155,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             const SizedBox(height: SudokuTokens.space3),
-            _LevelList(busy: _starting, onSelect: _startLevel),
+            _LevelList(
+              busy: _starting,
+              loading: _slow ? _startingLevel : null,
+              onSelect: _startLevel,
+            ),
           ],
         ),
       ),
@@ -203,9 +237,12 @@ class _ResumeCard extends StatelessWidget {
 }
 
 class _LevelList extends StatelessWidget {
-  const new({required this.busy, required this.onSelect});
+  const new({required this.busy, required this.onSelect, this.loading});
 
   final bool busy;
+
+  /// Nível cuja partida está sendo gerada.
+  final Difficulty? loading;
   final ValueChanged<Difficulty> onSelect;
 
   @override
@@ -237,7 +274,16 @@ class _LevelList extends StatelessWidget {
                           style: SudokuTokens.button.copyWith(color: t.ink),
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 20, color: t.inkMuted),
+                      if (loading == levels[i])
+                        SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: t.inkMuted,
+                          ),
+                        )
+                      else
+                        Icon(Icons.chevron_right, size: 20, color: t.inkMuted),
                     ],
                   ),
                 ),

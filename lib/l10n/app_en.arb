@@ -24,7 +24,7 @@
   },
   "continueGame": "Continue",
   "discardTitle": "Discard the game in progress?",
-  "discardBody": "The {level} game, with {time} played, will be deleted to start a new one.",
+  "discardBody": "Your {level} game, with {time} played, will be deleted to start a new one.",
   "@discardBody": {
     "placeholders": {
       "level": {
@@ -36,8 +36,8 @@
     }
   },
   "cancel": "Cancel",
-  "discard": "Discard",
-  "generationFailed": "Couldn't create the puzzle.",
+  "discard": "Discard and start",
+  "generationFailed": "Couldn't create the game.",
   "tryAgain": "Try again",
   "pause": "Pause",
   "resume": "Resume",
@@ -51,7 +51,7 @@
   },
   "paused": "Paused",
   "gamePaused": "Game paused",
-  "backToHome": "Back to home",
+  "backToHome": "Back to start",
   "mistakes": "Mistakes",
   "mistakesLabel": "{count, plural, =1{1 mistake} other{{count} mistakes}}",
   "@mistakesLabel": {
@@ -111,14 +111,17 @@
     }
   },
   "gameCompleted": "Puzzle solved",
-  "completionCaption": "Time · {level} · Mistakes: {count}",
+  "completionCaption": "{level} · {mistakes} · {hints}",
   "@completionCaption": {
     "placeholders": {
       "level": {
         "type": "String"
       },
-      "count": {
-        "type": "int"
+      "mistakes": {
+        "type": "String"
+      },
+      "hints": {
+        "type": "String"
       }
     }
   },
@@ -132,18 +135,101 @@
   },
   "general": "General",
   "game": "Game",
-  "feedback": "Feedback",
+  "feedback": "Vibration and sound",
   "language": "Language",
-  "languageSystem": "System language",
+  "languageSystem": "System default",
   "languagePortuguese": "Português (Brasil)",
   "languageEnglish": "English",
   "theme": "Theme",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "themeSystem": "System",
+  "themeSystem": "System default",
   "highlightErrors": "Highlight mistakes",
   "showTimer": "Show timer",
   "hideCompletedNumbers": "Hide completed numbers on the keypad",
   "vibration": "Vibration",
-  "sound": "Sound"
+  "sound": "Sound",
+  "noteKey": "Note {n}",
+  "@noteKey": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hintsLabel": "{count, plural, =0{no hints} =1{1 hint} other{{count} hints}}",
+  "@hintsLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mistakesCount": "{count, plural, =0{0 mistakes} =1{1 mistake} other{{count} mistakes}}",
+  "@mistakesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boardHelp": "Tap a cell, then a number",
+  "pencilOn": "Pencil on: numbers become notes",
+  "givenCell": "This number is part of the puzzle",
+  "filledCell": "Erase the number before adding notes",
+  "hintPlaced": "Hint: {n} at row {row}, column {col}",
+  "@hintPlaced": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "movePlaced": "{n} at row {row}, column {col}",
+  "@movePlaced": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "moveWrong": "{n} at row {row}, column {col}, wrong",
+  "@moveWrong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "moveErased": "Erased row {row}, column {col}",
+  "@moveErased": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "moveUndone": "Undone",
+  "moveRedone": "Redone"
 }

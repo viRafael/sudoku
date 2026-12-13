@@ -1,10 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sudoku/app/routes.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
@@ -23,6 +26,27 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
   bool _starting = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Anuncia o resultado ao leitor de tela, que não muda de foco sozinho
+    // ao trocar de rota (QA-01).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final session = ref.read(gameControllerProvider)?.session;
+      if (!mounted || session == null) return;
+      final l = AppLocalizations.of(context);
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          '${l.gameCompleted}. ${formatElapsed(session.elapsed)}. '
+          '${l.mistakesCount(session.mistakes)}, '
+          '${l.hintsLabel(session.hintsUsed)}.',
+          Directionality.of(context),
+        ),
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);
@@ -34,6 +58,8 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
     final level = difficultyLabel(context, session.difficulty);
 
     Future<void> newGame() async {
+      // Dois toques no mesmo quadro não geram duas partidas (QA-10).
+      if (_starting) return;
       setState(() => _starting = true);
       final ok = await ref
           .read(gameControllerProvider.notifier)
@@ -43,8 +69,13 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
       if (ok) {
         context.go(Routes.game);
       } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l.generationFailed)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l.generationFailed),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(label: l.tryAgain, onPressed: newGame),
+          ),
+        );
       }
     }
 
@@ -84,7 +115,11 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                   ),
                   const SizedBox(height: SudokuTokens.space1),
                   Text(
-                    l.completionCaption(level, session.mistakes),
+                    l.completionCaption(
+                      level,
+                      l.mistakesCount(session.mistakes),
+                      l.hintsLabel(session.hintsUsed),
+                    ),
                     textAlign: TextAlign.center,
                     style: SudokuTokens.caption.copyWith(color: t.inkMuted),
                   ),

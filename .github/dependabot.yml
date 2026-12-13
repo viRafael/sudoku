@@ -1,0 +1,10 @@
+# Atualizações das actions fixadas por SHA (AR-10). Os pacotes Dart ficam
+# de fora: a versão do Flutter é fixa e as dependências mudam com ela.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

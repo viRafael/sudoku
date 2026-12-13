@@ -1,0 +1,37 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/repositories/game_repository.dart';
+import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/services/puzzle_generator.dart';
+import 'package:sudoku/presentation/feedback_service.dart';
+
+// Dependências de que a apresentação precisa, declaradas pelas interfaces do
+// domínio. As implementações concretas entram em `app/providers.dart` (no
+// app) ou nos falsos dos testes, como overrides. Assim a apresentação não
+// importa `data` nem `dart:io` (AR-06).
+
+Never _missing(String name) =>
+    throw UnimplementedError('$name precisa de um override (app/providers)');
+
+final gameRepositoryProvider = Provider<GameRepository>(
+  (ref) => _missing('gameRepositoryProvider'),
+);
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => _missing('settingsRepositoryProvider'),
+);
+
+final puzzleGeneratorProvider = Provider<PuzzleGenerator>(
+  (ref) => _missing('puzzleGeneratorProvider'),
+);
+
+final feedbackServiceProvider = Provider<FeedbackService>(
+  (ref) => const FeedbackService(),
+);
+
+/// Configurações lidas antes do primeiro quadro.
+final initialSettingsProvider = Provider<Settings>((ref) => Settings.defaults);
+
+/// Partida salva encontrada ao abrir o app.
+final initialGameProvider = Provider<GameSession?>((ref) => null);

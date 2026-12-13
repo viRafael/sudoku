@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sudoku/app/routes.dart';
+import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 import 'package:sudoku/presentation/widgets/elapsed_text.dart';
@@ -24,7 +27,7 @@ class GameScreen extends ConsumerWidget {
   static const resumeKey = Key('game-resume');
   static const mistakesKey = Key('game-mistakes');
   static const timerKey = Key('game-timer');
-  static const menuKey = Key('game-menu');
+  static const settingsKey = Key('game-settings');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,15 +57,23 @@ class GameScreen extends ConsumerWidget {
 
     Future<void> openSettings() async {
       final wasRunning = controller.isRunning;
+      final hides = controller.hideCount;
       controller.pause();
       await context.push(Routes.settings);
-      if (wasRunning) controller.resume();
+      // Se o app saiu da tela enquanto as configurações estavam abertas, a
+      // partida fica pausada: a pessoa não estava olhando (QA-08).
+      if (wasRunning && controller.hideCount == hides) controller.resume();
     }
 
+    // Com o destaque de erros desligado, a tecla some quando o número aparece
+    // nove vezes, certo ou não, para não entregar um erro (JE-08).
     final hidden = settings.hideCompletedNumbers
         ? {
             for (var n = 1; n <= 9; n++)
-              if (session.isNumberComplete(n)) n,
+              if (settings.highlightErrors
+                  ? session.isNumberComplete(n)
+                  : session.board.cells.where((c) => c.value == n).length >= 9)
+                n,
           }
         : const <int>{};
 
@@ -71,41 +82,70 @@ class GameScreen extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) leave();
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            child: Column(
-              children: [
-                TopBar(
-                  leading: IconAction(
-                    icon: Icons.arrow_back_ios_new,
-                    size: 20,
-                    tooltip: l.back,
-                    onPressed: leave,
+      child: _Announcer(
+        child: Scaffold(
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: Column(
+                children: [
+                  TopBar(
+                    leading: IconAction(
+                      icon: Icons.arrow_back,
+                      size: 22,
+                      tooltip: l.back,
+                      onPressed: leave,
+                    ),
+                    title: Semantics(
+                      header: true,
+                      child: Text(difficultyLabel(context, session.difficulty)),
+                    ),
+                    trailing: IconAction(
+                      key: settingsKey,
+                      icon: Icons.settings_outlined,
+                      tooltip: l.settings,
+                      onPressed: openSettings,
+                    ),
                   ),
-                  title: Text(difficultyLabel(context, session.difficulty)),
-                  trailing: _GameMenu(onSettings: openSettings),
-                ),
-                const SizedBox(height: SudokuTokens.space3),
-                SizedBox(
-                  height: SudokuTokens.minTouch,
-                  // Linha de altura fixa: a fonte do sistema amplia até 1,5×.
-                  child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.5,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                if (settings.showTimer)
-                                  Flexible(
-                                    child: ElapsedText(
-                                      key: timerKey,
-                                      builder: (context, time) => Text(
-                                        paused ? l.pausedTimer(time) : time,
+                  const SizedBox(height: SudokuTokens.space3),
+                  SizedBox(
+                    height: SudokuTokens.minTouch,
+                    // Linha de altura fixa: a fonte do sistema amplia até 1,5×.
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.5,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  if (settings.showTimer)
+                                    Flexible(
+                                      child: ElapsedText(
+                                        key: timerKey,
+                                        builder: (context, time) => Text(
+                                          paused ? l.pausedTimer(time) : time,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: SudokuTokens.timer.copyWith(
+                                            color: t.inkMuted,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (!paused)
+                                    IconAction(
+                                      key: pauseKey,
+                                      icon: Icons.pause,
+                                      size: 20,
+                                      tooltip: l.pause,
+                                      onPressed: controller.pause,
+                                    ),
+                                  if (paused && !settings.showTimer)
+                                    Flexible(
+                                      child: Text(
+                                        l.paused,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: SudokuTokens.timer.copyWith(
@@ -113,103 +153,192 @@ class GameScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
-                                  ),
-                                if (!paused)
-                                  IconAction(
-                                    key: pauseKey,
-                                    icon: Icons.pause,
-                                    size: 20,
-                                    tooltip: l.pause,
-                                    onPressed: controller.pause,
-                                  ),
-                                if (paused && !settings.showTimer)
-                                  Flexible(
-                                    child: Text(
-                                      l.paused,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SudokuTokens.timer.copyWith(
-                                        color: t.inkMuted,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: SudokuTokens.space2),
-                          _MistakesLabel(
-                            key: mistakesKey,
-                            count: session.mistakes,
-                          ),
-                        ],
+                            // Com o destaque de erros desligado, o contador
+                            // some da partida e o total aparece só na
+                            // conclusão (DS-10, JE-08).
+                            if (settings.highlightErrors) ...[
+                              const SizedBox(width: SudokuTokens.space2),
+                              _MistakesLabel(
+                                key: mistakesKey,
+                                count: session.mistakes,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: SudokuTokens.space3),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, c) {
-                      // O tabuleiro fica com o maior quadrado que cabe,
-                      // reservando a barra de ações logo abaixo dele.
-                      const toolbarSpace =
-                          SudokuTokens.minTouch + SudokuTokens.space3;
-                      final side = math
-                          .max(
-                            0,
-                            math.min(c.maxWidth, c.maxHeight - toolbarSpace),
-                          )
-                          .toDouble();
-                      return Column(
-                        children: [
-                          SizedBox.square(
+                  const SizedBox(height: SudokuTokens.space3),
+                  // O tabuleiro fica centrado no espaço que sobra; ações e
+                  // teclado ficam juntos embaixo, na zona do polegar (DS-07).
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final side = math
+                            .max(0, math.min(c.maxWidth, c.maxHeight))
+                            .toDouble();
+                        return Center(
+                          child: SizedBox.square(
                             dimension: side,
                             child: paused
                                 ? _PausedBoard(label: l.gamePaused)
                                 : const SudokuBoard(),
                           ),
-                          const SizedBox(height: SudokuTokens.space3),
-                          if (!paused)
-                            GameToolbar(
-                              pencil: state.pencil,
-                              canUndo: session.canUndo,
-                              canRedo: session.canRedo,
-                              onUndo: controller.undo,
-                              onRedo: controller.redo,
-                              onPencil: controller.togglePencil,
-                              onHint: controller.hint,
-                            ),
-                        ],
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(height: SudokuTokens.space3),
-                if (paused)
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PrimaryButton(
-                        key: resumeKey,
-                        label: l.resume,
-                        onPressed: controller.resume,
-                      ),
-                      const SizedBox(height: SudokuTokens.space2),
-                      GhostButton(label: l.backToHome, onPressed: leave),
-                    ],
-                  )
-                else
-                  NumberPad(
-                    hidden: hidden,
-                    onNumber: controller.inputNumber,
-                    onErase: controller.erase,
-                  ),
-              ],
+                  if (paused) ...[
+                    const SizedBox(height: SudokuTokens.space6),
+                    PrimaryButton(
+                      key: resumeKey,
+                      label: l.resume,
+                      onPressed: controller.resume,
+                    ),
+                    const SizedBox(height: SudokuTokens.space2),
+                    GhostButton(label: l.backToHome, onPressed: leave),
+                  ] else ...[
+                    const _StatusLine(),
+                    GameToolbar(
+                      pencil: state.pencil,
+                      canUndo: session.canUndo,
+                      canRedo: session.canRedo,
+                      onUndo: controller.undo,
+                      onRedo: controller.redo,
+                      onPencil: controller.togglePencil,
+                      onHint: controller.hint,
+                    ),
+                    const SizedBox(height: SudokuTokens.space3),
+                    NumberPad(
+                      hidden: hidden,
+                      pencil: state.pencil,
+                      onNumber: controller.inputNumber,
+                      onErase: controller.erase,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Linha curta entre o tabuleiro e as ações: diz o que fazer na primeira
+/// jogada (NU-03), lembra que o lápis está ligado (NU-05) e explica um toque
+/// ignorado (NU-04).
+class _StatusLine extends ConsumerWidget {
+  const new();
+
+  static const lineKey = Key('game-status-line');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(gameControllerProvider);
+    if (state == null) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final t = SudokuTokens.of(context);
+    final event = state.event;
+    final String text;
+    if (event != null && event.isRejection) {
+      text = event.kind == GameEventKind.rejectedGiven
+          ? l.givenCell
+          : l.filledCell;
+    } else if (state.pencil) {
+      text = l.pencilOn;
+    } else if (!state.session.canUndo && state.selected == null) {
+      text = l.boardHelp;
+    } else {
+      text = '';
+    }
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
+        height: 36,
+        child: Center(
+          child: Text(
+            text,
+            key: lineKey,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: SudokuTokens.caption.copyWith(color: t.inkMuted),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Anuncia ao leitor de tela o resultado de cada jogada, já que o tabuleiro
+/// não muda o foco (QA-01, QA-02).
+class _Announcer extends ConsumerWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(gameControllerProvider.select((s) => s?.event), (_, event) {
+      final st = ref.read(gameControllerProvider);
+      if (event == null || st == null) return;
+      final l = AppLocalizations.of(context);
+      final i = event.cell;
+      final row = Board.rowOf(i) + 1;
+      final col = Board.colOf(i) + 1;
+      final value = st.session.board[i].value;
+      final showErrors = ref.read(settingsControllerProvider).highlightErrors;
+      final message = switch (event.kind) {
+        GameEventKind.placed => l.movePlaced(value, row, col),
+        GameEventKind.mistake =>
+          showErrors
+              ? l.moveWrong(value, row, col)
+              : l.movePlaced(value, row, col),
+        GameEventKind.noted => describeCell(
+          l,
+          st.session,
+          i,
+          showErrors: showErrors,
+        ),
+        GameEventKind.erased => l.moveErased(row, col),
+        GameEventKind.hint => l.hintPlaced(value, row, col),
+        GameEventKind.undone =>
+          '${l.moveUndone}. '
+              '${describeCell(l, st.session, i, showErrors: showErrors)}',
+        GameEventKind.redone =>
+          '${l.moveRedone}. '
+              '${describeCell(l, st.session, i, showErrors: showErrors)}',
+        GameEventKind.rejectedGiven => l.givenCell,
+        GameEventKind.rejectedFilled => l.filledCell,
+      };
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          message,
+          Directionality.of(context),
+        ),
+      );
+    });
+    ref.listen(gameControllerProvider.select((s) => s?.session.isPaused), (
+      prev,
+      paused,
+    ) {
+      if (prev == null || paused == null || prev == paused) return;
+      final l = AppLocalizations.of(context);
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          paused ? l.gamePaused : l.resume,
+          Directionality.of(context),
+        ),
+      );
+    });
+    return child;
   }
 }
 
@@ -228,6 +357,7 @@ class _MistakesLabel extends StatelessWidget {
     );
     return Semantics(
       label: l.mistakesLabel(count),
+      liveRegion: true,
       excludeSemantics: true,
       child: Text.rich(
         TextSpan(
@@ -257,6 +387,7 @@ class _PausedBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = SudokuTokens.of(context);
+    // Rótulo numa pílula, legível sobre os números apagados (DS-08).
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -264,34 +395,26 @@ class _PausedBoard extends StatelessWidget {
           opacity: 0.25,
           child: IgnorePointer(child: ExcludeSemantics(child: SudokuBoard())),
         ),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: SudokuTokens.title.copyWith(color: t.ink),
-        ),
-      ],
-    );
-  }
-}
-
-class _GameMenu extends StatelessWidget {
-  const new({required this.onSettings});
-
-  final VoidCallback onSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = SudokuTokens.of(context);
-    return PopupMenuButton<void>(
-      key: GameScreen.menuKey,
-      tooltip: l.moreOptions,
-      icon: Icon(Icons.more_horiz, color: t.ink),
-      color: t.surface,
-      itemBuilder: (context) => [
-        PopupMenuItem<void>(
-          onTap: onSettings,
-          child: Text(l.settings, style: SudokuTokens.body),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: BorderRadius.circular(SudokuTokens.radiusMd),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x261A1714),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: SudokuTokens.title.copyWith(color: t.ink),
+            ),
+          ),
         ),
       ],
     );

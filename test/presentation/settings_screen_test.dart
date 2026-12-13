@@ -27,7 +27,8 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget);
     }
-    expect(find.text('System language'), findsOneWidget);
+    // Idioma e tema usam o mesmo rótulo para "do sistema".
+    expect(find.text('System default'), findsNWidgets(2));
     Switch sw(String name) =>
         tester.widget<Switch>(find.byKey(SettingsScreen.switchKey(name)));
     expect(sw('highlightErrors').value, isTrue);

@@ -59,6 +59,21 @@ void main() {
       expect(contrast(t.inkMuted, t.surface), greaterThan(4.5));
       expect(contrast(t.error, t.surface), greaterThan(4.5));
       expect(contrast(t.onAccent, t.accent), greaterThan(4.5));
+      // Números do tabuleiro (texto grande, mínimo 3:1) sobre todos os
+      // fundos de célula.
+      for (final bg in [t.surface, t.highlight, t.sameNumber]) {
+        expect(contrast(t.ink, bg), greaterThan(4.5));
+        expect(contrast(t.inkEntry, bg), greaterThan(4.5));
+        expect(contrast(t.error, bg), greaterThan(4));
+      }
+      expect(contrast(t.inkEntryOnSelected, t.selectedCell), greaterThan(3));
+      expect(contrast(t.errorOnSelected, t.selectedCell), greaterThan(4.5));
+      // Pistas e números do jogador se distinguem.
+      expect(t.inkEntry, isNot(t.ink));
+      // Elevação: cards (surface) mais claros que a página nos dois temas.
+      final up =
+          t.surface.computeLuminance() > t.surfaceRaised.computeLuminance();
+      expect(up, isTrue);
     }
   });
 }

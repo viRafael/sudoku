@@ -19,6 +19,12 @@ class FeedbackService {
     if (s.sound) unawaited(SystemSound.play(SystemSoundType.alert));
   }
 
+  /// Toque ignorado (pista, lápis sobre número): um clique bem leve, sem som,
+  /// diferente do toque aceito.
+  void rejected(Settings s) {
+    if (s.vibration) unawaited(HapticFeedback.lightImpact());
+  }
+
   /// Partida concluída.
   void completed(Settings s) {
     if (s.vibration) unawaited(HapticFeedback.mediumImpact());
