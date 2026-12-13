@@ -1,0 +1,19 @@
+# Lint estrito: very_good_analysis + modos estritos da linguagem.
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - build/**
+    - android/**
+    - lib/l10n/generated/**
+    - '**/*.g.dart'
+
+linter:
+  rules:
+    # O app não é uma biblioteca publicada: documentar cada membro público
+    # das telas gera ruído. O motor (packages/sudoku_engine) mantém a regra.
+    public_member_api_docs: false
