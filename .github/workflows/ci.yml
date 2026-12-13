@@ -11,9 +11,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
+# Sem bloco concurrency: quando o release chama este workflow, os dois
+# grupos colidiriam e um cancelaria o outro.
 
 env:
   FLUTTER_VERSION: '3.50.3'

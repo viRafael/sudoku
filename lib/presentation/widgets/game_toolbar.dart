@@ -102,9 +102,10 @@ class _Tool extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            height: SudokuTokens.minTouch,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: SudokuTokens.minTouch),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 20, color: fg),
