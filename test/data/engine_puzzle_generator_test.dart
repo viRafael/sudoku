@@ -11,6 +11,8 @@ void main() {
         final puzzle = await const EnginePuzzleGenerator().generate(d);
         final clues = puzzle.givens.where((v) => v != 0).length;
         expect(clues, inInclusiveRange(d.minClues, d.maxClues));
+        final score = const engine.Rater().rate(puzzle.givens).score;
+        expect(score, inInclusiveRange(d.minScore, d.maxScore));
         expect(const engine.Solver().countSolutions(puzzle.givens), 1);
         expect(engine.Validator.isSolved(puzzle.solution), isTrue);
         expect(
@@ -27,18 +29,17 @@ void main() {
     expect(puzzle.solution.length, 81);
   });
 
-  test('perfis espelham os níveis', () {
+  test('perfis espelham os níveis e não se sobrepõem', () {
     final p = EnginePuzzleGenerator.profileFor(Difficulty.expert);
     expect(p.minClues, 22);
     expect(p.maxClues, 27);
-    expect(p.techniques, engine.TechniqueRequirement.beyondSingles);
-    expect(
-      EnginePuzzleGenerator.profileFor(Difficulty.hard).techniques,
-      engine.TechniqueRequirement.any,
-    );
-    expect(
-      EnginePuzzleGenerator.profileFor(Difficulty.easy).techniques,
-      engine.TechniqueRequirement.singlesOnly,
-    );
+    expect(p.minScore, 4.2);
+    expect(p.maxScore, 7);
+    for (var i = 1; i < Difficulty.values.length; i++) {
+      expect(
+        Difficulty.values[i].minScore,
+        greaterThan(Difficulty.values[i - 1].maxScore),
+      );
+    }
   });
 }

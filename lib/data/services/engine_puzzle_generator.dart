@@ -28,13 +28,8 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
       engine.GenerationProfile(
         minClues: d.minClues,
         maxClues: d.maxClues,
-        techniques: switch (d.techniques) {
-          RequiredTechniques.singlesOnly =>
-            engine.TechniqueRequirement.singlesOnly,
-          RequiredTechniques.any => engine.TechniqueRequirement.any,
-          RequiredTechniques.beyondSingles =>
-            engine.TechniqueRequirement.beyondSingles,
-        },
+        minScore: d.minScore,
+        maxScore: d.maxScore,
       );
 
   static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) =>

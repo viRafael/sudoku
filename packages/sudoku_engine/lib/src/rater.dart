@@ -1,85 +1,635 @@
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:sudoku_engine/src/grid.dart';
 
-/// Avalia que técnicas um puzzle exige.
+/// Técnicas de resolução humana, da mais simples à mais difícil, com a nota
+/// de cada uma numa escala parecida com a do Sudoku Explainer.
 ///
-/// Hoje só reconhece as duas técnicas mais simples: *naked single* (a célula
-/// só tem um candidato) e *hidden single* (o número só cabe em uma célula da
-/// unidade). Isso basta para garantir que os níveis Fácil e Médio se resolvem
-/// sem tentativa e erro.
+/// A nota de um puzzle é a da técnica mais difícil que ele exige quando o
+/// jogador usa sempre a mais simples disponível.
+enum Technique {
+  /// O número só cabe numa célula do bloco.
+  hiddenSingleBox(1.2),
+
+  /// O número só cabe numa célula da linha ou da coluna.
+  hiddenSingleLine(1.5),
+
+  /// A célula só tem um candidato.
+  nakedSingle(2.3),
+
+  /// Num bloco, o número só cabe numa linha ou coluna: sai do resto dela.
+  pointing(2.6),
+
+  /// Numa linha ou coluna, o número só cabe num bloco: sai do resto dele.
+  claiming(2.8),
+
+  /// Duas células da unidade com os mesmos dois candidatos.
+  nakedPair(3),
+
+  /// Peixe de tamanho 2.
+  xWing(3.2),
+
+  /// Dois números que só cabem nas mesmas duas células da unidade.
+  hiddenPair(3.4),
+
+  /// Três células da unidade com três candidatos no total.
+  nakedTriple(3.6),
+
+  /// Peixe de tamanho 3.
+  swordfish(3.8),
+
+  /// Três números que só cabem nas mesmas três células da unidade.
+  hiddenTriple(4),
+
+  /// Duas linhas (ou colunas) com o número em só duas células, alinhadas
+  /// numa ponta: o número sai de quem vê as duas outras pontas.
+  skyscraper(4),
+
+  /// Uma linha e uma coluna com o número em só duas células, ligadas por um
+  /// bloco: o número sai de quem vê as duas outras pontas.
+  twoStringKite(4.1),
+
+  /// Pivô {a,b} com pinças {a,c} e {b,c}: c sai de quem vê as duas pinças.
+  xyWing(4.2),
+
+  /// Pivô {a,b,c} com pinças {a,c} e {b,c}: c sai de quem vê os três.
+  xyzWing(4.4),
+
+  /// Supor um dos dois candidatos de uma célula leva, só com singles, a um
+  /// absurdo: o candidato sai. É tentativa e erro de um nível.
+  contradiction(7);
+
+  new(this.score);
+
+  /// Nota da técnica.
+  final double score;
+}
+
+/// Avaliação de um puzzle.
+@immutable
+final class Rating {
+  /// Cria uma avaliação.
+  const new({
+    required this.score,
+    required this.hardest,
+    required this.isSolved,
+    required this.steps,
+  });
+
+  /// Nota de um puzzle que as técnicas conhecidas não resolvem.
+  static const unsolvedScore = 10.0;
+
+  /// Nota do puzzle: a da técnica mais difícil usada, ou [unsolvedScore] se
+  /// as técnicas conhecidas não bastarem (ou o tabuleiro for inválido).
+  final double score;
+
+  /// Técnica mais difícil usada, ou `null` se nenhuma foi necessária.
+  final Technique? hardest;
+
+  /// As técnicas conhecidas resolveram o puzzle até o fim.
+  final bool isSolved;
+
+  /// Quantas vezes cada técnica foi usada.
+  final Map<Technique, int> steps;
+
+  @override
+  String toString() =>
+      'Rating(${score.toStringAsFixed(1)}, ${hardest?.name}, '
+      '${isSolved ? 'resolvido' : 'travado'})';
+}
+
+/// Avalia a dificuldade de um puzzle resolvendo-o como uma pessoa.
+///
+/// Em cada passo aplica a técnica mais simples que faz progresso (coloca um
+/// número ou elimina um candidato) e recomeça. Tabuleiros com conflito ou sem
+/// solução recebem [Rating.unsolvedScore] e `isSolved == false`.
 class Rater {
   /// Cria um avaliador sem estado.
   const new();
 
-  /// Indica se [cells] pode ser resolvido apenas com singles.
-  bool solvableWithSingles(List<int> cells) {
+  /// Avalia [cells]. Com [upTo], só usa técnicas até essa (inclusive).
+  Rating rate(List<int> cells, {Technique upTo = Technique.contradiction}) =>
+      _rate(cells, upTo, null);
+
+  /// Como [rate], mas confere depois de cada passo que nenhuma técnica tirou
+  /// de uma célula o valor de [solution]. Lança [StateError] se tirar.
+  @visibleForTesting
+  Rating rateChecked(List<int> cells, List<int> solution) =>
+      _rate(cells, Technique.contradiction, solution);
+
+  Rating _rate(List<int> cells, Technique upTo, List<int>? solution) {
     checkShape(cells);
-    final grid = Uint8List.fromList(cells);
-    final cand = Uint16List(cellCount);
-
-    void recompute() {
-      final rows = Uint16List(size);
-      final cols = Uint16List(size);
-      final boxes = Uint16List(size);
-      for (var i = 0; i < cellCount; i++) {
-        final v = grid[i];
-        if (v == 0) continue;
-        final bit = bitOf(v);
-        rows[rowOf[i]] |= bit;
-        cols[colOf[i]] |= bit;
-        boxes[boxOf[i]] |= bit;
-      }
-      for (var i = 0; i < cellCount; i++) {
-        cand[i] = grid[i] != 0
-            ? 0
-            : ~(rows[rowOf[i]] | cols[colOf[i]] | boxes[boxOf[i]]) &
-                  allCandidates;
-      }
-    }
-
-    var progress = true;
-    while (progress) {
-      progress = false;
-      recompute();
-      // Naked singles.
-      for (var i = 0; i < cellCount; i++) {
-        if (grid[i] != 0) continue;
-        final mask = cand[i];
-        if (mask == 0) return false;
-        if (bitCount[mask] == 1) {
-          // Um número por vez: os candidatos são recalculados antes do
-          // próximo, então nunca dois singles conflitantes entram juntos.
-          grid[i] = lowestValue(mask);
-          progress = true;
+    final state = _State.fromGivens(cells);
+    final steps = <Technique, int>{};
+    if (state == null) return _stuck(steps, null);
+    Technique? hardest;
+    while (!state.isSolved) {
+      if (state.isBroken) return _stuck(steps, hardest);
+      Technique? used;
+      for (final t in Technique.values) {
+        if (t.index > upTo.index) break;
+        if (state.apply(t)) {
+          used = t;
           break;
         }
       }
-      if (progress) continue;
-      // Hidden singles.
-      for (final unit in units) {
-        for (var v = 1; v <= size && !progress; v++) {
-          final bit = bitOf(v);
-          var where = -1;
-          var hits = 0;
-          for (final i in unit) {
-            if (grid[i] == v) {
-              hits = -1;
-              break;
-            }
-            if (cand[i] & bit != 0) {
-              where = i;
-              hits++;
-            }
+      if (used == null) return _stuck(steps, hardest);
+      if (solution != null) state.checkAgainst(solution, used);
+      steps[used] = (steps[used] ?? 0) + 1;
+      if (hardest == null || used.index > hardest.index) hardest = used;
+    }
+    return Rating(
+      score: hardest?.score ?? 0,
+      hardest: hardest,
+      isSolved: true,
+      steps: Map.unmodifiable(steps),
+    );
+  }
+
+  /// Indica se [cells] pode ser resolvido apenas com singles. Tabuleiros com
+  /// conflito devolvem `false`.
+  bool solvableWithSingles(List<int> cells) =>
+      rate(cells, upTo: Technique.nakedSingle).isSolved;
+
+  static Rating _stuck(Map<Technique, int> steps, Technique? hardest) => Rating(
+    score: Rating.unsolvedScore,
+    hardest: hardest,
+    isSolved: false,
+    steps: Map.unmodifiable(steps),
+  );
+}
+
+/// As 20 células que dividem linha, coluna ou bloco com cada célula.
+final List<Uint8List> _peers = List.unmodifiable([
+  for (var i = 0; i < cellCount; i++)
+    Uint8List.fromList([
+      for (var j = 0; j < cellCount; j++)
+        if (j != i &&
+            (rowOf[i] == rowOf[j] ||
+                colOf[i] == colOf[j] ||
+                boxOf[i] == boxOf[j]))
+          j,
+    ]),
+]);
+
+bool _sees(int a, int b) =>
+    a != b &&
+    (rowOf[a] == rowOf[b] || colOf[a] == colOf[b] || boxOf[a] == boxOf[b]);
+
+/// Números e candidatos durante a resolução.
+final class _State {
+  new _(this.values, this.cand);
+
+  /// Estado inicial, ou `null` se as pistas tiverem conflito.
+  static _State? fromGivens(List<int> cells) {
+    final s = _State._(Uint8List(cellCount), Uint16List(cellCount))
+      ..cand.fillRange(0, cellCount, allCandidates);
+    for (var i = 0; i < cellCount; i++) {
+      final v = cells[i];
+      if (v == 0) continue;
+      if (v < 1 || v > size || s.cand[i] & bitOf(v) == 0) return null;
+      s.place(i, v);
+    }
+    return s;
+  }
+
+  final Uint8List values;
+  final Uint16List cand;
+
+  _State clone() =>
+      _State._(Uint8List.fromList(values), Uint16List.fromList(cand));
+
+  bool get isSolved => !values.contains(0);
+
+  void checkAgainst(List<int> solution, Technique used) {
+    for (var i = 0; i < cellCount; i++) {
+      final ok = values[i] == 0
+          ? cand[i] & bitOf(solution[i]) != 0
+          : values[i] == solution[i];
+      if (!ok) throw StateError('${used.name} errou na célula $i');
+    }
+  }
+
+  /// Alguma célula vazia ficou sem candidatos, ou algum número não cabe
+  /// mais em lugar nenhum de uma unidade.
+  bool get isBroken {
+    for (var i = 0; i < cellCount; i++) {
+      if (values[i] == 0 && cand[i] == 0) return true;
+    }
+    for (final unit in units) {
+      var seen = 0;
+      for (final i in unit) {
+        seen |= values[i] == 0 ? cand[i] : bitOf(values[i]);
+      }
+      if (seen != allCandidates) return true;
+    }
+    return false;
+  }
+
+  void place(int i, int v) {
+    values[i] = v;
+    cand[i] = 0;
+    final keep = ~bitOf(v);
+    for (final p in _peers[i]) {
+      cand[p] &= keep;
+    }
+  }
+
+  /// Tira [mask] dos candidatos de [i]. Devolve se mudou algo.
+  bool eliminate(int i, int mask) {
+    if (values[i] != 0 || cand[i] & mask == 0) return false;
+    cand[i] &= ~mask;
+    return true;
+  }
+
+  bool apply(Technique t) => switch (t) {
+    Technique.hiddenSingleBox => _hiddenSingle(18, 27),
+    Technique.hiddenSingleLine => _hiddenSingle(0, 18),
+    Technique.nakedSingle => _nakedSingle(),
+    Technique.pointing => _pointing(),
+    Technique.claiming => _claiming(),
+    Technique.nakedPair => _nakedSubset(2),
+    Technique.xWing => _fish(2),
+    Technique.hiddenPair => _hiddenSubset(2),
+    Technique.nakedTriple => _nakedSubset(3),
+    Technique.swordfish => _fish(3),
+    Technique.hiddenTriple => _hiddenSubset(3),
+    Technique.skyscraper => _skyscraper(),
+    Technique.twoStringKite => _twoStringKite(),
+    Technique.xyWing => _xyWing(),
+    Technique.xyzWing => _xyzWing(),
+    Technique.contradiction => _contradiction(),
+  };
+
+  bool _hiddenSingle(int fromUnit, int toUnit) {
+    for (var u = fromUnit; u < toUnit; u++) {
+      final unit = units[u];
+      for (var v = 1; v <= size; v++) {
+        final bit = bitOf(v);
+        var where = -1;
+        var hits = 0;
+        for (final i in unit) {
+          if (values[i] == v) {
+            hits = -1;
+            break;
           }
-          if (hits == 1) {
-            grid[where] = v;
-            progress = true;
+          if (cand[i] & bit != 0) {
+            where = i;
+            if (++hits > 1) break;
           }
         }
-        if (progress) break;
+        if (hits == 1) {
+          place(where, v);
+          return true;
+        }
       }
     }
-    return !grid.contains(0);
+    return false;
+  }
+
+  bool _nakedSingle() {
+    for (var i = 0; i < cellCount; i++) {
+      if (values[i] == 0 && bitCount[cand[i]] == 1) {
+        place(i, lowestValue(cand[i]));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Células vazias de [unit] que têm o candidato [bit].
+  List<int> _spots(List<int> unit, int bit) => [
+    for (final i in unit)
+      if (values[i] == 0 && cand[i] & bit != 0) i,
+  ];
+
+  bool _pointing() {
+    for (var b = 18; b < 27; b++) {
+      for (var v = 1; v <= size; v++) {
+        final bit = bitOf(v);
+        final spots = _spots(units[b], bit);
+        if (spots.length < 2) continue;
+        final row = rowOf[spots.first];
+        final col = colOf[spots.first];
+        var changed = false;
+        if (spots.every((i) => rowOf[i] == row)) {
+          for (final i in units[row]) {
+            if (boxOf[i] != b - 18) changed |= eliminate(i, bit);
+          }
+        } else if (spots.every((i) => colOf[i] == col)) {
+          for (final i in units[9 + col]) {
+            if (boxOf[i] != b - 18) changed |= eliminate(i, bit);
+          }
+        }
+        if (changed) return true;
+      }
+    }
+    return false;
+  }
+
+  bool _claiming() {
+    for (var u = 0; u < 18; u++) {
+      for (var v = 1; v <= size; v++) {
+        final bit = bitOf(v);
+        final spots = _spots(units[u], bit);
+        if (spots.length < 2) continue;
+        final box = boxOf[spots.first];
+        if (!spots.every((i) => boxOf[i] == box)) continue;
+        var changed = false;
+        for (final i in units[18 + box]) {
+          final inLine = u < 9 ? rowOf[i] == u : colOf[i] == u - 9;
+          if (!inLine) changed |= eliminate(i, bit);
+        }
+        if (changed) return true;
+      }
+    }
+    return false;
+  }
+
+  bool _nakedSubset(int k) {
+    for (final unit in units) {
+      final open = [
+        for (final i in unit)
+          if (values[i] == 0 && bitCount[cand[i]] <= k) i,
+      ];
+      if (open.length < k) continue;
+      for (final combo in _combinations(open, k)) {
+        var union = 0;
+        for (final i in combo) {
+          union |= cand[i];
+        }
+        if (bitCount[union] != k) continue;
+        var changed = false;
+        for (final i in unit) {
+          if (!combo.contains(i)) changed |= eliminate(i, union);
+        }
+        if (changed) return true;
+      }
+    }
+    return false;
+  }
+
+  bool _hiddenSubset(int k) {
+    for (final unit in units) {
+      final placed = unit.fold(
+        0,
+        (m, i) => values[i] == 0 ? m : m | bitOf(values[i]),
+      );
+      final digits = [
+        for (var v = 1; v <= size; v++)
+          if (placed & bitOf(v) == 0 && _spots(unit, bitOf(v)).length <= k) v,
+      ];
+      if (digits.length < k) continue;
+      for (final combo in _combinations(digits, k)) {
+        var mask = 0;
+        final cells = <int>{};
+        for (final v in combo) {
+          mask |= bitOf(v);
+          cells.addAll(_spots(unit, bitOf(v)));
+        }
+        if (cells.length != k) continue;
+        var changed = false;
+        for (final i in cells) {
+          changed |= eliminate(i, ~mask & allCandidates);
+        }
+        if (changed) return true;
+      }
+    }
+    return false;
+  }
+
+  /// X-Wing (k = 2) e Swordfish (k = 3), com linhas e com colunas como base.
+  bool _fish(int k) {
+    for (var v = 1; v <= size; v++) {
+      final bit = bitOf(v);
+      for (final byRow in [true, false]) {
+        // Posições (máscara de 9 bits) do número em cada linha (ou coluna).
+        final base = <int>[];
+        final cover = <int>[];
+        for (var line = 0; line < size; line++) {
+          var positions = 0;
+          for (final i in units[byRow ? line : 9 + line]) {
+            if (values[i] == 0 && cand[i] & bit != 0) {
+              positions |= 1 << (byRow ? colOf[i] : rowOf[i]);
+            }
+          }
+          final n = bitCount[positions];
+          if (n >= 2 && n <= k) {
+            base.add(line);
+            cover.add(positions);
+          }
+        }
+        if (base.length < k) continue;
+        for (final combo in _combinations(
+          List<int>.generate(base.length, (j) => j),
+          k,
+        )) {
+          var union = 0;
+          for (final j in combo) {
+            union |= cover[j];
+          }
+          if (bitCount[union] != k) continue;
+          final lines = {for (final j in combo) base[j]};
+          var changed = false;
+          for (var other = 0; other < size; other++) {
+            if (union & (1 << other) == 0) continue;
+            for (final i in units[byRow ? 9 + other : other]) {
+              final line = byRow ? rowOf[i] : colOf[i];
+              if (!lines.contains(line)) changed |= eliminate(i, bit);
+            }
+          }
+          if (changed) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Pares conjugados do número [bit]: unidades (de [fromUnit] até
+  /// [toUnit]) em que ele cabe em exatamente duas células.
+  List<List<int>> _conjugates(int bit, int fromUnit, int toUnit) => [
+    for (var u = fromUnit; u < toUnit; u++)
+      if (_spots(units[u], bit) case final spots when spots.length == 2) spots,
+  ];
+
+  /// Tira [bit] das células que veem [a] e [b] ao mesmo tempo.
+  bool _eliminateSeenByBoth(int a, int b, int bit) {
+    var changed = false;
+    for (var i = 0; i < cellCount; i++) {
+      if (i != a && i != b && _sees(i, a) && _sees(i, b)) {
+        changed |= eliminate(i, bit);
+      }
+    }
+    return changed;
+  }
+
+  bool _skyscraper() {
+    for (var v = 1; v <= size; v++) {
+      final bit = bitOf(v);
+      for (final byRow in [true, false]) {
+        final links = _conjugates(bit, byRow ? 0 : 9, byRow ? 9 : 18);
+        // Coordenada que precisa coincidir na base: a coluna (ou a linha).
+        int cross(int i) => byRow ? colOf[i] : rowOf[i];
+        for (var a = 0; a < links.length; a++) {
+          for (var b = a + 1; b < links.length; b++) {
+            for (final (baseA, roofA) in [
+              (links[a][0], links[a][1]),
+              (links[a][1], links[a][0]),
+            ]) {
+              for (final (baseB, roofB) in [
+                (links[b][0], links[b][1]),
+                (links[b][1], links[b][0]),
+              ]) {
+                if (cross(baseA) != cross(baseB) ||
+                    cross(roofA) == cross(roofB)) {
+                  continue;
+                }
+                if (_eliminateSeenByBoth(roofA, roofB, bit)) return true;
+              }
+            }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _twoStringKite() {
+    for (var v = 1; v <= size; v++) {
+      final bit = bitOf(v);
+      final rows = _conjugates(bit, 0, 9);
+      final cols = _conjugates(bit, 9, 18);
+      for (final row in rows) {
+        for (final col in cols) {
+          for (final (rowEnd, rowFar) in [(row[0], row[1]), (row[1], row[0])]) {
+            for (final (colEnd, colFar) in [
+              (col[0], col[1]),
+              (col[1], col[0]),
+            ]) {
+              final cells = {rowEnd, rowFar, colEnd, colFar};
+              if (cells.length != 4 || boxOf[rowEnd] != boxOf[colEnd]) {
+                continue;
+              }
+              if (_eliminateSeenByBoth(rowFar, colFar, bit)) return true;
+            }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _xyWing() {
+    for (var pivot = 0; pivot < cellCount; pivot++) {
+      final pm = cand[pivot];
+      if (values[pivot] != 0 || bitCount[pm] != 2) continue;
+      final pincers = [
+        for (final p in _peers[pivot])
+          if (values[p] == 0 &&
+              bitCount[cand[p]] == 2 &&
+              bitCount[cand[p] & pm] == 1)
+            p,
+      ];
+      for (var a = 0; a < pincers.length; a++) {
+        for (var b = a + 1; b < pincers.length; b++) {
+          final x = pincers[a];
+          final y = pincers[b];
+          final cx = cand[x];
+          final cy = cand[y];
+          // As pinças usam números diferentes do pivô e dividem o terceiro.
+          if (cx & pm == cy & pm) continue;
+          final z = cx & cy & ~pm;
+          if (z == 0 || bitCount[z] != 1) continue;
+          var changed = false;
+          for (var i = 0; i < cellCount; i++) {
+            if (i != pivot && _sees(i, x) && _sees(i, y)) {
+              changed |= eliminate(i, z);
+            }
+          }
+          if (changed) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _xyzWing() {
+    for (var pivot = 0; pivot < cellCount; pivot++) {
+      final pm = cand[pivot];
+      if (values[pivot] != 0 || bitCount[pm] != 3) continue;
+      final pincers = [
+        for (final p in _peers[pivot])
+          if (values[p] == 0 && bitCount[cand[p]] == 2 && cand[p] & ~pm == 0) p,
+      ];
+      for (var a = 0; a < pincers.length; a++) {
+        for (var b = a + 1; b < pincers.length; b++) {
+          final x = pincers[a];
+          final y = pincers[b];
+          if (cand[x] | cand[y] != pm) continue;
+          final z = cand[x] & cand[y];
+          if (bitCount[z] != 1) continue;
+          var changed = false;
+          for (var i = 0; i < cellCount; i++) {
+            if (i != pivot &&
+                i != x &&
+                i != y &&
+                _sees(i, pivot) &&
+                _sees(i, x) &&
+                _sees(i, y)) {
+              changed |= eliminate(i, z);
+            }
+          }
+          if (changed) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Supõe cada candidato das células com dois e propaga só singles. Se der
+  /// absurdo, o candidato sai.
+  bool _contradiction() {
+    for (var i = 0; i < cellCount; i++) {
+      if (values[i] != 0 || bitCount[cand[i]] != 2) continue;
+      var mask = cand[i];
+      while (mask != 0) {
+        final v = lowestValue(mask);
+        mask &= mask - 1;
+        final trial = clone()..place(i, v);
+        if (trial._propagateSingles()) {
+          eliminate(i, bitOf(v));
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Aplica singles até travar. Devolve `true` se chegou a um absurdo.
+  bool _propagateSingles() {
+    while (true) {
+      if (isBroken) return true;
+      if (isSolved) return false;
+      if (!(_hiddenSingle(0, 27) || _nakedSingle())) return false;
+    }
+  }
+}
+
+/// Combinações de [k] elementos de [items], em ordem.
+Iterable<List<int>> _combinations(List<int> items, int k) sync* {
+  final n = items.length;
+  final idx = List<int>.generate(k, (i) => i);
+  while (true) {
+    yield [for (final j in idx) items[j]];
+    var p = k - 1;
+    while (p >= 0 && idx[p] == n - k + p) {
+      p--;
+    }
+    if (p < 0) return;
+    idx[p]++;
+    for (var q = p + 1; q < k; q++) {
+      idx[q] = idx[q - 1] + 1;
+    }
   }
 }
