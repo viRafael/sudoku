@@ -34,3 +34,22 @@ estão na PRD e não se repetem aqui.
 | D18 | Faixas da PRD mantidas: 36–40, 32–35, 28–31, 22–27 | Todas alcançadas. Em 100 puzzles Especialista, nenhum saiu com 22 pistas (mínimo 23, a maioria com 24–26): a remoção aleatória raramente chega a 22 | Faixas em `Difficulty` |
 | D19 | Tempo de geração medido na JIT do PC: Fácil 0,5 ms, Médio 0,3 ms, Difícil 0,4 ms e Especialista 1 ms em média (máximo de 11 ms) | Muito abaixo do 1 s do RNF05. No celular deve ficar ordens de grandeza abaixo do limite, mas falta medir em aparelho real | — |
 | D20 | Cobertura do motor: 96,8% das linhas (`coverage`) | Meta de 90% da PRD | — |
+
+## Etapa 3: domínio e casos de uso
+
+| # | Decisão | Motivo | Para mudar |
+|---|---|---|---|
+| D21 | O critério de aceite "um número definitivo não pode ser apagado" foi lido como **pistas iniciais fixas não podem ser apagadas**. Números do jogador sempre podem ser apagados | O RF05 e a regra da borracha mandam apagar qualquer número do jogador; o critério só fecha com eles nessa leitura | `EraseEntry` |
+| D22 | O campo "provisório ou definitivo" de `Cell` foi retirado | As regras dizem que não existe número provisório | — |
+| D23 | Rascunho só em células vazias: tocar um número no modo lápis numa célula preenchida não faz nada | Evita apagar sem querer um número definitivo | `ToggleNote` |
+| D24 | Repetir o mesmo número numa célula não faz nada (não conta erro de novo, não entra no desfazer) | Toque duplo acidental não deve pesar | `PlaceNumber` |
+| D25 | Erro = número diferente da solução (a solução é única). Cada número errado conta 1, inclusive trocar um errado por outro errado | RF10 | `PlaceNumber` |
+| D26 | Desfazer não devolve erros já contados; dica pode ser desfeita e não conta erro | Regra da borracha ("os erros já contabilizados continuam contando") estendida ao desfazer | `UndoMove`, `RequestHint` |
+| D27 | Dica: revela a célula selecionada se ela estiver vazia ou errada. Sem seleção, com pista ou com número correto selecionado, revela a primeira célula vazia ou errada na ordem de leitura e a seleciona | A PRD deixava esse caso em aberto. A ordem de leitura é previsível e testável | `RequestHint` |
+| D28 | Falha de geração: `StartNewGame` devolve `Err`; a interface mostra a mensagem e oferece tentar de novo | Caso em aberto na PRD | `StartNewGame` |
+| D29 | Falha ao salvar não impede a partida; o app salva de novo na próxima ação | PRD, "Erros e robustez" | — |
+| D30 | O tempo de jogo fica em `GameSession.elapsed`; o trecho em curso é medido por um `Stopwatch` na apresentação e somado ao pausar | PRD: cronômetro sem somar tick a tick | `PauseGame` |
+| D31 | Concluir a partida apaga o salvamento; uma partida concluída encontrada no disco é ignorada | Evita "Continuar" numa partida terminada | `CompleteGame`, `ResumeSavedGame` |
+| D32 | Configurações padrão: idioma do celular, tema claro, destacar erros, cronômetro e ocultar números ligados, vibração ligada, som desligado | Tema claro por padrão no sistema de design; os demais como nas telas de referência | `Settings.defaults` |
+| D33 | Entidades com `==` escrito à mão, sem geração de código (freezed) | Poucas classes; menos dependências e nenhum passo de build | — |
+| D34 | Cobertura do domínio: 95,5% das linhas | Meta de 90% da PRD | — |
