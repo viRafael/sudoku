@@ -7,10 +7,14 @@ version: 1.0.0+1
 environment:
   sdk: ^3.14.3
 
+workspace:
+  - packages/sudoku_engine
+
 dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  sudoku_engine: any
 
 dev_dependencies:
   flutter_test:

@@ -21,3 +21,16 @@ estão na PRD e não se repetem aqui.
 | D10 | Removidos `cupertino_icons` e `flutter_lints` do template | O app não usa ícones iOS; o lint foi trocado (D04). APK menor (RNF06) | — |
 | D11 | O template do Flutter 3.50 usa `package:material_ui` (o Material saiu do SDK) | Segue o padrão da versão instalada | — |
 | D12 | APK e AAB não foram gerados localmente: a máquina não tem JDK nem Android SDK, e instalar o JDK exige `sudo` | O CI (etapa 6) é quem compila o Android | Instalar `jdk17-openjdk` e o Android SDK para builds locais |
+
+## Etapa 2: motor (`packages/sudoku_engine`)
+
+| # | Decisão | Motivo | Para mudar |
+|---|---|---|---|
+| D13 | Pub workspace (`workspace:` no `pubspec.yaml` da raiz) em vez de dependência por caminho | Um `pub get` e um lockfile para o app e o motor | `pubspec.yaml` |
+| D14 | Tabuleiro como `List<int>` de 81 valores (0 = vazio) na API do motor | Simples de copiar para o Isolate e de serializar | — |
+| D15 | Solver com MRV (célula com menos candidatos primeiro) | Mantém o backtracking rápido inclusive em puzzles de 17 pistas | — |
+| D16 | Gerador sorteia uma meta dentro da faixa e remove pistas até ela; se o resultado sair da faixa ou não cumprir as técnicas, tenta outra solução (até 100 vezes) e depois lança `GenerationException` | A remoção aleatória para quando nenhuma pista pode sair; repetir é mais simples que remoção guiada | `Generator.generate(maxAttempts:)` |
+| D17 | Dificuldade por pistas **e** técnicas: Fácil e Médio se resolvem só com singles; Difícil sem restrição; Especialista exige mais que singles | A PRD pede que a dificuldade venha das pistas e das técnicas. Sem isso, cerca de 60% dos puzzles Especialista se resolviam só com singles | Perfis em `lib/domain` (`Difficulty`) |
+| D18 | Faixas da PRD mantidas: 36–40, 32–35, 28–31, 22–27 | Todas alcançadas. Em 100 puzzles Especialista, nenhum saiu com 22 pistas (mínimo 23, a maioria com 24–26): a remoção aleatória raramente chega a 22 | Faixas em `Difficulty` |
+| D19 | Tempo de geração medido na JIT do PC: Fácil 0,5 ms, Médio 0,3 ms, Difícil 0,4 ms e Especialista 1 ms em média (máximo de 11 ms) | Muito abaixo do 1 s do RNF05. No celular deve ficar ordens de grandeza abaixo do limite, mas falta medir em aparelho real | — |
+| D20 | Cobertura do motor: 96,8% das linhas (`coverage`) | Meta de 90% da PRD | — |
