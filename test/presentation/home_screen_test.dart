@@ -56,7 +56,7 @@ void main() {
 
     await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.easy)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard'));
+    await tester.tap(find.text('Discard and start'));
     await tester.pumpAndSettle();
     expect(h.generator.requested, [Difficulty.easy]);
     expect(find.byType(GameScreen), findsOneWidget);
@@ -67,7 +67,7 @@ void main() {
     await h.pump(tester);
     await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.expert)));
     await tester.pumpAndSettle();
-    expect(find.text("Couldn't create the puzzle."), findsOneWidget);
+    expect(find.text("Couldn't create the game."), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(GameScreen), findsNothing);
   });

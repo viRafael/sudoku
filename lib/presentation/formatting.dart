@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 
 /// Tempo de jogo como `mm:ss`, ou `h:mm:ss` a partir de uma hora.
@@ -19,4 +21,28 @@ String difficultyLabel(BuildContext context, Difficulty d) {
     Difficulty.hard => l.levelHard,
     Difficulty.expert => l.levelExpert,
   };
+}
+
+/// Descrição da célula para o leitor de tela: "Linha 1, coluna 3: 4".
+String describeCell(
+  AppLocalizations l,
+  GameSession session,
+  int i, {
+  required bool showErrors,
+}) {
+  final c = session.board[i];
+  final where = l.cellLabel(Board.rowOf(i) + 1, Board.colOf(i) + 1);
+  final String what;
+  if (c.isGiven) {
+    what = l.cellGiven(c.value);
+  } else if (!c.isEmpty) {
+    what = showErrors && session.isMistakeAt(i)
+        ? l.cellWrong(c.value)
+        : '${c.value}';
+  } else if (c.hasNotes) {
+    what = l.cellNotes(c.noteList.join(' '));
+  } else {
+    what = l.cellEmpty;
+  }
+  return '$where: $what';
 }

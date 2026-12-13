@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/app/app.dart';
-import 'package:sudoku/app/providers.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/presentation/di.dart';
 import 'package:sudoku/presentation/feedback_service.dart';
 import 'package:sudoku/presentation/widgets/sudoku_board.dart';
 
@@ -17,6 +17,7 @@ class RecordingFeedback extends FeedbackService {
   int taps = 0;
   int mistakes = 0;
   int completions = 0;
+  int rejections = 0;
 
   @override
   void tap(Settings s) => taps++;
@@ -26,6 +27,9 @@ class RecordingFeedback extends FeedbackService {
 
   @override
   void completed(Settings s) => completions++;
+
+  @override
+  void rejected(Settings s) => rejections++;
 }
 
 /// Dependências falsas de um teste de widget.
@@ -65,6 +69,10 @@ class Harness {
     );
     await tester.pumpAndSettle();
   }
+
+  /// O contêiner do Riverpod da árvore montada por [pump].
+  ProviderContainer container(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(SudokuApp)));
 }
 
 /// Toca a célula [index] do tabuleiro.

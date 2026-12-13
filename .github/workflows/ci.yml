@@ -23,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -63,11 +63,14 @@ jobs:
               return 100 * sum(h for _, h in rows) / max(1, sum(t for t, _ in rows))
           engine = pct('packages/sudoku_engine/coverage/lcov.info', ['lib/'])
           domain = pct('coverage/lcov.info', ['lib/domain/'])
-          print(f'motor: {engine:.1f}%  domínio: {domain:.1f}%')
+          data = pct('coverage/lcov.info', ['lib/data/'])
+          print(f'motor: {engine:.1f}%  domínio: {domain:.1f}%  dados: {data:.1f}%')
           with open('${{ github.step_summary }}', 'a') as f:
-              f.write(f'Cobertura: motor {engine:.1f}%, domínio {domain:.1f}%\n')
-          if engine < 90 or domain < 90:
-              raise SystemExit('cobertura abaixo de 90% no motor ou no domínio')
+              f.write(f'Cobertura: motor {engine:.1f}%, domínio {domain:.1f}%, '
+                      f'dados {data:.1f}%\n')
+          # Dados guardam a partida do jogador: piso próprio (AR-12).
+          if engine < 90 or domain < 90 or data < 85:
+              raise SystemExit('cobertura abaixo do piso (motor/domínio 90%, dados 85%)')
           PY
 
   android:
@@ -76,14 +79,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable

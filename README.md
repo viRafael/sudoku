@@ -23,8 +23,9 @@ implementação em [docs/DECISOES.md](docs/DECISOES.md).
 
 ```
 lib/
-  app/            raiz do app, rotas (go_router) e injeção de dependências (Riverpod)
-  presentation/   telas, tabuleiro (CustomPainter), controladores e tema (ThemeExtension)
+  app/            raiz do app, rotas (go_router) e ligação das implementações (Riverpod)
+  presentation/   telas, tabuleiro (CustomPainter), controladores, tema e os provedores
+                  das interfaces (di.dart)
   domain/         entidades imutáveis, casos de uso e interfaces de repositório (Dart puro)
   data/           partida em JSON, configurações em shared_preferences, gerador em Isolate
   l10n/           textos em inglês e português (ARB)
@@ -34,6 +35,7 @@ packages/
 
 As dependências apontam para dentro: a apresentação depende do domínio, os dados
 implementam as interfaces do domínio, e nem o domínio nem o motor importam Flutter.
+Só `app/` e `main.dart` conhecem `data/`; `test/architecture_test.dart` confere.
 
 ## Requisitos para desenvolver
 
@@ -55,13 +57,16 @@ flutter run                          # com um celular ou emulador conectado
 
 - **A cada push e pull request** ([ci.yml](.github/workflows/ci.yml)): formatação,
   `flutter analyze --fatal-infos`, testes do app e do motor, cobertura mínima de 90%
-  no motor e no domínio, e um build de release do APK (assinado com a chave de
+  no motor e no domínio e de 85% nos dados, e um build de release do APK (assinado com a chave de
   debug, só para validar), que também confere a ausência da permissão `INTERNET`.
 - **A cada tag `v*.*.*`** ([release.yml](.github/workflows/release.yml)): roda o
   CI, gera APK e AAB assinados com a chave dos GitHub Secrets e publica uma
-  release com o AAB, o APK universal e um APK por arquitetura (para instalar
-  direto num celular atual, use o `arm64-v8a`). A versão vem da tag
+  release com o AAB e dois APKs: `arm64-v8a` (celulares atuais) e
+  `armeabi-v7a` (celulares antigos de 32 bits). Não há APK universal: o número de
+  versão dele não combinaria com o dos APKs separados. A versão vem da tag
   (`v1.2.0` → `1.2.0`) e o número de build, do número da execução.
+- As actions são fixadas por SHA e o Dependabot propõe as atualizações. Os segredos
+  de assinatura só aparecem nos dois passos que os usam.
 
 ### Assinatura
 

@@ -18,6 +18,8 @@ class BoardPainter extends CustomPainter {
     required this.showErrors,
     required this.semanticLabelFor,
     required this.onCellTap,
+    this.pulseCell,
+    this.pulse = 0,
   });
 
   final GameSession session;
@@ -30,6 +32,11 @@ class BoardPainter extends CustomPainter {
   final bool showErrors;
   final String Function(int index) semanticLabelFor;
   final ValueChanged<int> onCellTap;
+
+  /// Célula que acabou de mudar por dica, desfazer ou refazer, e a
+  /// intensidade (0 a 1) do anel que a marca por um instante (NU-12).
+  final int? pulseCell;
+  final double pulse;
 
   static const double thinLine = 1;
   static const double thickLine = 2;
@@ -75,6 +82,17 @@ class BoardPainter extends CustomPainter {
       );
     }
 
+    final pc = pulseCell;
+    if (pc != null && pulse > 0) {
+      canvas.drawRect(
+        _rect(pc, cell).deflate(2),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = tokens.accent.withValues(alpha: pulse),
+      );
+    }
+
     for (var i = 0; i < Board.cellCount; i++) {
       final c = session.board[i];
       if (!c.isEmpty) {
@@ -89,7 +107,7 @@ class BoardPainter extends CustomPainter {
     if (i == selected) return tokens.selectedCell;
     final value = session.board[i].value;
     final hl = highlightNumber;
-    if (hl != null && value == hl) return tokens.accentSoft;
+    if (hl != null && value == hl) return tokens.sameNumber;
     final sel = selected;
     if (sel != null && Board.sharesUnit(sel, i)) return tokens.highlight;
     return null;
@@ -127,9 +145,13 @@ class BoardPainter extends CustomPainter {
   void _drawNumber(Canvas canvas, int i, double cell) {
     final c = session.board[i];
     final isError = showErrors && session.isMistakeAt(i);
+    final onSelected = i == selected;
+    // Pistas em ink; números do jogador em inkEntry (DS-03).
     final color = isError
-        ? tokens.error
-        : (i == selected ? tokens.onSelectedCell : tokens.ink);
+        ? (onSelected ? tokens.errorOnSelected : tokens.error)
+        : c.isGiven
+        ? (onSelected ? tokens.onSelectedCell : tokens.ink)
+        : (onSelected ? tokens.inkEntryOnSelected : tokens.inkEntry);
     // Erro nunca depende só da cor: fica em negrito e sublinhado.
     final style = SudokuTokens.boardNumber.copyWith(
       fontFamily: fontFamily,
@@ -148,10 +170,11 @@ class BoardPainter extends CustomPainter {
   void _drawNotes(Canvas canvas, int i, double cell) {
     final rect = _rect(i, cell);
     final mini = cell / 3;
-    final style = SudokuTokens.boardPencil.copyWith(
+    final onSelected = i == selected;
+    final base = SudokuTokens.boardPencil.copyWith(
       fontFamily: fontFamily,
-      fontSize: math.min(11, cell * 0.28),
-      color: i == selected ? tokens.onSelectedCell : tokens.inkMuted,
+      fontSize: math.min(13, cell * 0.3),
+      color: onSelected ? tokens.onSelectedCell : tokens.inkMuted,
     );
     for (final n in session.board[i].noteList) {
       final r = (n - 1) ~/ 3;
@@ -160,6 +183,21 @@ class BoardPainter extends CustomPainter {
         rect.left + mini * col + mini / 2,
         rect.top + mini * r + mini / 2,
       );
+      // O candidato do número destacado também acende (JE-06).
+      final lit = n == highlightNumber;
+      if (lit && !onSelected) {
+        canvas.drawCircle(
+          center,
+          mini * 0.46,
+          Paint()..color = tokens.sameNumber,
+        );
+      }
+      final style = lit
+          ? base.copyWith(
+              fontWeight: FontWeight.w700,
+              color: onSelected ? tokens.inkEntryOnSelected : tokens.inkEntry,
+            )
+          : base;
       _drawText(canvas, '$n', style, center);
     }
   }
@@ -208,9 +246,14 @@ class BoardPainter extends CustomPainter {
       oldDelegate.fontFamily != fontFamily ||
       oldDelegate.selected != selected ||
       oldDelegate.highlightNumber != highlightNumber ||
-      oldDelegate.showErrors != showErrors;
+      oldDelegate.showErrors != showErrors ||
+      oldDelegate.pulseCell != pulseCell ||
+      oldDelegate.pulse != pulse;
 
   @override
   bool shouldRebuildSemantics(BoardPainter oldDelegate) =>
-      shouldRepaint(oldDelegate);
+      oldDelegate.session.board != session.board ||
+      oldDelegate.selected != selected ||
+      oldDelegate.showErrors != showErrors ||
+      oldDelegate.semanticLabelFor != semanticLabelFor;
 }

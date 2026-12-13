@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sudoku/app/providers.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/update_settings.dart';
+import 'package:sudoku/presentation/di.dart';
 
 final settingsControllerProvider =
     NotifierProvider<SettingsController, Settings>(SettingsController.new);

@@ -19,6 +19,10 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     required this.highlight,
     required this.accentSoft,
     required this.error,
+    required this.sameNumber,
+    required this.inkEntry,
+    required this.inkEntryOnSelected,
+    required this.errorOnSelected,
   });
 
   static const light = SudokuTokens(
@@ -26,31 +30,41 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     surfaceRaised: Color(0xFFF1EDE7),
     ink: Color(0xFF1A1714),
     inkMuted: Color(0xFF5C554D),
-    lineSoft: Color(0xFFCFC8BE),
+    lineSoft: Color(0xFFC6BDB0),
     accent: Color(0xFFFF4800),
     onAccent: Color(0xFF1A1714),
     selectedCell: Color(0xFFD8BE8A),
     onSelectedCell: Color(0xFF1A1714),
-    highlight: Color(0xFFEBE5DC),
+    highlight: Color(0xFFE3DACB),
     accentSoft: Color(0xFFFFD9C7),
     error: Color(0xFFC2310A),
+    sameNumber: Color(0xFFD3E0EE),
+    inkEntry: Color(0xFF2F5D8A),
+    inkEntryOnSelected: Color(0xFF2F5D8A),
+    errorOnSelected: Color(0xFF8F2200),
   );
 
+  // No escuro, o fundo da página é o tom mais escuro e cards, tabuleiro e
+  // teclado ficam um degrau acima, para parecerem elevados (DS-06).
   static const dark = SudokuTokens(
-    surface: Color(0xFF161412),
-    surfaceRaised: Color(0xFF201D1A),
+    surface: Color(0xFF201D1A),
+    surfaceRaised: Color(0xFF161412),
     ink: Color(0xFFF5F1EB),
     inkMuted: Color(0xFFB3ABA1),
-    lineSoft: Color(0xFF3A342E),
+    lineSoft: Color(0xFF4A433B),
     accent: Color(0xFFFF4800),
     onAccent: Color(0xFF161412),
     selectedCell: Color(0xFFD8BE8A),
     // selected-cell é igual nos dois temas; o texto sobre ela precisa ser
     // escuro também no tema escuro para manter o contraste.
     onSelectedCell: Color(0xFF1A1714),
-    highlight: Color(0xFF2A2622),
+    highlight: Color(0xFF36302A),
     accentSoft: Color(0xFF5A2412),
     error: Color(0xFFFF7A50),
+    sameNumber: Color(0xFF22364A),
+    inkEntry: Color(0xFF9CC3E8),
+    inkEntryOnSelected: Color(0xFF2F5D8A),
+    errorOnSelected: Color(0xFF8F2200),
   );
 
   // Espaçamento.
@@ -76,8 +90,8 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     fontWeight: FontWeight.w600,
   );
   static const boardPencil = TextStyle(
-    fontSize: 11,
-    height: 12 / 11,
+    fontSize: 13,
+    height: 14 / 13,
     fontWeight: FontWeight.w500,
   );
   static const title = TextStyle(
@@ -120,6 +134,20 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
   final Color accentSoft;
   final Color error;
 
+  /// Fundo das células com o número destacado (RF07a). Tom frio, para não
+  /// ser confundido com erro (NU-01).
+  final Color sameNumber;
+
+  /// Números colocados pelo jogador, diferentes das pistas (`ink`) (DS-03).
+  final Color inkEntry;
+
+  /// [inkEntry] sobre a célula selecionada (`selectedCell` é igual nos dois
+  /// temas).
+  final Color inkEntryOnSelected;
+
+  /// Erro sobre a célula selecionada: 4,9:1 (DS-02).
+  final Color errorOnSelected;
+
   static SudokuTokens of(BuildContext context) =>
       Theme.of(context).extension<SudokuTokens>()!;
 
@@ -137,6 +165,10 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     Color? highlight,
     Color? accentSoft,
     Color? error,
+    Color? sameNumber,
+    Color? inkEntry,
+    Color? inkEntryOnSelected,
+    Color? errorOnSelected,
   }) => SudokuTokens(
     surface: surface ?? this.surface,
     surfaceRaised: surfaceRaised ?? this.surfaceRaised,
@@ -150,6 +182,10 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     highlight: highlight ?? this.highlight,
     accentSoft: accentSoft ?? this.accentSoft,
     error: error ?? this.error,
+    sameNumber: sameNumber ?? this.sameNumber,
+    inkEntry: inkEntry ?? this.inkEntry,
+    inkEntryOnSelected: inkEntryOnSelected ?? this.inkEntryOnSelected,
+    errorOnSelected: errorOnSelected ?? this.errorOnSelected,
   );
 
   @override
@@ -169,6 +205,10 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
       highlight: c(highlight, other.highlight),
       accentSoft: c(accentSoft, other.accentSoft),
       error: c(error, other.error),
+      sameNumber: c(sameNumber, other.sameNumber),
+      inkEntry: c(inkEntry, other.inkEntry),
+      inkEntryOnSelected: c(inkEntryOnSelected, other.inkEntryOnSelected),
+      errorOnSelected: c(errorOnSelected, other.errorOnSelected),
     );
   }
 }

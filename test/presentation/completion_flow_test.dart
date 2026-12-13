@@ -21,7 +21,7 @@ void main() {
 
     expect(find.byType(CompletionScreen), findsOneWidget);
     expect(find.text('Puzzle solved'), findsOneWidget);
-    expect(find.text('Time · Easy · Mistakes: 0'), findsOneWidget);
+    expect(find.text('Easy · 0 mistakes · no hints'), findsOneWidget);
     expect(h.gameRepo.stored, isNull, reason: 'salvamento apagado');
     expect(h.feedback.completions, 1);
 
@@ -41,7 +41,7 @@ void main() {
     await tester.tap(find.byKey(NumberPad.keyFor(4)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Back to home'));
+    await tester.tap(find.text('Back to start'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byKey(HomeScreen.continueKey), findsNothing);

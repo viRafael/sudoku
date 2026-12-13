@@ -28,7 +28,7 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             TopBar(
               leading: IconAction(
-                icon: Icons.arrow_back_ios_new,
+                icon: Icons.arrow_back,
                 size: 20,
                 tooltip: l.back,
                 onPressed: () => Navigator.of(context).maybePop(),
@@ -223,7 +223,13 @@ class _Row extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: SudokuTokens.space4),
-              Flexible(child: trailing),
+              // Largura máxima em vez de Flexible: com Flexible o rótulo e o
+              // controle dividiam a linha ao meio e o switch ia para o centro
+              // (DS-01).
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 180),
+                child: trailing,
+              ),
             ],
           ),
         ),
@@ -322,7 +328,8 @@ class _ThemeRow extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       button: true,
-                      selected: option == value,
+                      inMutuallyExclusiveGroup: true,
+                      checked: option == value,
                       child: Material(
                         color: option == value ? t.ink : Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
@@ -331,7 +338,7 @@ class _ThemeRow extends StatelessWidget {
                           key: SettingsScreen.themeKey(option),
                           onTap: () => onChanged(option),
                           child: SizedBox(
-                            height: 40,
+                            height: SudokuTokens.minTouch,
                             child: Center(
                               child: Text(
                                 label(option),
