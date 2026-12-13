@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku/domain/core/result.dart';
+import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
@@ -25,6 +27,34 @@ const empty = 2;
 const answer = 4;
 const given = 0; // pista 5
 
+/// Valor errado para a célula [i]: qualquer um diferente da solução.
+int wrongValueAt(GameSession s, int i) => s.solution[i] == 1 ? 2 : 1;
+
+/// Só um número cabe em [i], ou [i] é o único lugar de algum número numa
+/// linha, coluna ou bloco (olhando os números do tabuleiro).
+bool isDeducible(GameSession s, int i) {
+  Set<int> cands(int k) => {
+    for (var v = 1; v <= 9; v++)
+      if (!Board.peersOf(k).any((p) => s.board[p].value == v)) v,
+  };
+  if (cands(i).length == 1) return true;
+  final units = <bool Function(int)>[
+    (k) => Board.rowOf(k) == Board.rowOf(i),
+    (k) => Board.colOf(k) == Board.colOf(i),
+    (k) => Board.boxOf(k) == Board.boxOf(i),
+  ];
+  for (final v in cands(i)) {
+    for (final inUnit in units) {
+      final spots = [
+        for (var k = 0; k < 81; k++)
+          if (inUnit(k) && s.board[k].isEmpty && cands(k).contains(v)) k,
+      ];
+      if (spots.length == 1) return true;
+    }
+  }
+  return false;
+}
+
 void main() {
   const place = PlaceNumber();
   const note = ToggleNote();
@@ -41,6 +71,27 @@ void main() {
       expect(s.board[empty].value, answer);
       expect(s.mistakes, 0);
       expect(s.canUndo, isTrue);
+    });
+
+    test('tira o número do rascunho dos vizinhos, numa jogada só', () {
+      var s = newSession();
+      final peers = Board.peersOf(empty).where((i) => s.board[i].isEmpty);
+      final far = List.generate(81, (i) => i).firstWhere(
+        (i) => i != empty && s.board[i].isEmpty && !Board.sharesUnit(i, empty),
+      );
+      for (final p in [...peers, far]) {
+        s = note(s, p, answer);
+      }
+      final placed = place(s, empty, answer);
+      for (final p in peers) {
+        expect(placed.board[p].hasNote(answer), isFalse);
+      }
+      expect(
+        placed.board[far].hasNote(answer),
+        isTrue,
+        reason: 'fora da unidade',
+      );
+      expect(undo(placed).board, s.board, reason: 'um desfazer traz tudo');
     });
 
     test('número errado entra, conta erro e pode ser trocado', () {
@@ -186,11 +237,35 @@ void main() {
       expect(r.session.mistakes, 1);
     });
 
-    test('sem seleção útil, revela a primeira vazia ou errada', () {
-      final r1 = hint(newSession());
-      expect(r1.index, empty);
-      final r2 = hint(newSession(), selected: given);
-      expect(r2.index, empty);
+    test('sem seleção útil, revela uma célula dedutível agora', () {
+      final s = newSession();
+      final r1 = hint(s);
+      final index = r1.index!;
+      expect(s.board[index].isEmpty, isTrue);
+      expect(r1.session.board[index].value, s.solution[index]);
+      // A célula revelada tem um só candidato, ou é o único lugar do número
+      // em alguma unidade: dá para deduzir sem chutar.
+      expect(isDeducible(s, index), isTrue);
+      expect(hint(s, selected: given).index, index);
+    });
+
+    test('sem seleção útil, corrige primeiro um número errado', () {
+      var s = newSession();
+      s = place(s, 40, wrongValueAt(s, 40));
+      expect(hint(s).index, 40);
+    });
+
+    test('conta as dicas e limpa o rascunho dos vizinhos', () {
+      var s = newSession();
+      final value = s.solution[empty];
+      final peer = Board.peersOf(empty).firstWhere((i) => s.board[i].isEmpty);
+      s = const ToggleNote()(s, peer, value);
+      final r = hint(s, selected: empty);
+      expect(r.session.hintsUsed, 1);
+      expect(r.session.board[peer].hasNote(value), isFalse);
+      final undone = const UndoMove()(r.session);
+      expect(undone.board[peer].hasNote(value), isTrue);
+      expect(undone.hintsUsed, 1, reason: 'dica desfeita continua contando');
     });
 
     test('dicas sem limite concluem a partida', () {
