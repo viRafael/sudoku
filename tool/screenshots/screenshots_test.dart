@@ -1,0 +1,146 @@
+// Gera capturas de todas as telas, nos dois temas e idiomas, com a fonte
+// Roboto (o teste padrão usa uma fonte de blocos). Fica fora de `test/`
+// para não rodar no CI.
+//
+//   flutter test tool/screenshots --update-goldens
+//
+// Saída em tool/screenshots/out (ignorada pelo Git).
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/usecases/place_number.dart';
+import 'package:sudoku/domain/usecases/toggle_note.dart';
+import 'package:sudoku/presentation/screens/game_screen.dart';
+import 'package:sudoku/presentation/screens/home_screen.dart';
+import 'package:sudoku/presentation/screens/settings_screen.dart';
+import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/number_pad.dart';
+
+import '../../test/support/app_harness.dart';
+import '../../test/support/fakes.dart';
+
+Future<void> _loadFonts() async {
+  final flutterRoot =
+      Platform.environment['FLUTTER_ROOT'] ??
+      '${Platform.environment['HOME']}/development/flutter';
+  final dir = '$flutterRoot/bin/cache/artifacts/material_fonts';
+  ByteData read(String f) =>
+      ByteData.sublistView(File('$dir/$f').readAsBytesSync());
+  for (final family in ['Roboto', 'FlutterTest', 'Ahem']) {
+    final loader = FontLoader(family);
+    for (final f in ['Roboto-Regular', 'Roboto-Medium', 'Roboto-Bold']) {
+      loader.addFont(Future.syncValue(read('$f.ttf')));
+    }
+    await loader.load();
+  }
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(Future.syncValue(read('MaterialIcons-Regular.otf')))).load();
+}
+
+Future<void> _shot(WidgetTester tester, String name) =>
+    expectLater(find.byType(MaterialApp), matchesGoldenFile('out/$name.png'));
+
+/// Partida no meio: um número certo, um errado, rascunhos e seleção.
+GameSession _midGame() {
+  var s = newSession();
+  s = const PlaceNumber()(s, 2, 4);
+  s = const PlaceNumber()(s, 3, 5);
+  s = const ToggleNote()(s, 10, 2);
+  s = const ToggleNote()(s, 10, 7);
+  s = const ToggleNote()(s, 11, 2);
+  s = const ToggleNote()(s, 11, 4);
+  s = const ToggleNote()(s, 11, 6);
+  return s;
+}
+
+Future<void> _openGame(WidgetTester tester) async {
+  await tester.tap(find.byKey(HomeScreen.continueKey));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  for (final lang in [AppLanguage.portugueseBrazil, AppLanguage.english]) {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      final settings = Settings(language: lang, theme: theme);
+      final tag = '${lang == AppLanguage.english ? 'en' : 'pt'}_${theme.name}';
+
+      testWidgets('$tag inicio', (tester) async {
+        await Harness(settings: settings).pump(tester);
+        await _shot(tester, '${tag}_01_inicio_sem_partida');
+      });
+
+      testWidgets('$tag inicio com partida e descarte', (tester) async {
+        await Harness(saved: _midGame(), settings: settings).pump(tester);
+        await _shot(tester, '${tag}_02_inicio_com_partida');
+        await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.hard)));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_03_confirmar_descarte');
+      });
+
+      testWidgets('$tag jogo', (tester) async {
+        await Harness(saved: _midGame(), settings: settings).pump(tester);
+        await _openGame(tester);
+        await _shot(tester, '${tag}_04_jogo_sem_selecao');
+        await tapCell(tester, 2);
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_05_jogo_celula_selecionada');
+        await tapCell(tester, 12);
+        await tester.tap(find.byKey(GameToolbar.pencilKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_06_jogo_modo_lapis');
+        await tester.tap(find.byKey(GameScreen.pauseKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_07_pausa');
+      });
+
+      testWidgets('$tag conclusao', (tester) async {
+        await Harness(saved: almostSolved(), settings: settings).pump(tester);
+        await _openGame(tester);
+        await tapCell(tester, 2);
+        await tester.tap(find.byKey(NumberPad.keyFor(4)));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_08_conclusao');
+      });
+
+      testWidgets('$tag configuracoes', (tester) async {
+        await Harness(settings: settings).pump(tester);
+        await tester.tap(find.byKey(HomeScreen.settingsKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_09_configuracoes');
+        await tester.tap(find.byKey(SettingsScreen.languageKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_10_escolha_idioma');
+      });
+    }
+  }
+
+  testWidgets('pt falha na geracao', (tester) async {
+    await Harness(
+      settings: const Settings(language: AppLanguage.portugueseBrazil),
+      generator: FakePuzzleGenerator(fail: true),
+    ).pump(tester);
+    await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.expert)));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_11_falha_na_geracao');
+  });
+
+  testWidgets('pt fonte 2x', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await Harness(
+      saved: _midGame(),
+      settings: const Settings(language: AppLanguage.portugueseBrazil),
+    ).pump(tester);
+    await _shot(tester, 'pt_light_12_inicio_fonte_2x');
+    await _openGame(tester);
+    await _shot(tester, 'pt_light_13_jogo_fonte_2x');
+  });
+}

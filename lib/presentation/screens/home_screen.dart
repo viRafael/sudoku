@@ -15,6 +15,7 @@ class HomeScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
   static const continueKey = Key('home-continue');
+  static const settingsKey = Key('home-settings');
   static Key levelKey(Difficulty d) => Key('level-${d.name}');
 
   @override
@@ -88,6 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               trailing: IconAction(
+                key: HomeScreen.settingsKey,
                 icon: Icons.settings_outlined,
                 tooltip: l.settings,
                 onPressed: () => context.push(Routes.settings),
