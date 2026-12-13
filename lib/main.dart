@@ -1,22 +1,37 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sudoku/app/app.dart';
+import 'package:sudoku/app/providers.dart';
+import 'package:sudoku/data/repositories/file_game_repository.dart';
+import 'package:sudoku/data/repositories/prefs_settings_repository.dart';
+import 'package:sudoku/domain/usecases/load_settings.dart';
+import 'package:sudoku/domain/usecases/resume_saved_game.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const SudokuApp());
-}
 
-/// Ponto de partida provisório; as telas chegam na etapa 5.
-class SudokuApp extends StatelessWidget {
-  const new({super.key});
+  final (prefs, documents) = await (
+    SharedPreferences.getInstance(),
+    getApplicationDocumentsDirectory(),
+  ).wait;
+  final (settings, saved) = await (
+    LoadSettings(PrefsSettingsRepository(prefs))(),
+    ResumeSavedGame(FileGameRepository(documents))(),
+  ).wait;
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'Sudoku',
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(body: Center(child: Text('Sudoku'))),
-    );
-  }
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        documentsDirectoryProvider.overrideWithValue(documents),
+        initialSettingsProvider.overrideWithValue(settings),
+        initialGameProvider.overrideWithValue(saved),
+      ],
+      child: const SudokuApp(),
+    ),
+  );
 }

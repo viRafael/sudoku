@@ -1,0 +1,149 @@
+{
+  "@@locale": "en",
+  "appTitle": "Sudoku",
+  "settings": "Settings",
+  "back": "Back",
+  "moreOptions": "More options",
+  "difficulty": "Difficulty",
+  "chooseLevel": "Choose a level to start",
+  "levelEasy": "Easy",
+  "levelMedium": "Medium",
+  "levelHard": "Hard",
+  "levelExpert": "Expert",
+  "gameInProgress": "Game in progress",
+  "resumeSummary": "{level} · {time}",
+  "@resumeSummary": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "continueGame": "Continue",
+  "discardTitle": "Discard the game in progress?",
+  "discardBody": "The {level} game, with {time} played, will be deleted to start a new one.",
+  "@discardBody": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "discard": "Discard",
+  "generationFailed": "Couldn't create the puzzle.",
+  "tryAgain": "Try again",
+  "pause": "Pause",
+  "resume": "Resume",
+  "pausedTimer": "{time} · paused",
+  "@pausedTimer": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paused": "Paused",
+  "gamePaused": "Game paused",
+  "backToHome": "Back to home",
+  "mistakes": "Mistakes",
+  "mistakesLabel": "{count, plural, =1{1 mistake} other{{count} mistakes}}",
+  "@mistakesLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undo": "Undo",
+  "redo": "Redo",
+  "pencil": "Pencil",
+  "hint": "Hint",
+  "erase": "Erase",
+  "numberKey": "Number {n}",
+  "@numberKey": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cellLabel": "Row {row}, column {col}",
+  "@cellLabel": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "cellEmpty": "empty",
+  "cellGiven": "{n}, fixed",
+  "@cellGiven": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cellWrong": "{n}, wrong",
+  "@cellWrong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cellNotes": "notes {notes}",
+  "@cellNotes": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "gameCompleted": "Puzzle solved",
+  "completionCaption": "Time · {level} · Mistakes: {count}",
+  "@completionCaption": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newGameLevel": "New game · {level}",
+  "@newGameLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "general": "General",
+  "game": "Game",
+  "feedback": "Feedback",
+  "language": "Language",
+  "languageSystem": "System language",
+  "languagePortuguese": "Português (Brasil)",
+  "languageEnglish": "English",
+  "theme": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "highlightErrors": "Highlight mistakes",
+  "showTimer": "Show timer",
+  "hideCompletedNumbers": "Hide completed numbers on the keypad",
+  "vibration": "Vibration",
+  "sound": "Sound"
+}

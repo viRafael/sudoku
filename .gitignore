@@ -48,6 +48,9 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
+# Gerado por flutter gen-l10n a partir de lib/l10n/*.arb
+lib/l10n/generated/
+
 # Segredos e assinatura: nunca versionar.
 *.jks
 *.keystore

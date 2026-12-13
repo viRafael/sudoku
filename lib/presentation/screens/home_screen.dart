@@ -1,0 +1,271 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/app/routes.dart';
+import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/l10n/generated/app_localizations.dart';
+import 'package:sudoku/presentation/controllers/game_controller.dart';
+import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
+import 'package:sudoku/presentation/widgets/buttons.dart';
+import 'package:sudoku/presentation/widgets/discard_dialog.dart';
+
+/// Tela inicial: os quatro níveis e, se houver partida salva, "Continuar".
+class HomeScreen extends ConsumerStatefulWidget {
+  const new({super.key});
+
+  static const continueKey = Key('home-continue');
+  static Key levelKey(Difficulty d) => Key('level-${d.name}');
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _starting = false;
+
+  GameController get _controller => ref.read(gameControllerProvider.notifier);
+
+  Future<void> _startLevel(Difficulty d) async {
+    if (_starting) return;
+    final state = ref.read(gameControllerProvider);
+    if (_controller.hasActiveGame && state != null) {
+      final ok = await confirmDiscard(
+        context,
+        level: difficultyLabel(context, state.session.difficulty),
+        time: formatElapsed(_controller.elapsed),
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _starting = true);
+    final started = await _controller.startNew(d);
+    if (!mounted) return;
+    setState(() => _starting = false);
+    if (started) {
+      context.go(Routes.game);
+    } else {
+      final l = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l.generationFailed),
+          action: SnackBarAction(
+            label: l.tryAgain,
+            onPressed: () => _startLevel(d),
+          ),
+        ),
+      );
+    }
+  }
+
+  void _continue() {
+    _controller.resume();
+    context.go(Routes.game);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = SudokuTokens.of(context);
+    final state = ref.watch(gameControllerProvider);
+    final active = state != null && !state.session.isCompleted;
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            TopBar(
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(
+                  l.appTitle,
+                  style: TextStyle(
+                    fontSize: 18,
+                    height: 24 / 18,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
+              ),
+              trailing: IconAction(
+                icon: Icons.settings_outlined,
+                tooltip: l.settings,
+                onPressed: () => context.push(Routes.settings),
+              ),
+            ),
+            const SizedBox(height: SudokuTokens.space3),
+            if (active) ...[
+              _ResumeCard(
+                level: difficultyLabel(context, state.session.difficulty),
+                time: formatElapsed(_controller.elapsed),
+                onContinue: _starting ? null : _continue,
+              ),
+              const SizedBox(height: SudokuTokens.space3),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+              child: Text(
+                l.difficulty,
+                style: TextStyle(
+                  fontSize: 18,
+                  height: 24 / 18,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink,
+                ),
+              ),
+            ),
+            if (!active)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                child: Text(
+                  l.chooseLevel,
+                  style: SudokuTokens.caption.copyWith(color: t.inkMuted),
+                ),
+              ),
+            const SizedBox(height: SudokuTokens.space3),
+            _LevelList(busy: _starting, onSelect: _startLevel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResumeCard extends StatelessWidget {
+  const new({
+    required this.level,
+    required this.time,
+    required this.onContinue,
+  });
+
+  final String level;
+  final String time;
+  final VoidCallback? onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = SudokuTokens.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 72),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(SudokuTokens.radiusLg),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.gameInProgress,
+                  style: SudokuTokens.caption.copyWith(color: t.inkMuted),
+                ),
+                Text(
+                  l.resumeSummary(level, time),
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 22 / 16,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: SudokuTokens.space3),
+          PrimaryButton(
+            key: HomeScreen.continueKey,
+            label: l.continueGame,
+            expand: false,
+            onPressed: onContinue,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LevelList extends StatelessWidget {
+  const new({required this.busy, required this.onSelect});
+
+  final bool busy;
+  final ValueChanged<Difficulty> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SudokuTokens.of(context);
+    const levels = Difficulty.values;
+    return Material(
+      color: t.surface,
+      borderRadius: BorderRadius.circular(SudokuTokens.radiusLg),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < levels.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: t.lineSoft),
+            InkWell(
+              key: HomeScreen.levelKey(levels[i]),
+              onTap: busy ? null : () => onSelect(levels[i]),
+              child: SizedBox(
+                height: 60,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      _LevelDots(filled: i + 1, total: levels.length),
+                      const SizedBox(width: SudokuTokens.space3),
+                      Expanded(
+                        child: Text(
+                          difficultyLabel(context, levels[i]),
+                          style: SudokuTokens.button.copyWith(color: t.ink),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, size: 20, color: t.inkMuted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Indicador de nível: pontos cheios até o nível escolhido.
+class _LevelDots extends StatelessWidget {
+  const new({required this.filled, required this.total});
+
+  final int filled;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SudokuTokens.of(context);
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 24,
+        height: 24,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < total; i++)
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i < filled ? t.ink : t.lineSoft,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
