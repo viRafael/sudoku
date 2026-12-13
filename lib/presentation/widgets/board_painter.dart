@@ -1,0 +1,216 @@
+import 'dart:math' as math;
+
+import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/board.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
+
+/// Desenha o tabuleiro 9×9: destaques, linhas finas e grossas, números,
+/// rascunho e a seleção.
+class BoardPainter extends CustomPainter {
+  new({
+    required this.session,
+    required this.tokens,
+    required this.fontFamily,
+    required this.selected,
+    required this.highlightNumber,
+    required this.showErrors,
+    required this.semanticLabelFor,
+    required this.onCellTap,
+  });
+
+  final GameSession session;
+  final SudokuTokens tokens;
+
+  /// Fonte do tema (a do sistema); o painter não herda estilos de texto.
+  final String? fontFamily;
+  final int? selected;
+  final int? highlightNumber;
+  final bool showErrors;
+  final String Function(int index) semanticLabelFor;
+  final ValueChanged<int> onCellTap;
+
+  static const double thinLine = 1;
+  static const double thickLine = 2;
+
+  /// Índice da célula sob [position], ou `null` fora do tabuleiro.
+  static int? cellAt(Offset position, Size size) {
+    if (position.dx < 0 ||
+        position.dy < 0 ||
+        position.dx >= size.width ||
+        position.dy >= size.height) {
+      return null;
+    }
+    final col = (position.dx / (size.width / 9)).floor().clamp(0, 8);
+    final row = (position.dy / (size.height / 9)).floor().clamp(0, 8);
+    return row * 9 + col;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / 9;
+    final fill = Paint()..style = PaintingStyle.fill;
+
+    canvas.drawRect(Offset.zero & size, fill..color = tokens.surface);
+
+    // Destaques de fundo.
+    for (var i = 0; i < Board.cellCount; i++) {
+      final color = _backgroundFor(i);
+      if (color == null) continue;
+      canvas.drawRect(_rect(i, cell), fill..color = color);
+    }
+
+    _drawGrid(canvas, size, cell);
+
+    // Seleção: borda de 2px em ink, por dentro da célula.
+    final sel = selected;
+    if (sel != null) {
+      canvas.drawRect(
+        _rect(sel, cell).deflate(1),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = tokens.ink,
+      );
+    }
+
+    for (var i = 0; i < Board.cellCount; i++) {
+      final c = session.board[i];
+      if (!c.isEmpty) {
+        _drawNumber(canvas, i, cell);
+      } else if (c.hasNotes) {
+        _drawNotes(canvas, i, cell);
+      }
+    }
+  }
+
+  Color? _backgroundFor(int i) {
+    if (i == selected) return tokens.selectedCell;
+    final value = session.board[i].value;
+    final hl = highlightNumber;
+    if (hl != null && value == hl) return tokens.accentSoft;
+    final sel = selected;
+    if (sel != null && Board.sharesUnit(sel, i)) return tokens.highlight;
+    return null;
+  }
+
+  void _drawGrid(Canvas canvas, Size size, double cell) {
+    final thin = Paint()
+      ..color = tokens.lineSoft
+      ..strokeWidth = thinLine;
+    final thick = Paint()
+      ..color = tokens.ink
+      ..strokeWidth = thickLine;
+    for (var k = 1; k < 9; k++) {
+      if (k % 3 == 0) continue;
+      final p = k * cell;
+      canvas
+        ..drawLine(Offset(p, 0), Offset(p, size.height), thin)
+        ..drawLine(Offset(0, p), Offset(size.width, p), thin);
+    }
+    for (final k in const [3, 6]) {
+      final p = k * cell;
+      canvas
+        ..drawLine(Offset(p, 0), Offset(p, size.height), thick)
+        ..drawLine(Offset(0, p), Offset(size.width, p), thick);
+    }
+    canvas.drawRect(
+      (Offset.zero & size).deflate(thickLine / 2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = thickLine
+        ..color = tokens.ink,
+    );
+  }
+
+  void _drawNumber(Canvas canvas, int i, double cell) {
+    final c = session.board[i];
+    final isError = showErrors && session.isMistakeAt(i);
+    final color = isError
+        ? tokens.error
+        : (i == selected ? tokens.onSelectedCell : tokens.ink);
+    // Erro nunca depende só da cor: fica em negrito e sublinhado.
+    final style = SudokuTokens.boardNumber.copyWith(
+      fontFamily: fontFamily,
+      fontSize: math.min(28, cell * 0.66),
+      color: color,
+      fontWeight: c.isGiven
+          ? FontWeight.w600
+          : (isError ? FontWeight.w700 : FontWeight.w500),
+      decoration: isError ? TextDecoration.underline : null,
+      decorationColor: color,
+      decorationThickness: 2,
+    );
+    _drawText(canvas, '${c.value}', style, _rect(i, cell).center);
+  }
+
+  void _drawNotes(Canvas canvas, int i, double cell) {
+    final rect = _rect(i, cell);
+    final mini = cell / 3;
+    final style = SudokuTokens.boardPencil.copyWith(
+      fontFamily: fontFamily,
+      fontSize: math.min(11, cell * 0.28),
+      color: i == selected ? tokens.onSelectedCell : tokens.inkMuted,
+    );
+    for (final n in session.board[i].noteList) {
+      final r = (n - 1) ~/ 3;
+      final col = (n - 1) % 3;
+      final center = Offset(
+        rect.left + mini * col + mini / 2,
+        rect.top + mini * r + mini / 2,
+      );
+      _drawText(canvas, '$n', style, center);
+    }
+  }
+
+  static void _drawText(
+    Canvas canvas,
+    String text,
+    TextStyle style,
+    Offset center,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter
+      ..paint(canvas, center - Offset(painter.width / 2, painter.height / 2))
+      ..dispose();
+  }
+
+  static Rect _rect(int i, double cell) =>
+      Rect.fromLTWH((i % 9) * cell, (i ~/ 9) * cell, cell, cell);
+
+  @override
+  SemanticsBuilderCallback get semanticsBuilder => (size) {
+    final cell = size.width / 9;
+    return [
+      for (var i = 0; i < Board.cellCount; i++)
+        CustomPainterSemantics(
+          key: ValueKey<int>(i),
+          rect: _rect(i, cell),
+          properties: SemanticsProperties(
+            label: semanticLabelFor(i),
+            selected: i == selected,
+            button: true,
+            textDirection: TextDirection.ltr,
+            onTap: () => onCellTap(i),
+          ),
+        ),
+    ];
+  };
+
+  @override
+  bool shouldRepaint(BoardPainter oldDelegate) =>
+      oldDelegate.session.board != session.board ||
+      oldDelegate.tokens != tokens ||
+      oldDelegate.fontFamily != fontFamily ||
+      oldDelegate.selected != selected ||
+      oldDelegate.highlightNumber != highlightNumber ||
+      oldDelegate.showErrors != showErrors;
+
+  @override
+  bool shouldRebuildSemantics(BoardPainter oldDelegate) =>
+      shouldRepaint(oldDelegate);
+}

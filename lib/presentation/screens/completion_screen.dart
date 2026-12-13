@@ -1,0 +1,108 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/app/routes.dart';
+import 'package:sudoku/l10n/generated/app_localizations.dart';
+import 'package:sudoku/presentation/controllers/game_controller.dart';
+import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
+import 'package:sudoku/presentation/widgets/buttons.dart';
+
+/// Tela de conclusão: tempo da partida, nova partida no mesmo nível ou volta
+/// ao início. Sem pontuação nem conquistas (RF14).
+class CompletionScreen extends ConsumerStatefulWidget {
+  const new({super.key});
+
+  static const newGameKey = Key('done-new-game');
+
+  @override
+  ConsumerState<CompletionScreen> createState() => _CompletionScreenState();
+}
+
+class _CompletionScreenState extends ConsumerState<CompletionScreen> {
+  bool _starting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = SudokuTokens.of(context);
+    final state = ref.watch(gameControllerProvider);
+    final session = state?.session;
+    if (session == null) {
+      return const Scaffold(body: SizedBox.shrink());
+    }
+    final level = difficultyLabel(context, session.difficulty);
+
+    Future<void> newGame() async {
+      setState(() => _starting = true);
+      final ok = await ref
+          .read(gameControllerProvider.notifier)
+          .startNew(session.difficulty);
+      if (!context.mounted) return;
+      setState(() => _starting = false);
+      if (ok) {
+        context.go(Routes.game);
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.generationFailed)));
+      }
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.home);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  l.gameCompleted,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 28,
+                    height: 36 / 28,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
+                const SizedBox(height: SudokuTokens.space8),
+                Text(
+                  formatElapsed(session.elapsed),
+                  style: TextStyle(
+                    fontSize: 56,
+                    height: 64 / 56,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: SudokuTokens.space1),
+                Text(
+                  l.completionCaption(level, session.mistakes),
+                  textAlign: TextAlign.center,
+                  style: SudokuTokens.caption.copyWith(color: t.inkMuted),
+                ),
+                const SizedBox(height: SudokuTokens.space8),
+                PrimaryButton(
+                  key: CompletionScreen.newGameKey,
+                  label: l.newGameLevel(level),
+                  onPressed: _starting ? null : newGame,
+                ),
+                const SizedBox(height: SudokuTokens.space2),
+                GhostButton(
+                  label: l.backToHome,
+                  onPressed: () => context.go(Routes.home),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

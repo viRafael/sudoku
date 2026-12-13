@@ -1,0 +1,230 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/presentation/screens/game_screen.dart';
+import 'package:sudoku/presentation/screens/home_screen.dart';
+import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/number_pad.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+/// Abre a tela de jogo com [session] (pela tela inicial, "Continuar").
+Future<Harness> openGame(
+  WidgetTester tester, {
+  GameSession? session,
+  Settings settings = Settings.defaults,
+}) async {
+  final h = Harness(saved: session ?? newSession(), settings: settings);
+  await h.pump(tester);
+  await tester.tap(find.byKey(HomeScreen.continueKey));
+  await tester.pumpAndSettle();
+  return h;
+}
+
+Future<void> press(WidgetTester tester, Key key) async {
+  await tester.tap(find.byKey(key));
+  await tester.pump();
+}
+
+// Célula 2 (linha 1, coluna 3) está vazia e vale 4.
+const r1c3 = 'Row 1, column 3';
+
+void main() {
+  testWidgets('mostra tabuleiro, cronômetro, erros, ações e teclado', (
+    tester,
+  ) async {
+    await openGame(tester);
+    expect(find.text('Medium'), findsOneWidget);
+    expect(find.text('00:00'), findsOneWidget);
+    expect(find.bySemanticsLabel('0 mistakes'), findsOneWidget);
+    expect(cellLabel('Row 1, column 1: 5, fixed'), findsOne);
+    expect(cellLabel('$r1c3: empty'), findsOne);
+    for (var n = 1; n <= 9; n++) {
+      expect(find.byKey(NumberPad.keyFor(n)), findsOneWidget);
+    }
+    for (final k in [
+      GameToolbar.undoKey,
+      GameToolbar.redoKey,
+      GameToolbar.pencilKey,
+      GameToolbar.hintKey,
+    ]) {
+      expect(find.byKey(k), findsOneWidget);
+    }
+  });
+
+  testWidgets('número correto entra sem erro', (tester) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    expect(cellLabel('$r1c3: 4'), findsOne);
+    expect(find.bySemanticsLabel('0 mistakes'), findsOneWidget);
+  });
+
+  testWidgets('número errado conta erro, vibra e pode ser apagado', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(1));
+    expect(cellLabel('$r1c3: 1, wrong'), findsOne);
+    expect(find.bySemanticsLabel('1 mistake'), findsOneWidget);
+    expect(h.feedback.mistakes, 1);
+
+    await press(tester, NumberPad.eraseKey);
+    expect(cellLabel('$r1c3: empty'), findsOne);
+    expect(
+      find.bySemanticsLabel('1 mistake'),
+      findsOneWidget,
+      reason: 'erros já contados continuam',
+    );
+  });
+
+  testWidgets('com destaque de erros desligado, o erro não aparece', (
+    tester,
+  ) async {
+    await openGame(tester, settings: const Settings(highlightErrors: false));
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(1));
+    expect(cellLabel('$r1c3: 1'), findsOne);
+    expect(find.bySemanticsLabel('1 mistake'), findsOneWidget);
+  });
+
+  testWidgets('pista não muda', (tester) async {
+    await openGame(tester);
+    await tapCell(tester, 0);
+    await press(tester, NumberPad.keyFor(9));
+    await press(tester, NumberPad.eraseKey);
+    expect(cellLabel('Row 1, column 1: 5, fixed'), findsOne);
+  });
+
+  testWidgets('lápis anota candidatos; número definitivo os substitui', (
+    tester,
+  ) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, GameToolbar.pencilKey);
+    await press(tester, NumberPad.keyFor(2));
+    await press(tester, NumberPad.keyFor(7));
+    expect(cellLabel('$r1c3: notes 2 7'), findsOne);
+    await press(tester, NumberPad.keyFor(2));
+    expect(cellLabel('$r1c3: notes 7'), findsOne);
+
+    await press(tester, GameToolbar.pencilKey);
+    await press(tester, NumberPad.keyFor(4));
+    expect(cellLabel('$r1c3: 4'), findsOne);
+  });
+
+  testWidgets('desfazer e refazer', (tester) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    await press(tester, GameToolbar.undoKey);
+    expect(cellLabel('$r1c3: empty'), findsOne);
+    await press(tester, GameToolbar.redoKey);
+    expect(cellLabel('$r1c3: 4'), findsOne);
+  });
+
+  testWidgets('dica revela a célula selecionada', (tester) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, GameToolbar.hintKey);
+    expect(cellLabel('$r1c3: 4'), findsOne);
+    expect(find.bySemanticsLabel('0 mistakes'), findsOneWidget);
+  });
+
+  testWidgets('tecla some com os nove corretos e volta ao apagar', (
+    tester,
+  ) async {
+    // Faltam só as células 2 (4) e 3 (6).
+    final givens = List<int>.of(puzzleSolution)
+      ..[2] = 0
+      ..[3] = 0;
+    await openGame(
+      tester,
+      session: GameSession.start(
+        difficulty: Difficulty.easy,
+        givens: givens,
+        solution: puzzleSolution,
+      ),
+    );
+    expect(find.byKey(NumberPad.keyFor(5)), findsNothing);
+    expect(find.byKey(NumberPad.keyFor(4)), findsOneWidget);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    expect(find.byKey(NumberPad.keyFor(4)), findsNothing);
+    await press(tester, NumberPad.eraseKey);
+    expect(find.byKey(NumberPad.keyFor(4)), findsOneWidget);
+  });
+
+  testWidgets('com a opção desligada, as teclas ficam', (tester) async {
+    await openGame(
+      tester,
+      settings: const Settings(hideCompletedNumbers: false),
+    );
+    expect(find.byKey(NumberPad.keyFor(5)), findsOneWidget);
+  });
+
+  testWidgets('pausar esmaece o tabuleiro e retomar volta ao jogo', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    await press(tester, GameScreen.pauseKey);
+    await tester.pumpAndSettle();
+    expect(find.text('Game paused'), findsOneWidget);
+    expect(find.text('00:00 · paused'), findsOneWidget);
+    expect(find.byKey(NumberPad.keyFor(1)), findsNothing);
+    expect(h.gameRepo.stored!.isPaused, isTrue, reason: 'salva ao pausar');
+
+    await tester.tap(find.byKey(GameScreen.resumeKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Game paused'), findsNothing);
+    expect(find.byKey(NumberPad.keyFor(1)), findsOneWidget);
+  });
+
+  testWidgets('voltar ao início pausa e mantém a partida', (tester) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byKey(HomeScreen.continueKey), findsOneWidget);
+  });
+
+  testWidgets('cronômetro oculto nas configurações', (tester) async {
+    await openGame(tester, settings: const Settings(showTimer: false));
+    expect(find.byKey(GameScreen.timerKey), findsNothing);
+    expect(find.byKey(GameScreen.pauseKey), findsOneWidget);
+  });
+
+  testWidgets('salva depois das jogadas, agrupando ações seguidas', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    final before = h.gameRepo.saves;
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(1));
+    await press(tester, NumberPad.keyFor(4));
+    expect(h.gameRepo.saves, before);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(h.gameRepo.saves, before + 1);
+    expect(h.gameRepo.stored!.board[2].value, 4);
+  });
+
+  testWidgets('ir para segundo plano pausa e salva', (tester) async {
+    final h = await openGame(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    expect(h.gameRepo.stored!.isPaused, isTrue);
+    // Com o app oculto não há quadros; ao voltar, a partida está pausada.
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Game paused'), findsOneWidget);
+  });
+}

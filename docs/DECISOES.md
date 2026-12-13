@@ -65,3 +65,32 @@ estão na PRD e não se repetem aqui.
 | D39 | O codec valida tudo explicitamente, sem depender dos `assert`, que não rodam no release | Um arquivo adulterado não pode criar um estado impossível | — |
 | D40 | Configurações em `shared_preferences` (API clássica `SharedPreferences`), uma chave por campo, gravadas como o nome do enum. Valor ausente, desconhecido ou de tipo errado volta ao padrão, campo a campo | Compatível com versões futuras que adicionem ou removam opções | `PrefsSettingsRepository` |
 | D41 | `EnginePuzzleGenerator` sorteia uma semente e gera com `Isolate.run`; nos testes de widget pode rodar sem Isolate | RNF05; a semente torna a geração reproduzível quando preciso | — |
+
+## Etapa 5: telas e tabuleiro
+
+Capturas (geradas nos testes, fonte Roboto) em [docs/screenshots](screenshots).
+
+| # | Decisão | Motivo | Para mudar |
+|---|---|---|---|
+| D42 | Barra de ações com **quatro** botões: Desfazer, Refazer, Lápis e Dica. A borracha fica no teclado, como no design | O design não tinha Refazer, que a PRD exige (RF06) | `GameToolbar` |
+| D43 | Título da tela de jogo só com o nível ("Médio"), sem "Clássico ·" | A PRD manda mostrar o modo só quando houver mais de um | `GameScreen` |
+| D44 | Pausa: tabuleiro com opacidade de 25%, **sem desfoque**, e "Partida pausada" por cima; o teclado dá lugar a "Retomar" e "Voltar ao início" | A PRD diz "esmaecido, sem ser ocultado"; o desfoque do design escondia os números | `_PausedBoard` |
+| D45 | Linhas grossas do tabuleiro em `ink` (tokens), não no cinza `#5c554d` do canvas | Tokens e README do sistema de design definem `ink` | `BoardPainter._drawGrid` |
+| D46 | Fundo das telas em `surface-raised` e cards, tabuleiro e teclado em `surface` | É o que as telas de referência fazem (o token descreve o inverso). Segui o visual aprovado | `AppTheme._build` |
+| D47 | Cards com raio de 20px (`radius-lg`), não os 16px do canvas | Valor do token | `SudokuTokens.radiusLg` |
+| D48 | Texto sobre a célula selecionada é sempre escuro (`#1a1714`), inclusive no tema escuro | `selected-cell` é igual nos dois temas; com o `ink` claro o contraste cairia para ~1,7:1. Um teste confere 4,5:1 | `SudokuTokens.onSelectedCell` |
+| D49 | Pistas em peso 600 e números do jogador em 500, na mesma cor (como no design). Erro: cor `error`, peso 700 e sublinhado | O README pede que o erro não dependa só da cor | `BoardPainter._drawNumber` |
+| D50 | Destaques: célula selecionada (`selected-cell` + borda de 2px), mesma linha/coluna/bloco (`highlight`) e todas as ocorrências do número selecionado ou da última tecla tocada (`accent-soft`) | RF07 e RF07a | `BoardPainter._backgroundFor` |
+| D51 | Tecla sem seleção só destaca o número (RF07a); não insere em lugar nenhum | Evita jogada acidental | `GameController.inputNumber` |
+| D52 | Tecla de número completo some, mas o espaço fica vazio para o teclado não se mexer | Estabilidade do toque | `NumberPad` |
+| D53 | Cronômetro oculto: o botão de pausa continua na tela | A pausa continua útil sem o tempo à vista | `GameScreen` |
+| D54 | Salvamento 400 ms após a última ação (agrupa toques seguidos), e na hora ao pausar, voltar ao início ou o app sair da tela (`AppLifecycleListener.onHide`). Ao salvar com o jogo correndo, o tempo em curso entra no arquivo | PRD, "Estado e fluxo de dados" | `GameController.saveDelay` |
+| D55 | Partida salva sempre abre pausada; "Continuar" retoma. Ao voltar de segundo plano, a partida fica pausada até tocar em "Retomar" | Ninguém perde tempo de cronômetro sem estar olhando | `GameController.build` |
+| D56 | Abrir as Configurações pelo menu (⋯) durante o jogo pausa o cronômetro e o retoma ao voltar | O tempo não corre fora do tabuleiro | `GameScreen.openSettings` |
+| D57 | Vibração: toque leve em cada tecla, forte no erro, média na conclusão. Som: clique do sistema nas teclas e alerta no erro. Sem plugins: `HapticFeedback` e `SystemSound` | Nenhuma permissão nova; APK menor | `FeedbackService` |
+| D58 | Idioma: celular em qualquer variante de português abre em pt-BR; qualquer outro idioma abre em inglês. A troca nas configurações vale na hora | RF17 e critério de aceite | `SudokuApp.resolveLocale` |
+| D59 | Tema padrão claro, com opção Escuro e Sistema (como no design) | README do sistema de design: "Tema claro por padrão" | `Settings.defaults` |
+| D60 | Material vem do pacote `material_ui` (o Flutter 3.50 tirou o Material do SDK), inclusive as traduções `GlobalMaterialLocalizations` | Padrão da versão instalada | — |
+| D61 | Textos em ARB (`lib/l10n`), com inglês como modelo; o código gerado não é versionado (`flutter pub get` o gera) | RNF10, nenhum texto fixo no código | `l10n.yaml` |
+| D62 | Cada célula do tabuleiro tem rótulo de acessibilidade ("Linha 1, coluna 3: 4") e aceita toque pelo leitor de tela; os testes de widget usam esses rótulos | Acessibilidade básica (RNF08) e testes que não dependem de pixels | `BoardPainter.semanticsBuilder` |
+| D63 | Cobertura: domínio 96%, dados 93%, apresentação 97% | Meta de 90% da PRD (motor e domínio) | — |

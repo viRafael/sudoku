@@ -1,0 +1,62 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sudoku/presentation/screens/completion_screen.dart';
+import 'package:sudoku/presentation/screens/game_screen.dart';
+import 'package:sudoku/presentation/screens/home_screen.dart';
+import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/number_pad.dart';
+
+import '../support/app_harness.dart';
+import '../support/fakes.dart';
+
+void main() {
+  testWidgets('completar o tabuleiro leva à tela de conclusão', (tester) async {
+    final h = Harness(saved: almostSolved());
+    await h.pump(tester);
+    await tester.tap(find.byKey(HomeScreen.continueKey));
+    await tester.pumpAndSettle();
+
+    await tapCell(tester, 2);
+    await tester.tap(find.byKey(NumberPad.keyFor(4)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CompletionScreen), findsOneWidget);
+    expect(find.text('Puzzle solved'), findsOneWidget);
+    expect(find.text('Time · Easy · Mistakes: 0'), findsOneWidget);
+    expect(h.gameRepo.stored, isNull, reason: 'salvamento apagado');
+    expect(h.feedback.completions, 1);
+
+    await tester.tap(find.byKey(CompletionScreen.newGameKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(GameScreen), findsOneWidget);
+    expect(find.text('Easy'), findsOneWidget);
+  });
+
+  testWidgets('voltar ao início depois de concluir, sem Continuar', (
+    tester,
+  ) async {
+    await Harness(saved: almostSolved()).pump(tester);
+    await tester.tap(find.byKey(HomeScreen.continueKey));
+    await tester.pumpAndSettle();
+    await tapCell(tester, 2);
+    await tester.tap(find.byKey(NumberPad.keyFor(4)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Back to home'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byKey(HomeScreen.continueKey), findsNothing);
+  });
+
+  testWidgets('dicas sem limite também concluem a partida', (tester) async {
+    await Harness(saved: newSession()).pump(tester);
+    await tester.tap(find.byKey(HomeScreen.continueKey));
+    await tester.pumpAndSettle();
+    final empties = puzzleGivens.where((v) => v == 0).length;
+    for (var i = 0; i < empties; i++) {
+      await tester.tap(find.byKey(GameToolbar.hintKey));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(CompletionScreen), findsOneWidget);
+  });
+}

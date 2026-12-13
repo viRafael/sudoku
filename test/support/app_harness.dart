@@ -1,0 +1,81 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/app/app.dart';
+import 'package:sudoku/app/providers.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/presentation/feedback_service.dart';
+import 'package:sudoku/presentation/widgets/sudoku_board.dart';
+
+import 'fakes.dart';
+
+/// Feedback que só conta as chamadas.
+class RecordingFeedback extends FeedbackService {
+  new();
+
+  int taps = 0;
+  int mistakes = 0;
+  int completions = 0;
+
+  @override
+  void tap(Settings s) => taps++;
+
+  @override
+  void mistake(Settings s) => mistakes++;
+
+  @override
+  void completed(Settings s) => completions++;
+}
+
+/// Dependências falsas de um teste de widget.
+class Harness {
+  new({
+    this.saved,
+    Settings settings = Settings.defaults,
+    FakePuzzleGenerator? generator,
+  }) : generator = generator ?? FakePuzzleGenerator() {
+    settingsRepo.stored = settings;
+    gameRepo.stored = saved;
+  }
+
+  final GameSession? saved;
+  final FakePuzzleGenerator generator;
+  final gameRepo = FakeGameRepository();
+  final settingsRepo = FakeSettingsRepository();
+  final feedback = RecordingFeedback();
+
+  Future<void> pump(WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          gameRepositoryProvider.overrideWithValue(gameRepo),
+          settingsRepositoryProvider.overrideWithValue(settingsRepo),
+          puzzleGeneratorProvider.overrideWithValue(generator),
+          feedbackServiceProvider.overrideWithValue(feedback),
+          initialSettingsProvider.overrideWithValue(settingsRepo.stored),
+          initialGameProvider.overrideWithValue(saved),
+        ],
+        child: const SudokuApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Toca a célula [index] do tabuleiro.
+Future<void> tapCell(WidgetTester tester, int index) async {
+  final rect = tester.getRect(find.byKey(SudokuBoard.boardKey));
+  final cell = rect.width / 9;
+  await tester.tapAt(
+    rect.topLeft + Offset((index % 9 + 0.5) * cell, (index ~/ 9 + 0.5) * cell),
+  );
+  await tester.pump();
+}
+
+/// Rótulo de acessibilidade da célula, que descreve o conteúdo.
+SemanticsFinder cellLabel(String text) => find.semantics.byLabel(text);
