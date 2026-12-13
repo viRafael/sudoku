@@ -73,8 +73,16 @@ jobs:
       - name: APK e AAB
         run: |
           ARGS="--release --build-name=${{ steps.version.outputs.name }} --build-number=${{ steps.version.outputs.number }}"
+          # APKs por arquitetura (bem menores que o universal) e depois o
+          # universal e o AAB. Os separados são guardados antes, para não
+          # se perderem entre um build e outro.
+          flutter build apk --split-per-abi $ARGS
+          mkdir -p split
+          cp build/app/outputs/flutter-apk/app-*-release.apk split/
           flutter build apk $ARGS
           flutter build appbundle $ARGS
+          du -h split/* build/app/outputs/flutter-apk/app-release.apk \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Conferir assinatura (não pode ser a chave de debug)
         run: |
@@ -97,6 +105,10 @@ jobs:
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/sudoku-${VERSION}.apk"
           cp build/app/outputs/bundle/release/app-release.aab "dist/sudoku-${VERSION}.aab"
+          for f in split/app-*-release.apk; do
+            ABI=$(basename "$f" | sed -E 's/^app-(.*)-release\.apk$/\1/')
+            cp "$f" "dist/sudoku-${VERSION}-${ABI}.apk"
+          done
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "Sudoku ${VERSION}" \
             --generate-notes
