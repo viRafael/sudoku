@@ -93,6 +93,7 @@ class GameState {
     bool? pencil,
     int? Function()? highlightNumber,
     GameEvent? event,
+    bool clearEvent = false,
   }) => GameState(
     session: session ?? this.session,
     selected: selected != null ? selected() : this.selected,
@@ -100,7 +101,7 @@ class GameState {
     highlightNumber: highlightNumber != null
         ? highlightNumber()
         : this.highlightNumber,
-    event: event ?? this.event,
+    event: clearEvent ? null : event ?? this.event,
   );
 }
 
@@ -229,6 +230,7 @@ class GameController extends Notifier<GameState?> {
     state = st.copyWith(
       selected: () => index,
       highlightNumber: () => value == 0 ? st.highlightNumber : value,
+      clearEvent: true,
     );
   }
 
@@ -311,7 +313,7 @@ class GameController extends Notifier<GameState?> {
   void togglePencil() {
     final st = state;
     if (st == null || st.session.isPaused) return;
-    state = st.copyWith(pencil: !st.pencil);
+    state = st.copyWith(pencil: !st.pencil, clearEvent: true);
   }
 
   void hint() {
@@ -335,13 +337,21 @@ class GameController extends Notifier<GameState?> {
     if (st == null) return;
     final next = useCase(st.session);
     if (identical(next, st.session)) return;
+    // A célula cujo número mudou; os rascunhos limpos nos vizinhos (D82)
+    // mudam no mesmo passo, mas não são a jogada.
     int? changed;
+    int? notesOnly;
     for (var i = 0; i < 81; i++) {
-      if (next.board[i] != st.session.board[i]) {
+      final a = st.session.board[i];
+      final b = next.board[i];
+      if (a == b) continue;
+      if (a.value != b.value) {
         changed = i;
         break;
       }
+      notesOnly ??= i;
     }
+    changed ??= notesOnly;
     if (changed != null) {
       final value = next.board[changed].value;
       state = st.copyWith(

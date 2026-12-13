@@ -134,6 +134,44 @@ void main() {
     expect(st.event?.kind, GameEventKind.undone);
   });
 
+  testWidgets('desfazer com rascunho limpo no vizinho seleciona a jogada', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    // Rascunho 4 na célula 11 (vizinha da 2 no bloco), depois o 4 na 2.
+    await tapCell(tester, 11);
+    await press(tester, GameToolbar.pencilKey);
+    await press(tester, NumberPad.keyFor(4));
+    await press(tester, GameToolbar.pencilKey);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    expect(
+      h
+          .container(tester)
+          .read(gameControllerProvider)!
+          .session
+          .board[11]
+          .hasNotes,
+      isFalse,
+    );
+    await tapCell(tester, 80);
+    await press(tester, GameToolbar.undoKey);
+    final st = h.container(tester).read(gameControllerProvider)!;
+    expect(st.selected, 2);
+    expect(st.session.board[11].hasNotes, isTrue);
+  });
+
+  testWidgets('aviso de toque recusado some ao selecionar outra casa', (
+    tester,
+  ) async {
+    await openGame(tester);
+    await tapCell(tester, 0);
+    await press(tester, NumberPad.keyFor(9));
+    expect(find.text('This number is part of the puzzle'), findsOneWidget);
+    await tapCell(tester, 2);
+    expect(find.text('This number is part of the puzzle'), findsNothing);
+  });
+
   testWidgets('casa vazia mantém o número destacado', (tester) async {
     final h = await openGame(tester);
     await tapCell(tester, 0);

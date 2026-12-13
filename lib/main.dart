@@ -5,9 +5,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku/app/app.dart';
 import 'package:sudoku/app/providers.dart';
+import 'package:sudoku/data/repositories/file_game_repository.dart';
+import 'package:sudoku/data/repositories/prefs_settings_repository.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
 import 'package:sudoku/domain/usecases/resume_saved_game.dart';
-import 'package:sudoku/presentation/di.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,24 +19,23 @@ Future<void> main() async {
     getApplicationDocumentsDirectory(),
   ).wait;
 
-  // Um contêiner só: a leitura inicial usa os mesmos repositórios que o app
-  // (uma única fila de gravação do arquivo da partida).
-  final base = ProviderContainer(
-    overrides: appOverrides(prefs: prefs, documents: documents),
-  );
+  // Os mesmos repositórios servem à leitura inicial e ao app (D88).
+  final games = FileGameRepository(documents);
+  final settingsRepository = PrefsSettingsRepository(prefs);
   final (settings, saved) = await (
-    LoadSettings(base.read(settingsRepositoryProvider))(),
-    ResumeSavedGame(base.read(gameRepositoryProvider))(),
+    LoadSettings(settingsRepository)(),
+    ResumeSavedGame(games)(),
   ).wait;
-  final container = ProviderContainer(
-    parent: base,
-    overrides: [
-      initialSettingsProvider.overrideWithValue(settings),
-      initialGameProvider.overrideWithValue(saved),
-    ],
-  );
 
   runApp(
-    UncontrolledProviderScope(container: container, child: const SudokuApp()),
+    ProviderScope(
+      overrides: appOverrides(
+        games: games,
+        settingsRepository: settingsRepository,
+        settings: settings,
+        saved: saved,
+      ),
+      child: const SudokuApp(),
+    ),
   );
 }
