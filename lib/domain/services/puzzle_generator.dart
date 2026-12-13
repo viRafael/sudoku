@@ -1,0 +1,19 @@
+import 'package:meta/meta.dart';
+import 'package:sudoku/domain/entities/difficulty.dart';
+
+/// Pistas e solução de um puzzle novo.
+@immutable
+final class GeneratedPuzzle {
+  new({required List<int> givens, required List<int> solution})
+    : givens = List<int>.unmodifiable(givens),
+      solution = List<int>.unmodifiable(solution);
+
+  final List<int> givens;
+  final List<int> solution;
+}
+
+/// Gera puzzles de solução única para um nível.
+abstract interface class PuzzleGenerator {
+  /// Lança uma exceção se não conseguir gerar.
+  Future<GeneratedPuzzle> generate(Difficulty difficulty);
+}

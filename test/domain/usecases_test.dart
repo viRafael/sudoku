@@ -1,0 +1,307 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sudoku/domain/core/result.dart';
+import 'package:sudoku/domain/entities/cell.dart';
+import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/usecases/complete_game.dart';
+import 'package:sudoku/domain/usecases/erase_entry.dart';
+import 'package:sudoku/domain/usecases/load_settings.dart';
+import 'package:sudoku/domain/usecases/pause_game.dart';
+import 'package:sudoku/domain/usecases/place_number.dart';
+import 'package:sudoku/domain/usecases/redo_move.dart';
+import 'package:sudoku/domain/usecases/request_hint.dart';
+import 'package:sudoku/domain/usecases/resume_game.dart';
+import 'package:sudoku/domain/usecases/resume_saved_game.dart';
+import 'package:sudoku/domain/usecases/save_game.dart';
+import 'package:sudoku/domain/usecases/start_new_game.dart';
+import 'package:sudoku/domain/usecases/toggle_note.dart';
+import 'package:sudoku/domain/usecases/undo_move.dart';
+import 'package:sudoku/domain/usecases/update_settings.dart';
+
+import '../support/fakes.dart';
+
+// Célula 2 está vazia no puzzle e vale 4 na solução.
+const empty = 2;
+const answer = 4;
+const given = 0; // pista 5
+
+void main() {
+  const place = PlaceNumber();
+  const note = ToggleNote();
+  const erase = EraseEntry();
+  const undo = UndoMove();
+  const redo = RedoMove();
+  const hint = RequestHint();
+  const pause = PauseGame();
+  const resume = ResumeGame();
+
+  group('PlaceNumber', () {
+    test('número correto entra sem erro', () {
+      final s = place(newSession(), empty, answer);
+      expect(s.board[empty].value, answer);
+      expect(s.mistakes, 0);
+      expect(s.canUndo, isTrue);
+    });
+
+    test('número errado entra, conta erro e pode ser trocado', () {
+      var s = place(newSession(), empty, 1);
+      expect(s.board[empty].value, 1);
+      expect(s.mistakes, 1);
+      expect(s.isMistakeAt(empty), isTrue);
+      s = place(s, empty, 2);
+      expect(s.mistakes, 2, reason: 'erros não têm limite');
+      s = place(s, empty, answer);
+      expect(s.mistakes, 2);
+      expect(s.isMistakeAt(empty), isFalse);
+    });
+
+    test('repetir o mesmo número não conta de novo', () {
+      final s = place(newSession(), empty, 1);
+      expect(place(s, empty, 1), same(s));
+    });
+
+    test('sobrescreve o rascunho', () {
+      var s = note(newSession(), empty, 1);
+      s = note(s, empty, 2);
+      s = place(s, empty, answer);
+      expect(s.board[empty], const Cell(value: answer));
+    });
+
+    test('pista não muda', () {
+      final s = newSession();
+      expect(place(s, given, 3), same(s));
+    });
+
+    test('nada muda com a partida pausada', () {
+      final s = pause(newSession(), Duration.zero);
+      expect(place(s, empty, answer), same(s));
+    });
+
+    test('rejeita número fora de 1 a 9', () {
+      expect(() => place(newSession(), empty, 0), throwsRangeError);
+    });
+
+    test('a última célula correta conclui a partida', () {
+      final s = place(almostSolved(), 2, 4);
+      expect(s.isCompleted, isTrue);
+      expect(place(s, 2, 1), same(s), reason: 'concluída não muda');
+    });
+  });
+
+  group('ToggleNote', () {
+    test('qualquer célula vazia aceita os nove candidatos', () {
+      var s = newSession();
+      for (var n = 1; n <= 9; n++) {
+        s = note(s, empty, n);
+      }
+      expect(s.board[empty].noteList, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      s = note(s, empty, 5);
+      expect(s.board[empty].hasNote(5), isFalse);
+    });
+
+    test('células com número ou pistas não recebem anotação', () {
+      final s = place(newSession(), empty, answer);
+      expect(note(s, empty, 1), same(s));
+      expect(note(s, given, 1), same(s));
+    });
+
+    test('anotação não conta erro', () {
+      expect(note(newSession(), empty, 9).mistakes, 0);
+    });
+  });
+
+  group('EraseEntry', () {
+    test('apaga número definitivo, mantendo os erros', () {
+      var s = place(newSession(), empty, 1);
+      s = erase(s, empty);
+      expect(s.board[empty], Cell.empty);
+      expect(s.mistakes, 1);
+    });
+
+    test('apaga rascunho', () {
+      var s = note(newSession(), empty, 3);
+      s = erase(s, empty);
+      expect(s.board[empty].hasNotes, isFalse);
+    });
+
+    test('não apaga pistas nem gera jogada vazia', () {
+      final s = newSession();
+      expect(erase(s, given), same(s));
+      expect(erase(s, empty), same(s));
+    });
+  });
+
+  group('UndoMove e RedoMove', () {
+    test('desfazem e refazem em sequência, sem limite', () {
+      var s = newSession();
+      final start = s.board;
+      for (var n = 1; n <= 9; n++) {
+        s = note(s, empty, n);
+      }
+      s = place(s, empty, 1);
+      final end = s.board;
+      for (var i = 0; i < 10; i++) {
+        s = undo(s);
+      }
+      expect(s.board, start);
+      expect(s.canUndo, isFalse);
+      expect(undo(s), same(s));
+      for (var i = 0; i < 10; i++) {
+        s = redo(s);
+      }
+      expect(s.board, end);
+      expect(s.canRedo, isFalse);
+      expect(redo(s), same(s));
+    });
+
+    test('desfazer não devolve erros já contados', () {
+      var s = place(newSession(), empty, 1);
+      s = undo(s);
+      expect(s.board[empty], Cell.empty);
+      expect(s.mistakes, 1);
+    });
+
+    test('jogada nova descarta o refazer', () {
+      var s = place(newSession(), empty, 1);
+      s = undo(s);
+      expect(s.canRedo, isTrue);
+      s = place(s, empty, answer);
+      expect(s.canRedo, isFalse);
+    });
+  });
+
+  group('RequestHint', () {
+    test('revela a célula selecionada vazia', () {
+      final r = hint(newSession(), selected: empty);
+      expect(r.index, empty);
+      expect(r.session.board[empty].value, answer);
+      expect(r.session.mistakes, 0);
+      expect(r.session.canUndo, isTrue);
+    });
+
+    test('corrige a célula selecionada errada', () {
+      final s = place(newSession(), empty, 1);
+      final r = hint(s, selected: empty);
+      expect(r.session.board[empty].value, answer);
+      expect(r.session.mistakes, 1);
+    });
+
+    test('sem seleção útil, revela a primeira vazia ou errada', () {
+      final r1 = hint(newSession());
+      expect(r1.index, empty);
+      final r2 = hint(newSession(), selected: given);
+      expect(r2.index, empty);
+    });
+
+    test('dicas sem limite concluem a partida', () {
+      var s = newSession();
+      while (!s.isCompleted) {
+        s = hint(s).session;
+      }
+      expect(s.isCompleted, isTrue);
+      final r = hint(s);
+      expect(r.index, isNull);
+      expect(r.session, same(s));
+    });
+
+    test('nada muda com a partida pausada', () {
+      final s = pause(newSession(), Duration.zero);
+      expect(hint(s, selected: empty).index, isNull);
+    });
+  });
+
+  group('PauseGame e ResumeGame', () {
+    test('pausar soma o tempo em curso uma única vez', () {
+      var s = pause(newSession(), const Duration(seconds: 30));
+      expect(s.isPaused, isTrue);
+      expect(s.elapsed, const Duration(seconds: 30));
+      expect(pause(s, const Duration(seconds: 5)), same(s));
+      s = resume(s);
+      expect(s.isPaused, isFalse);
+      s = pause(s, const Duration(seconds: 12));
+      expect(s.elapsed, const Duration(seconds: 42));
+    });
+
+    test('retomar partida em andamento não muda nada', () {
+      final s = newSession();
+      expect(resume(s), same(s));
+    });
+  });
+
+  group('StartNewGame', () {
+    test('gera, salva e devolve a partida', () async {
+      final generator = FakePuzzleGenerator();
+      final repo = FakeGameRepository();
+      final result = await StartNewGame(generator, repo)(Difficulty.hard);
+      final session = result.valueOrNull!;
+      expect(session.difficulty, Difficulty.hard);
+      expect(session.board.values, puzzleGivens);
+      expect(generator.requested, [Difficulty.hard]);
+      expect(repo.stored, session);
+    });
+
+    test('falha de geração vira Err', () async {
+      final result = await StartNewGame(
+        FakePuzzleGenerator(fail: true),
+        FakeGameRepository(),
+      )(Difficulty.expert);
+      expect(result, isA<Err<Object?>>());
+    });
+
+    test('falha ao salvar não impede a partida', () async {
+      final repo = FakeGameRepository()..failSave = true;
+      final result = await StartNewGame(FakePuzzleGenerator(), repo)(
+        Difficulty.easy,
+      );
+      expect(result.isOk, isTrue);
+    });
+  });
+
+  group('ResumeSavedGame', () {
+    test('devolve a partida salva', () async {
+      final repo = FakeGameRepository()..stored = newSession();
+      expect(await ResumeSavedGame(repo)(), newSession());
+    });
+
+    test('sem partida, partida concluída ou leitura falha: null', () async {
+      final repo = FakeGameRepository();
+      expect(await ResumeSavedGame(repo)(), isNull);
+      repo.stored = place(almostSolved(), 2, 4);
+      expect(await ResumeSavedGame(repo)(), isNull);
+      repo
+        ..stored = newSession()
+        ..failLoad = true;
+      expect(await ResumeSavedGame(repo)(), isNull);
+    });
+  });
+
+  test('SaveGame grava no repositório', () async {
+    final repo = FakeGameRepository();
+    final s = place(newSession(), empty, answer);
+    expect((await SaveGame(repo)(s)).isOk, isTrue);
+    expect(repo.stored, s);
+  });
+
+  group('CompleteGame', () {
+    test('apaga o salvamento da partida concluída', () async {
+      final repo = FakeGameRepository()..stored = almostSolved();
+      final done = place(almostSolved(), 2, 4);
+      expect((await CompleteGame(repo)(done)).isOk, isTrue);
+      expect(repo.stored, isNull);
+    });
+
+    test('recusa partida não concluída', () async {
+      final repo = FakeGameRepository()..stored = newSession();
+      expect((await CompleteGame(repo)(newSession())).isOk, isFalse);
+      expect(repo.clears, 0);
+    });
+  });
+
+  test('LoadSettings e UpdateSettings', () async {
+    final repo = FakeSettingsRepository();
+    expect(await LoadSettings(repo)(), Settings.defaults);
+    const changed = Settings(theme: AppTheme.dark, showTimer: false);
+    await UpdateSettings(repo)(changed);
+    expect(await LoadSettings(repo)(), changed);
+  });
+}

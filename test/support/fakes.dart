@@ -1,0 +1,108 @@
+import 'package:sudoku/domain/core/result.dart';
+import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/repositories/game_repository.dart';
+import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/services/puzzle_generator.dart';
+
+List<int> parseGrid(String s) => [
+  for (final ch in s.replaceAll(RegExp(r'\s'), '').split(''))
+    if (ch == '.') 0 else int.parse(ch),
+];
+
+/// Puzzle clássico de solução única.
+final List<int> puzzleGivens = parseGrid('''
+53..7....
+6..195...
+.98....6.
+8...6...3
+4..8.3..1
+7...2...6
+.6....28.
+...419..5
+....8..79
+''');
+
+final List<int> puzzleSolution = parseGrid('''
+534678912
+672195348
+198342567
+859761423
+426853791
+713924856
+961537284
+287419635
+345286179
+''');
+
+GameSession newSession({Difficulty difficulty = Difficulty.medium}) =>
+    GameSession.start(
+      difficulty: difficulty,
+      givens: puzzleGivens,
+      solution: puzzleSolution,
+    );
+
+/// Sessão a uma célula do fim: só a célula 2 (valor 4) está vazia.
+GameSession almostSolved() {
+  final givens = List<int>.of(puzzleSolution)..[2] = 0;
+  return GameSession.start(
+    difficulty: Difficulty.easy,
+    givens: givens,
+    solution: puzzleSolution,
+  );
+}
+
+class FakePuzzleGenerator implements PuzzleGenerator {
+  new({this.fail = false});
+
+  bool fail;
+  final List<Difficulty> requested = [];
+
+  @override
+  Future<GeneratedPuzzle> generate(Difficulty difficulty) async {
+    requested.add(difficulty);
+    if (fail) throw StateError('falha simulada');
+    return GeneratedPuzzle(givens: puzzleGivens, solution: puzzleSolution);
+  }
+}
+
+class FakeGameRepository implements GameRepository {
+  GameSession? stored;
+  bool failLoad = false;
+  bool failSave = false;
+  int saves = 0;
+  int clears = 0;
+
+  @override
+  Future<Result<GameSession?>> load() async =>
+      failLoad ? Err(StateError('leitura')) : Ok(stored);
+
+  @override
+  Future<Result<void>> save(GameSession session) async {
+    saves++;
+    if (failSave) return Err(StateError('gravação'));
+    stored = session;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> clear() async {
+    clears++;
+    stored = null;
+    return const Ok(null);
+  }
+}
+
+class FakeSettingsRepository implements SettingsRepository {
+  Settings stored = Settings.defaults;
+
+  @override
+  Future<Settings> load() async => stored;
+
+  @override
+  Future<Result<void>> save(Settings settings) async {
+    stored = settings;
+    return const Ok(null);
+  }
+}
