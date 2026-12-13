@@ -1,5 +1,8 @@
 # Sudoku
 
+[![CI](https://github.com/viRafael/sudoku/actions/workflows/ci.yml/badge.svg)](https://github.com/viRafael/sudoku/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+
 Sudoku clássico 9×9 para Android, feito em Flutter. Sem anúncios, sem login, sem
 analytics, sem compras e sem rede: o app não pede nem a permissão de internet.
 
