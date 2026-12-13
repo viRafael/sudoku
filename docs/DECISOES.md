@@ -53,3 +53,15 @@ estão na PRD e não se repetem aqui.
 | D32 | Configurações padrão: idioma do celular, tema claro, destacar erros, cronômetro e ocultar números ligados, vibração ligada, som desligado | Tema claro por padrão no sistema de design; os demais como nas telas de referência | `Settings.defaults` |
 | D33 | Entidades com `==` escrito à mão, sem geração de código (freezed) | Poucas classes; menos dependências e nenhum passo de build | — |
 | D34 | Cobertura do domínio: 95,5% das linhas | Meta de 90% da PRD | — |
+
+## Etapa 4: dados
+
+| # | Decisão | Motivo | Para mudar |
+|---|---|---|---|
+| D35 | Partida em `saved_game.json` no diretório de documentos do app, gravada de forma atômica (arquivo `.tmp` + `rename`) | Uma interrupção no meio da gravação não corrompe a partida anterior | `FileGameRepository` |
+| D36 | O JSON (`schemaVersion: 1`) guarda o tabuleiro de forma compacta: valores em 81 caracteres, pistas em 81 bits e só as células com rascunho | Mantém pequeno o arquivo com o histórico de desfazer | `GameSessionCodec` |
+| D37 | As pilhas de desfazer e refazer **também são salvas** | Desfazer continua funcionando depois de fechar e reabrir o app | Retirar `undo` e `redo` do codec |
+| D38 | Arquivo ilegível, JSON inválido ou `schemaVersion` desconhecida (inclusive futura) são descartados: o app abre sem partida salva. Falha de I/O vira `Err` e é registrada com `dart:developer log` | PRD, "Persistência" e "Erros e robustez" | `GameSessionCodec._migrate` (o ponto para migrações futuras) |
+| D39 | O codec valida tudo explicitamente, sem depender dos `assert`, que não rodam no release | Um arquivo adulterado não pode criar um estado impossível | — |
+| D40 | Configurações em `shared_preferences` (API clássica `SharedPreferences`), uma chave por campo, gravadas como o nome do enum. Valor ausente, desconhecido ou de tipo errado volta ao padrão, campo a campo | Compatível com versões futuras que adicionem ou removam opções | `PrefsSettingsRepository` |
+| D41 | `EnginePuzzleGenerator` sorteia uma semente e gera com `Isolate.run`; nos testes de widget pode rodar sem Isolate | RNF05; a semente torna a geração reproduzível quando preciso | — |
