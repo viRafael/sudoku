@@ -52,18 +52,69 @@ void main() {
     expect((await repo.clear()).isOk, isTrue, reason: 'idempotente');
   });
 
-  test('arquivo corrompido é descartado', () async {
-    savedFile().writeAsStringSync('{"schemaVersion": 1, "board":');
+  File unreadableFile() =>
+      File('${dir.path}/${FileGameRepository.unreadableFileName}');
+
+  test('arquivo corrompido é guardado à parte, não apagado', () async {
+    const text = '{"schemaVersion": 1, "board":';
+    savedFile().writeAsStringSync(text);
     final result = await repo.load();
     expect(result.isOk, isTrue);
     expect(result.valueOrNull, isNull);
     expect(savedFile().existsSync(), isFalse);
+    expect(unreadableFile().readAsStringSync(), text);
   });
 
-  test('versão desconhecida é descartada', () async {
+  test('versão mais nova do formato também é guardada à parte', () async {
     savedFile().writeAsStringSync('{"schemaVersion": 99}');
     expect((await repo.load()).valueOrNull, isNull);
-    expect(savedFile().existsSync(), isFalse);
+    expect(unreadableFile().existsSync(), isTrue);
+  });
+
+  group('concorrência (AR-01, AR-02)', () {
+    final sessions = [
+      for (var i = 0; i < 20; i++)
+        newSession().copyWith(elapsed: Duration(seconds: i)),
+    ];
+
+    test(
+      'gravações simultâneas: o arquivo fica íntegro com a última',
+      () async {
+        for (var round = 0; round < 10; round++) {
+          final results = await Future.wait([
+            for (final s in sessions) repo.save(s),
+          ]);
+          expect(results.every((r) => r.isOk), isTrue);
+          final loaded = await FileGameRepository(dir).load();
+          expect(loaded.valueOrNull, sessions.last);
+        }
+        final leftovers = dir.listSync().where((f) => f.path.endsWith('.tmp'));
+        expect(leftovers, isEmpty);
+      },
+    );
+
+    test('gravações seguidas se juntam: só a mais nova é escrita', () async {
+      final writes = <Future<Object?>>[for (final s in sessions) repo.save(s)];
+      await Future.wait(writes);
+      expect((await repo.load()).valueOrNull, sessions.last);
+    });
+
+    test('remoção depois de uma gravação em andamento vence', () async {
+      for (var round = 0; round < 10; round++) {
+        final save = repo.save(sessions[round]);
+        final clear = repo.clear();
+        await Future.wait([save, clear]);
+        expect(savedFile().existsSync(), isFalse, reason: 'rodada $round');
+        expect((await repo.load()).valueOrNull, isNull);
+      }
+    });
+
+    test('gravação pedida depois da remoção é mantida', () async {
+      final clear = repo.clear();
+      final save = repo.save(sessions[3]);
+      await Future.wait([clear, save]);
+      expect((await repo.load()).valueOrNull, sessions[3]);
+    });
   });
 
   test('falha de gravação vira Err, sem exceção', () async {

@@ -26,6 +26,7 @@ final class SaveFormatException implements Exception {
 ///   "elapsedMs": 252000,
 ///   "isPaused": true,
 ///   "mistakes": 1,
+///   "hints": 2,                           // opcional (0 se ausente)
 ///   "undo": [<board>, ...],
 ///   "redo": [<board>, ...]
 /// }
@@ -44,6 +45,7 @@ abstract final class GameSessionCodec {
     'elapsedMs': s.elapsed.inMilliseconds,
     'isPaused': s.isPaused,
     'mistakes': s.mistakes,
+    'hints': s.hintsUsed,
     'undo': [for (final b in s.undoStack) encodeBoard(b)],
     'redo': [for (final b in s.redoStack) encodeBoard(b)],
   };
@@ -63,16 +65,22 @@ abstract final class GameSessionCodec {
       if (mistakes < 0 || elapsedMs < 0) {
         throw const SaveFormatException('valores negativos');
       }
-      return GameSession(
+      final session = GameSession(
         difficulty: difficulty,
         board: decodeBoard(map['board']),
         solution: solution,
         elapsed: Duration(milliseconds: elapsedMs),
         isPaused: map['isPaused']! as bool,
         mistakes: mistakes,
+        hintsUsed: (map['hints'] ?? 0) as int,
         undoStack: [for (final b in map['undo']! as List) decodeBoard(b)],
         redoStack: [for (final b in map['redo']! as List) decodeBoard(b)],
       );
+      // Um arquivo adulterado ou gravado por um bug não pode criar uma
+      // partida impossível de concluir.
+      final violation = session.invariantViolation();
+      if (violation != null) throw SaveFormatException(violation);
+      return session;
     } on SaveFormatException {
       rethrow;
     } on Object catch (e) {

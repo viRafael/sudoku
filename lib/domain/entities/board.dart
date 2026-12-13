@@ -32,6 +32,30 @@ final class Board {
     return Board(next);
   }
 
+  /// Novo tabuleiro com [value] na célula [index] e esse número removido do
+  /// rascunho das células da mesma linha, coluna e bloco (JE-01). O
+  /// rascunho da própria célula some, como em qualquer número definitivo.
+  Board placeAndClearPeerNotes(int index, int value) {
+    final next = List<Cell>.of(cells);
+    next[index] = cells[index].withValue(value);
+    for (final peer in peersOf(index)) {
+      final c = next[peer];
+      if (c.isEmpty && c.hasNote(value)) next[peer] = c.toggleNote(value);
+    }
+    return Board(next);
+  }
+
+  /// As 20 células que dividem linha, coluna ou bloco com [index].
+  static List<int> peersOf(int index) => _peers[index];
+
+  static final List<List<int>> _peers = List.unmodifiable([
+    for (var i = 0; i < cellCount; i++)
+      List<int>.unmodifiable([
+        for (var j = 0; j < cellCount; j++)
+          if (j != i && sharesUnit(i, j)) j,
+      ]),
+  ]);
+
   static int rowOf(int index) => index ~/ 9;
 
   static int colOf(int index) => index % 9;

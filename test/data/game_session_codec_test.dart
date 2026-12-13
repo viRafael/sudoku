@@ -14,7 +14,7 @@ void main() {
     var s = newSession();
     s = const ToggleNote()(s, 2, 1);
     s = const ToggleNote()(s, 2, 9);
-    s = const PlaceNumber()(s, 3, 1); // errado: conta erro
+    s = const PlaceNumber()(s, 3, 2); // errado: conta erro
     s = const PlaceNumber()(s, 5, 8);
     s = const UndoMove()(s);
     return const PauseGame()(s, const Duration(minutes: 4, seconds: 12));
@@ -32,12 +32,21 @@ void main() {
     expect(back.isPaused, isTrue);
   });
 
+  test('dicas usadas vão e voltam; arquivo antigo sem o campo vale 0', () {
+    final withHints = played.copyWith(hintsUsed: 3);
+    final json = jsonDecode(
+      jsonEncode(GameSessionCodec.encode(withHints)),
+    ) as Map<String, Object?>;
+    expect(GameSessionCodec.decode(json).hintsUsed, 3);
+    expect(GameSessionCodec.decode(json..remove('hints')).hintsUsed, 0);
+  });
+
   test('grava a versão do esquema e um formato compacto', () {
     final json = GameSessionCodec.encode(played);
     expect(json['schemaVersion'], 1);
     final board = json['board']! as Map<String, Object?>;
     expect((board['v']! as String).length, 81);
-    expect((board['v']! as String).substring(0, 9), '53.17....');
+    expect((board['v']! as String).substring(0, 9), '53.27....');
     expect(board['n'], {'2': 0x101});
   });
 
@@ -55,6 +64,32 @@ void main() {
       'solução com vazio': () =>
           valid()..['solution'] = '.${puzzleSolution.join().substring(1)}',
       'erros negativos': () => valid()..['mistakes'] = -1,
+      'dicas negativas': () => valid()..['hints'] = -1,
+      'pista diferente da solução': () {
+        final v = valid();
+        final solution = (v['solution']! as String).split('');
+        solution
+          ..[0] = solution[1]
+          ..[1] = '5'; // pista 5 na célula 0 deixa de bater
+        return v..['solution'] = solution.join();
+      },
+      'solução que não é sudoku': () => valid()..['solution'] = '1' * 81,
+      'histórico com outras pistas': () {
+        final v = valid();
+        final undo = v['undo']! as List<Object?>;
+        final first = Map<String, Object?>.of(
+          undo.first! as Map<String, Object?>,
+        );
+        first['g'] = '0${(first['g']! as String).substring(1)}';
+        undo[0] = first;
+        return v;
+      },
+      'número com rascunho': () {
+        final v = valid();
+        final board = v['board']! as Map<String, Object?>;
+        (board['n']! as Map<String, Object?>)['0'] = 1;
+        return v;
+      },
       'tipo errado': () => valid()..['isPaused'] = 'sim',
       'pistas inválidas': () =>
           valid()
