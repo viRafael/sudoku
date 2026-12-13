@@ -87,11 +87,13 @@ jobs:
       - name: Conferir assinatura (não pode ser a chave de debug)
         run: |
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
-          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
-          if grep -q 'CN=Android Debug' certs.txt; then
-            echo '::error::O APK saiu assinado com a chave de debug'
-            exit 1
-          fi
+          for apk in build/app/outputs/flutter-apk/app-release.apk split/*.apk; do
+            "$APKSIGNER" verify --print-certs "$apk" | tee certs.txt
+            if grep -q 'CN=Android Debug' certs.txt; then
+              echo "::error::$apk saiu assinado com a chave de debug"
+              exit 1
+            fi
+          done
 
       - name: Remover a chave do runner
         if: always()

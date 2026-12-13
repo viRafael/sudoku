@@ -106,5 +106,44 @@ Capturas (geradas nos testes, fonte Roboto) em [docs/screenshots](screenshots).
 | D68 | Versão do app = tag sem o `v`; `versionCode` = número da execução do workflow | Sempre crescente, sem editar o `pubspec.yaml` a cada release | Passo "Versão a partir da tag" |
 | D69 | Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. **Não criei a chave nem os secrets**: são credenciais suas. O README tem os comandos | Assinatura é identidade do app; precisa de cópia de segurança sob seu controle | README, seção Assinatura |
 | D70 | Nenhuma tag foi criada: a primeira release falharia por falta dos secrets | — | `git tag v1.0.0 && git push origin v1.0.0` depois de cadastrar os secrets |
-| D71 | APK universal de release: **50 MB** (primeira medida, no CI, com as três arquiteturas). A release publica também APKs por arquitetura (`-arm64-v8a`, `-armeabi-v7a`, `-x86_64`); para celulares atuais, use o `arm64-v8a`, bem menor. A Play Store usa o AAB e entrega só a parte do aparelho | RNF06 ("o mais leve possível"; alvo a definir na PRD) | `release.yml`, passo "APK e AAB" |
+| D71 | APK universal de release: **50 MB** (primeira medida, no CI, com as três arquiteturas). É o tamanho do **arquivo** (as bibliotecas nativas vão sem compressão), não o do download. A release publica também APKs por arquitetura (`-arm64-v8a`, `-armeabi-v7a`, `-x86_64`), que devem ser menores, mas **ainda não foram medidos**; para celulares atuais, use o `arm64-v8a`. A Play Store usa o AAB e entrega só a parte do aparelho | RNF06 ("o mais leve possível"; alvo a definir na PRD) | `release.yml`, passo "APK e AAB" |
 | D72 | O workflow de release **nunca rodou** (precisa dos secrets e de uma tag). O CI de push valida o mesmo build Android, só com a chave de debug | — | Primeira tag |
+
+## Etapa final: conferência com a PRD
+
+| # | Decisão | Motivo | Para mudar |
+|---|---|---|---|
+| D73 | RF10 diz "cor configurável". Implementei como **liga/desliga** do destaque de erros (RF15 lista "destaque de erros" entre as configurações), sem seletor de cor. Com o destaque desligado, o número errado fica com a cor normal, mas o erro continua contado | Seletor de cor não aparece nas telas nem nos tokens | `Settings.highlightErrors` |
+| D74 | O critério de aceite diz "um número definitivo não pode ser apagado", e o RF05 diz "apagar qualquer número, definitivo ou de rascunho". Li "definitivo" do critério como **número inicial (pista)**: pistas não se apagam; números do jogador e rascunhos, sim | É a única leitura que não contradiz o RF05 nem a decisão registrada "número errado pode ser apagado" | `EraseEntry` |
+| D75 | RNF08: o tabuleiro e o teclado usam tamanhos fixos (como o design); o resto do texto segue a fonte do sistema. Um teste abre todas as telas com fonte 2× num celular de 360×720, em pt e en, sem estouro. A linha do cronômetro limita o aumento a 1,5×, e o card "Continuar" empilha o botão quando a fonte é grande | Acessibilidade básica sem quebrar a grade 9×9 | `large_text_test.dart` |
+
+### Cobertura da PRD
+
+| Requisito | Onde | Verificado por |
+|---|---|---|
+| RF01 tela inicial com níveis | `HomeScreen` | `home_screen_test` |
+| RF02 quatro níveis, solução única | `Generator`, `EnginePuzzleGenerator` | `generator_test`, `engine_puzzle_generator_test` |
+| RF03 tabuleiro com pistas fixas | `BoardPainter`, `Board.fromGivens` | `game_screen_test` ("pista não muda") |
+| RF04 caneta | `PlaceNumber` | `game_screen_test` |
+| RF05, RF09a borracha | `EraseEntry` | `usecases_test`, `game_screen_test` |
+| RF06 desfazer e refazer sem limite | `UndoMove`, `RedoMove` | `usecases_test`, `game_screen_test` |
+| RF07, RF07a destaques | `BoardPainter._backgroundFor` | capturas em `docs/screenshots` (visual) |
+| RF07b ocultar tecla completa | `NumberPad`, `GameSession.isNumberComplete` | `game_screen_test` |
+| RF08 dica sem limite | `RequestHint` | `usecases_test`, `completion_flow_test` |
+| RF09 rascunho | `ToggleNote` | `game_screen_test` |
+| RF10 erros | `PlaceNumber`, `_MistakesLabel` | `game_screen_test` (D73) |
+| RF11 cronômetro opcional, pausa ao sair | `GameController`, `ElapsedText` | `game_screen_test` |
+| RF12 salvamento e Continuar | `FileGameRepository`, `GameController` | `file_game_repository_test`, `home_screen_test` |
+| RF13 conclusão | `CompletionScreen` | `completion_flow_test` |
+| RF14 sem pontuação | — (não existe no código) | revisão |
+| RF15 configurações | `SettingsScreen` | `settings_screen_test` |
+| RF16 confirmação de descarte | `confirmDiscard` | `home_screen_test` |
+| RF17 pt e en | `SudokuApp.resolveLocale` | `unit_test`, `settings_screen_test` |
+| RNF01–RNF04 sem anúncios, login, rede ou compras | dependências e manifesto | CI (sem `INTERNET`) e revisão do `pubspec.yaml` |
+| RNF05 desempenho | geração em `Isolate.run`, < 12 ms no PC | **não medido em aparelho** |
+| RNF06 tamanho | D71 | APK universal 50 MB; separados não medidos |
+| RNF07 nada sai do aparelho | manifesto, backup desligado | CI |
+| RNF08 acessibilidade | D62, D75 | `large_text_test`, teste de contraste em `unit_test` |
+| RNF09 poucos toques | fluxos das telas | revisão |
+| RNF10 textos traduzíveis | ARB | revisão (nenhum texto fixo nas telas) |
+| RNF11 Android 8+ | `minSdk 26` | **build no CI; não testado em aparelho com Android 8** |

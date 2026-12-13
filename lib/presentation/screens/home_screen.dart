@@ -146,6 +146,7 @@ class _ResumeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 24;
     return Container(
       constraints: const BoxConstraints(minHeight: 72),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -153,9 +154,16 @@ class _ResumeCard extends StatelessWidget {
         color: t.surface,
         borderRadius: BorderRadius.circular(SudokuTokens.radiusLg),
       ),
-      child: Row(
+      child: Flex(
+        // Com a fonte do sistema muito ampliada, o botão desce para baixo
+        // do resumo em vez de espremê-lo.
+        direction: stacked ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: stacked
+            ? CrossAxisAlignment.stretch
+            : CrossAxisAlignment.center,
         children: [
-          Expanded(
+          _expandedUnless(
+            stacked: stacked,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -176,7 +184,10 @@ class _ResumeCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: SudokuTokens.space3),
+          const SizedBox(
+            width: SudokuTokens.space3,
+            height: SudokuTokens.space3,
+          ),
           PrimaryButton(
             key: HomeScreen.continueKey,
             label: l.continueGame,
@@ -269,3 +280,6 @@ class _LevelDots extends StatelessWidget {
     );
   }
 }
+
+Widget _expandedUnless({required bool stacked, required Widget child}) =>
+    stacked ? child : Expanded(child: child);

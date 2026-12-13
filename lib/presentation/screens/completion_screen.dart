@@ -55,50 +55,52 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
       },
       child: Scaffold(
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  l.gameCompleted,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    height: 36 / 28,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l.gameCompleted,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 28,
+                      height: 36 / 28,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                    ),
                   ),
-                ),
-                const SizedBox(height: SudokuTokens.space8),
-                Text(
-                  formatElapsed(session.elapsed),
-                  style: TextStyle(
-                    fontSize: 56,
-                    height: 64 / 56,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  const SizedBox(height: SudokuTokens.space8),
+                  Text(
+                    formatElapsed(session.elapsed),
+                    style: TextStyle(
+                      fontSize: 56,
+                      height: 64 / 56,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                const SizedBox(height: SudokuTokens.space1),
-                Text(
-                  l.completionCaption(level, session.mistakes),
-                  textAlign: TextAlign.center,
-                  style: SudokuTokens.caption.copyWith(color: t.inkMuted),
-                ),
-                const SizedBox(height: SudokuTokens.space8),
-                PrimaryButton(
-                  key: CompletionScreen.newGameKey,
-                  label: l.newGameLevel(level),
-                  onPressed: _starting ? null : newGame,
-                ),
-                const SizedBox(height: SudokuTokens.space2),
-                GhostButton(
-                  label: l.backToHome,
-                  onPressed: () => context.go(Routes.home),
-                ),
-              ],
+                  const SizedBox(height: SudokuTokens.space1),
+                  Text(
+                    l.completionCaption(level, session.mistakes),
+                    textAlign: TextAlign.center,
+                    style: SudokuTokens.caption.copyWith(color: t.inkMuted),
+                  ),
+                  const SizedBox(height: SudokuTokens.space8),
+                  PrimaryButton(
+                    key: CompletionScreen.newGameKey,
+                    label: l.newGameLevel(level),
+                    onPressed: _starting ? null : newGame,
+                  ),
+                  const SizedBox(height: SudokuTokens.space2),
+                  GhostButton(
+                    label: l.backToHome,
+                    onPressed: () => context.go(Routes.home),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

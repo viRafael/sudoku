@@ -223,7 +223,7 @@ class _Row extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: SudokuTokens.space4),
-              trailing,
+              Flexible(child: trailing),
             ],
           ),
         ),
@@ -243,9 +243,13 @@ class _Value extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          text,
-          style: SudokuTokens.body.copyWith(fontSize: 15, color: t.inkMuted),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SudokuTokens.body.copyWith(fontSize: 15, color: t.inkMuted),
+          ),
         ),
         const SizedBox(width: SudokuTokens.space1),
         Icon(Icons.chevron_right, size: 20, color: t.inkMuted),

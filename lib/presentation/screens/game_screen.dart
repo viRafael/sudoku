@@ -90,19 +90,42 @@ class GameScreen extends ConsumerWidget {
                 const SizedBox(height: SudokuTokens.space3),
                 SizedBox(
                   height: SudokuTokens.minTouch,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              if (settings.showTimer)
-                                Flexible(
-                                  child: ElapsedText(
-                                    key: timerKey,
-                                    builder: (context, time) => Text(
-                                      paused ? l.pausedTimer(time) : time,
+                  // Linha de altura fixa: a fonte do sistema amplia até 1,5×.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.5,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                if (settings.showTimer)
+                                  Flexible(
+                                    child: ElapsedText(
+                                      key: timerKey,
+                                      builder: (context, time) => Text(
+                                        paused ? l.pausedTimer(time) : time,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: SudokuTokens.timer.copyWith(
+                                          color: t.inkMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (!paused)
+                                  IconAction(
+                                    key: pauseKey,
+                                    icon: Icons.pause,
+                                    size: 20,
+                                    tooltip: l.pause,
+                                    onPressed: controller.pause,
+                                  ),
+                                if (paused && !settings.showTimer)
+                                  Flexible(
+                                    child: Text(
+                                      l.paused,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: SudokuTokens.timer.copyWith(
@@ -110,35 +133,16 @@ class GameScreen extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
-                                ),
-                              if (!paused)
-                                IconAction(
-                                  key: pauseKey,
-                                  icon: Icons.pause,
-                                  size: 20,
-                                  tooltip: l.pause,
-                                  onPressed: controller.pause,
-                                ),
-                              if (paused && !settings.showTimer)
-                                Flexible(
-                                  child: Text(
-                                    l.paused,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: SudokuTokens.timer.copyWith(
-                                      color: t.inkMuted,
-                                    ),
-                                  ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: SudokuTokens.space2),
-                        _MistakesLabel(
-                          key: mistakesKey,
-                          count: session.mistakes,
-                        ),
-                      ],
+                          const SizedBox(width: SudokuTokens.space2),
+                          _MistakesLabel(
+                            key: mistakesKey,
+                            count: session.mistakes,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
