@@ -57,8 +57,8 @@ flutter run                          # com um celular ou emulador conectado
 - **A cada tag `v*.*.*`** ([release.yml](.github/workflows/release.yml)): roda o
   CI, gera APK e AAB assinados com a chave dos GitHub Secrets e publica uma
   release com o AAB, o APK universal e um APK por arquitetura (para instalar
-  direto num celular atual, use o `arm64-v8a`). A versão vem da tag (`v1.2.0` → `1.2.0`) e o
-  número de build do número da execução.
+  direto num celular atual, use o `arm64-v8a`). A versão vem da tag
+  (`v1.2.0` → `1.2.0`) e o número de build, do número da execução.
 
 ### Assinatura
 
