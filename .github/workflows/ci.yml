@@ -1,0 +1,112 @@
+name: CI
+
+# Análise e testes a cada push e pull request. Também é chamado pelo
+# workflow de release antes de gerar os pacotes assinados.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  check:
+    name: Análise e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dependências (gera também as traduções)
+        run: flutter pub get
+
+      - name: Formatação
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Análise estática
+        run: flutter analyze --fatal-infos
+
+      - name: Testes do app
+        run: flutter test --coverage
+
+      - name: Testes do motor
+        working-directory: packages/sudoku_engine
+        run: dart run coverage:test_with_coverage
+
+      - name: Cobertura
+        run: |
+          python3 - <<'PY'
+          def pct(path, prefixes):
+              per, cur = {}, None
+              for line in open(path):
+                  if line.startswith('SF:'):
+                      cur = line[3:].strip()
+                  elif line.startswith('LF:'):
+                      per.setdefault(cur, [0, 0])[0] = int(line[3:])
+                  elif line.startswith('LH:'):
+                      per[cur][1] = int(line[3:])
+              rows = [v for f, v in per.items() if any(p in f for p in prefixes)]
+              return 100 * sum(h for _, h in rows) / max(1, sum(t for t, _ in rows))
+          engine = pct('packages/sudoku_engine/coverage/lcov.info', ['lib/'])
+          domain = pct('coverage/lcov.info', ['lib/domain/'])
+          print(f'motor: {engine:.1f}%  domínio: {domain:.1f}%')
+          with open('${{ github.step_summary }}', 'a') as f:
+              f.write(f'Cobertura: motor {engine:.1f}%, domínio {domain:.1f}%\n')
+          if engine < 90 or domain < 90:
+              raise SystemExit('cobertura abaixo de 90% no motor ou no domínio')
+          PY
+
+  android:
+    name: Build Android
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Sem android/key.properties, o release usa a chave de debug: serve
+      # para validar o build, não para distribuir.
+      - name: APK de release (assinatura de teste)
+        run: flutter build apk --release
+
+      - name: Sem permissão de internet no APK (RNF07)
+        run: |
+          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
+          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-release.apk | tee permissions.txt
+          if grep -q 'android.permission.INTERNET' permissions.txt; then
+            echo '::error::O APK de release declara a permissão INTERNET'
+            exit 1
+          fi
+
+      - name: Tamanho do APK
+        run: |
+          SIZE=$(du -h build/app/outputs/flutter-apk/app-release.apk | cut -f1)
+          echo "APK de release: $SIZE" | tee -a "$GITHUB_STEP_SUMMARY"
