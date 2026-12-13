@@ -5,32 +5,32 @@ import 'package:sudoku_engine/src/grid.dart';
 import 'package:sudoku_engine/src/rater.dart';
 import 'package:sudoku_engine/src/solver.dart';
 
-/// Técnicas que um puzzle pode ou deve exigir.
-enum TechniqueRequirement {
-  /// Resolve-se só com naked e hidden singles.
-  singlesOnly,
-
-  /// Qualquer puzzle de solução única serve.
-  any,
-
-  /// Não se resolve só com singles: exige técnicas mais avançadas.
-  beyondSingles,
-}
-
 /// Perfil de geração: o que um puzzle precisa cumprir para ser aceito.
 ///
-/// Os níveis do jogo são dados, não código: cada nível é só um perfil.
+/// Os níveis do jogo são dados, não código: cada nível é só um perfil, com
+/// uma faixa de pistas e uma faixa de nota ([Rating.score]).
 @immutable
 final class GenerationProfile {
-  /// Cria um perfil com a faixa de pistas iniciais, inclusiva nos dois
-  /// extremos.
-  const new({
+  /// Cria um perfil. As faixas são inclusivas nos dois extremos.
+  ///
+  /// Lança [ArgumentError] (também no build de release) se as faixas forem
+  /// impossíveis.
+  new({
     required this.minClues,
     required this.maxClues,
-    this.techniques = TechniqueRequirement.any,
-  }) : assert(minClues >= 17, 'nenhum Sudoku 9×9 único tem menos de 17'),
-       assert(maxClues <= cellCount, 'no máximo 81 pistas'),
-       assert(minClues <= maxClues, 'faixa invertida');
+    this.minScore = 0,
+    this.maxScore = Rating.unsolvedScore,
+  }) {
+    if (minClues < 17) {
+      throw ArgumentError.value(minClues, 'minClues', 'menor que 17');
+    }
+    if (maxClues > cellCount || minClues > maxClues) {
+      throw ArgumentError('faixa de pistas inválida: $minClues–$maxClues');
+    }
+    if (minScore < 0 || minScore > maxScore) {
+      throw ArgumentError('faixa de nota inválida: $minScore–$maxScore');
+    }
+  }
 
   /// Menor quantidade de pistas aceita.
   final int minClues;
@@ -38,33 +38,49 @@ final class GenerationProfile {
   /// Maior quantidade de pistas aceita.
   final int maxClues;
 
-  /// Técnicas exigidas para resolver o puzzle.
-  final TechniqueRequirement techniques;
+  /// Menor nota aceita.
+  final double minScore;
+
+  /// Maior nota aceita.
+  final double maxScore;
+
+  /// [score] está na faixa do perfil.
+  bool acceptsScore(double score) => score >= minScore && score <= maxScore;
 
   @override
   bool operator ==(Object other) =>
       other is GenerationProfile &&
       other.minClues == minClues &&
       other.maxClues == maxClues &&
-      other.techniques == techniques;
+      other.minScore == minScore &&
+      other.maxScore == maxScore;
 
   @override
-  int get hashCode => Object.hash(minClues, maxClues, techniques);
+  int get hashCode => Object.hash(minClues, maxClues, minScore, maxScore);
 
   @override
   String toString() =>
-      'GenerationProfile($minClues–$maxClues, ${techniques.name})';
+      'GenerationProfile(pistas $minClues–$maxClues, nota $minScore–$maxScore)';
 }
 
-/// Um puzzle gerado: as pistas iniciais e a solução única.
+/// Um puzzle gerado: as pistas iniciais, a solução única e a avaliação.
 @immutable
 final class Puzzle {
   /// Cria um puzzle. As listas são copiadas e ficam imutáveis.
-  new({required List<int> givens, required List<int> solution})
+  ///
+  /// Lança [ArgumentError] se as listas não tiverem 81 valores de 0 a 9, se
+  /// a solução tiver vazios ou se alguma pista diferir da solução.
+  new({required List<int> givens, required List<int> solution, this.rating})
     : givens = List<int>.unmodifiable(givens),
       solution = List<int>.unmodifiable(solution) {
     checkShape(this.givens);
     checkShape(this.solution);
+    for (var i = 0; i < cellCount; i++) {
+      final g = this.givens[i];
+      if (this.solution[i] == 0 || (g != 0 && g != this.solution[i])) {
+        throw ArgumentError('pistas e solução não batem na célula $i');
+      }
+    }
   }
 
   /// 81 valores; 0 nas células que o jogador preenche.
@@ -72,6 +88,9 @@ final class Puzzle {
 
   /// 81 valores de 1 a 9.
   final List<int> solution;
+
+  /// Avaliação feita na geração, se houver.
+  final Rating? rating;
 
   /// Quantidade de pistas iniciais.
   int get clueCount => givens.where((v) => v != 0).length;
@@ -93,13 +112,16 @@ final class GenerationException implements Exception {
       'GenerationException: $profile não atendido em $attempts tentativas';
 }
 
-/// Gera puzzles com solução única.
+/// Gera puzzles com solução única e dificuldade controlada.
 ///
-/// Cria uma solução completa aleatória e remove pistas em ordem aleatória,
-/// devolvendo cada pista cuja remoção deixaria mais de uma solução. Para
-/// quando atinge a meta sorteada dentro da faixa do perfil ou quando nenhuma
-/// pista pode mais sair. Se o resultado não cumprir o perfil, tenta de novo
-/// com outra solução.
+/// Cada tentativa:
+/// 1. cria uma solução completa aleatória e embaralha bandas, pilhas, linhas,
+///    colunas e a transposição, para não favorecer nenhuma região da grade;
+/// 2. remove pistas em ordem aleatória, devolvendo as que deixariam mais de
+///    uma solução, até a meta de pistas sorteada na faixa do perfil;
+/// 3. a partir da meta ("cavada guiada"), avalia o puzzle a cada pista
+///    removida: aceita se a nota cair na faixa; continua cavando se estiver
+///    abaixo (até o mínimo de pistas); desiste da tentativa se passar.
 class Generator {
   /// Cria um gerador. [_solver] e [_rater] podem ser trocados nos testes.
   const new({this._solver = const Solver(), this._rater = const Rater()});
@@ -114,49 +136,81 @@ class Generator {
   Puzzle generate(
     GenerationProfile profile, {
     Random? random,
-    int maxAttempts = 100,
+    int maxAttempts = 200,
   }) {
+    if (maxAttempts < 1) {
+      throw ArgumentError.value(maxAttempts, 'maxAttempts', 'menor que 1');
+    }
     final rng = random ?? Random();
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
-      final solution = _solver.solve(
-        List<int>.filled(cellCount, 0),
-        random: rng,
-      )!;
-      final target =
-          profile.minClues +
-          rng.nextInt(profile.maxClues - profile.minClues + 1);
-      final givens = _dig(solution, target, rng);
-      final clues = givens.where((v) => v != 0).length;
-      if (clues < profile.minClues || clues > profile.maxClues) continue;
-      if (!_meetsTechniques(profile.techniques, givens)) continue;
-      return Puzzle(givens: givens, solution: solution);
+      final puzzle = _attempt(profile, rng);
+      if (puzzle != null) return puzzle;
     }
     throw GenerationException(profile, maxAttempts);
   }
 
-  bool _meetsTechniques(TechniqueRequirement req, List<int> givens) =>
-      switch (req) {
-        TechniqueRequirement.any => true,
-        TechniqueRequirement.singlesOnly => _rater.solvableWithSingles(givens),
-        TechniqueRequirement.beyondSingles => !_rater.solvableWithSingles(
-          givens,
-        ),
-      };
+  Puzzle? _attempt(GenerationProfile profile, Random rng) {
+    final solution = shuffleGrid(
+      _solver.solve(List<int>.filled(cellCount, 0), random: rng)!,
+      rng,
+    );
+    final target =
+        profile.minClues + rng.nextInt(profile.maxClues - profile.minClues + 1);
+    // Abaixo de "só singles" não precisa da avaliação completa.
+    final needsMoreThanSingles = profile.minScore > Technique.nakedSingle.score;
 
-  List<int> _dig(List<int> solution, int target, Random rng) {
     final givens = List<int>.of(solution);
     final order = List<int>.generate(cellCount, (i) => i)..shuffle(rng);
     var clues = cellCount;
     for (final i in order) {
-      if (clues <= target) break;
+      if (clues <= profile.minClues) break;
       final value = givens[i];
       givens[i] = 0;
-      if (_solver.hasUniqueSolution(givens)) {
-        clues--;
-      } else {
+      if (!_solver.hasUniqueSolution(givens)) {
         givens[i] = value;
+        continue;
+      }
+      clues--;
+      if (clues > target) continue;
+      if (needsMoreThanSingles && _rater.solvableWithSingles(givens)) {
+        continue; // fácil demais: continua cavando
+      }
+      final rating = _rater.rate(givens);
+      if (profile.acceptsScore(rating.score)) {
+        return Puzzle(givens: givens, solution: solution, rating: rating);
+      }
+      if (rating.score > profile.maxScore) return null; // difícil demais
+    }
+    return null;
+  }
+
+  /// Aplica a [grid] uma transformação aleatória que preserva a validade:
+  /// permuta bandas, pilhas, linhas dentro de cada banda, colunas dentro de
+  /// cada pilha e, com chance de 1/2, transpõe.
+  ///
+  /// O solver preenche a grade vazia sempre a partir do canto superior
+  /// esquerdo, o que dá um viés de posição medido em 100 mil grades (MG-04).
+  @visibleForTesting
+  static List<int> shuffleGrid(List<int> grid, Random rng) {
+    List<int> order() {
+      final groups = [0, 1, 2]..shuffle(rng);
+      return [
+        for (final g in groups)
+          for (final k in [0, 1, 2]..shuffle(rng)) g * 3 + k,
+      ];
+    }
+
+    final rows = order();
+    final cols = order();
+    final transpose = rng.nextBool();
+    final out = List<int>.filled(cellCount, 0);
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        out[r * size + c] = transpose
+            ? grid[rows[c] * size + cols[r]]
+            : grid[rows[r] * size + cols[c]];
       }
     }
-    return givens;
+    return out;
   }
 }

@@ -110,7 +110,10 @@ void main() {
   test('Difficulty tem faixas crescentes de dificuldade', () {
     const levels = Difficulty.values;
     for (var i = 1; i < levels.length; i++) {
-      expect(levels[i].maxClues, lessThan(levels[i - 1].minClues));
+      // Nota: faixas sem sobreposição. Pistas: cada vez menos.
+      expect(levels[i].minScore, greaterThan(levels[i - 1].maxScore));
+      expect(levels[i].minClues, lessThan(levels[i - 1].minClues));
+      expect(levels[i].maxClues, lessThan(levels[i - 1].maxClues));
     }
   });
 

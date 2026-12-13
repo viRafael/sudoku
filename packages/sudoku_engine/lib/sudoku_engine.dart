@@ -3,13 +3,8 @@
 library;
 
 export 'src/generator.dart'
-    show
-        GenerationException,
-        GenerationProfile,
-        Generator,
-        Puzzle,
-        TechniqueRequirement;
+    show GenerationException, GenerationProfile, Generator, Puzzle;
 export 'src/grid.dart' show cellCount, size;
-export 'src/rater.dart' show Rater;
+export 'src/rater.dart' show Rater, Rating, Technique;
 export 'src/solver.dart' show Solver;
 export 'src/validator.dart' show Validator;
