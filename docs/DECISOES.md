@@ -94,3 +94,15 @@ Capturas (geradas nos testes, fonte Roboto) em [docs/screenshots](screenshots).
 | D61 | Textos em ARB (`lib/l10n`), com inglês como modelo; o código gerado não é versionado (`flutter pub get` o gera) | RNF10, nenhum texto fixo no código | `l10n.yaml` |
 | D62 | Cada célula do tabuleiro tem rótulo de acessibilidade ("Linha 1, coluna 3: 4") e aceita toque pelo leitor de tela; os testes de widget usam esses rótulos | Acessibilidade básica (RNF08) e testes que não dependem de pixels | `BoardPainter.semanticsBuilder` |
 | D63 | Cobertura: domínio 96%, dados 93%, apresentação 97% | Meta de 90% da PRD (motor e domínio) | — |
+
+## Etapa 6: CI
+
+| # | Decisão | Motivo | Para mudar |
+|---|---|---|---|
+| D64 | CI em todo push de branch e em pull requests: formatação, `analyze --fatal-infos` (avisos `info` também quebram), testes do app e do motor | Lint estrito de fato | `.github/workflows/ci.yml` |
+| D65 | O CI falha se a cobertura do motor ou do domínio cair abaixo de 90% | Meta da PRD | Passo "Cobertura" |
+| D66 | Todo push também compila o APK de release (com a chave de debug) e confere que ele **não** declara `INTERNET` | É o único lugar onde o build Android roda (não há SDK local, D12); valida o RNF07 a cada mudança | Job `android` |
+| D67 | Release só por tag `v*.*.*`: o workflow chama o CI, gera APK e AAB, confere que a assinatura não é a de debug e publica uma release no GitHub com os dois arquivos | Plano da etapa 6 | `.github/workflows/release.yml` |
+| D68 | Versão do app = tag sem o `v`; `versionCode` = número da execução do workflow | Sempre crescente, sem editar o `pubspec.yaml` a cada release | Passo "Versão a partir da tag" |
+| D69 | Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. **Não criei a chave nem os secrets**: são credenciais suas. O README tem os comandos | Assinatura é identidade do app; precisa de cópia de segurança sob seu controle | README, seção Assinatura |
+| D70 | Nenhuma tag foi criada: a primeira release falharia por falta dos secrets | — | `git tag v1.0.0 && git push origin v1.0.0` depois de cadastrar os secrets |
