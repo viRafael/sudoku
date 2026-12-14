@@ -1,112 +1,104 @@
 # Sudoku
 
 [![CI](https://github.com/viRafael/sudoku/actions/workflows/ci.yml/badge.svg)](https://github.com/viRafael/sudoku/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/viRafael/sudoku?label=vers%C3%A3o)](https://github.com/viRafael/sudoku/releases/latest)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 Sudoku clássico 9×9 para Android, feito em Flutter. Sem anúncios, sem login, sem
-analytics, sem compras e sem rede: o app não pede nem a permissão de internet.
+analytics, sem compras e sem rede: o app nem pede a permissão de internet.
 
-- Quatro níveis: Fácil, Médio, Difícil e Especialista, sempre com solução única.
-- Lápis, borracha, dicas e desfazer/refazer sem limite.
-- Partida salva automaticamente; tema claro e escuro; português e inglês.
-
-Requisitos completos em [docs/PRD.md](docs/PRD.md). Decisões tomadas durante a
-implementação em [docs/DECISOES.md](docs/DECISOES.md).
+- Quatro níveis (Fácil, Médio, Difícil e Especialista), sempre com solução
+  única. O nível vem das técnicas que o puzzle exige, não só do número de pistas.
+- Anotações a lápis, borracha, dicas e desfazer/refazer sem limite.
+- Colocar um número limpa as anotações dele na linha, na coluna e no bloco.
+- A partida é salva sozinha. Tema claro e escuro, português e inglês.
+- Pensado para leitor de tela (TalkBack) e fonte grande.
 
 <p>
-  <img src="docs/screenshots/home_light.png" width="200" alt="Tela inicial">
-  <img src="docs/screenshots/game_light.png" width="200" alt="Tela de jogo">
-  <img src="docs/screenshots/game_dark.png" width="200" alt="Tela de jogo no tema escuro">
+  <img src="docs/screenshots/home_light.png" width="200" alt="Tela inicial com os quatro níveis">
+  <img src="docs/screenshots/game_light.png" width="200" alt="Partida em andamento">
+  <img src="docs/screenshots/game_dark.png" width="200" alt="Partida no tema escuro">
+</p>
+<p>
+  <img src="docs/screenshots/pause_light.png" width="200" alt="Partida pausada">
+  <img src="docs/screenshots/done_light.png" width="200" alt="Tela de conclusão">
+  <img src="docs/screenshots/settings_light.png" width="200" alt="Configurações">
 </p>
 
-## Estrutura
+## Baixar e instalar
 
-```
-lib/
-  app/            raiz do app, rotas (go_router) e ligação das implementações (Riverpod)
-  presentation/   telas, tabuleiro (CustomPainter), controladores, tema e os provedores
-                  das interfaces (di.dart)
-  domain/         entidades imutáveis, casos de uso e interfaces de repositório (Dart puro)
-  data/           partida em JSON, configurações em shared_preferences, gerador em Isolate
-  l10n/           textos em inglês e português (ARB)
-packages/
-  sudoku_engine/  gerador, solver em bitmask e verificação de unicidade (Dart puro)
-```
+O app não está na Play Store. Ele é distribuído como APK na página de
+[**releases**](https://github.com/viRafael/sudoku/releases/latest). Precisa de
+Android 8.0 ou mais novo.
 
-As dependências apontam para dentro: a apresentação depende do domínio, os dados
-implementam as interfaces do domínio, e nem o domínio nem o motor importam Flutter.
-Só `app/` e `main.dart` conhecem `data/`; `test/architecture_test.dart` confere.
+### Qual arquivo baixar
 
-## Requisitos para desenvolver
+| Arquivo | Para quem |
+|---|---|
+| `sudoku-X.Y.Z-arm64-v8a.apk` | **Quase todo mundo.** Celulares de 64 bits, que são a grande maioria hoje |
+| `sudoku-X.Y.Z-armeabi-v7a.apk` | Celulares antigos de 32 bits. Use este só se o outro disser que o app não é compatível |
+| `sudoku-X.Y.Z.aab` | Não serve para instalar no celular. É o pacote para lojas como a Play Store |
 
-- Flutter 3.50.3 (stable), com Dart 3.14
-- Para gerar APK localmente: JDK 17 e Android SDK (o CI já gera)
+### Passo a passo
 
-## Comandos
+1. No celular, abra a [última release](https://github.com/viRafael/sudoku/releases/latest)
+   e, na seção **Assets**, toque no APK `arm64-v8a` para baixar.
+2. Abra o arquivo baixado, pela notificação do download ou pelo app
+   **Arquivos**.
+3. Na primeira vez, o Android avisa que o navegador não tem permissão para
+   instalar apps. Toque em **Configurações**, ative **Permitir desta fonte** e
+   volte.
+4. Toque em **Instalar**.
+5. Se o Play Protect avisar que não conhece o app, toque em **Mais detalhes** e
+   depois em **Instalar mesmo assim**. Esse aviso aparece para qualquer app de
+   fora da Play Store.
+
+Depois de instalar, você pode desativar de novo a permissão do passo 3.
+
+### Atualizar
+
+Baixe o APK da versão nova e instale por cima, do mesmo jeito. A partida salva e
+as configurações continuam. Use sempre o mesmo tipo de arquivo: um celular com o
+`arm64-v8a` instalado não aceita o `armeabi-v7a` por cima.
+
+Desinstalar o app apaga a partida salva. Os dados não vão para o backup na
+nuvem, de propósito.
+
+## Privacidade
+
+Nada sai do celular. O app não tem permissão de internet (o CI confere isso em
+cada build), não usa analytics e fica fora do backup do Google. A partida é
+guardada num arquivo dentro da área privada do app.
+
+## Contribuir
+
+Correções, ideias e pull requests são bem-vindos. O
+[guia de contribuição](CONTRIBUTING.md) explica como preparar o ambiente, como o
+código está organizado, como rodar os testes e o que já está na lista de ideias.
+
+Para relatar um bug ou sugerir algo, abra uma
+[issue](https://github.com/viRafael/sudoku/issues). Num bug, diga o modelo do
+celular, a versão do Android e o que você fez até o problema aparecer.
+
+Resumo para quem já conhece Flutter (3.50.3 stable):
 
 ```bash
-flutter pub get                      # também gera as traduções
-dart format --set-exit-if-changed .
+flutter pub get
 flutter analyze --fatal-infos
-flutter test                         # app: domínio, dados e widgets
-(cd packages/sudoku_engine && dart test)
-flutter run                          # com um celular ou emulador conectado
+flutter test
+flutter run
 ```
 
-## CI e releases
+## Documentação
 
-- **A cada push e pull request** ([ci.yml](.github/workflows/ci.yml)): formatação,
-  `flutter analyze --fatal-infos`, testes do app e do motor, cobertura mínima de 90%
-  no motor e no domínio e de 85% nos dados, e um build de release do APK (assinado com a chave de
-  debug, só para validar), que também confere a ausência da permissão `INTERNET`.
-- **A cada tag `v*.*.*`** ([release.yml](.github/workflows/release.yml)): roda o
-  CI, gera APK e AAB assinados com a chave dos GitHub Secrets e publica uma
-  release com o AAB e dois APKs: `arm64-v8a` (celulares atuais) e
-  `armeabi-v7a` (celulares antigos de 32 bits). Não há APK universal: o número de
-  versão dele não combinaria com o dos APKs separados. A versão vem da tag
-  (`v1.2.0` → `1.2.0`) e o número de build, do número da execução.
-- As actions são fixadas por SHA e o Dependabot propõe as atualizações. Os segredos
-  de assinatura só aparecem nos dois passos que os usam.
-
-### Assinatura
-
-A chave de upload nunca entra no repositório (`*.jks`, `*.keystore` e
-`key.properties` estão no `.gitignore`). Para criar a chave e cadastrar os
-secrets, uma única vez:
-
-```bash
-keytool -genkeypair -v -keystore ~/sudoku-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
-```
-
-```bash
-base64 -w0 ~/sudoku-upload.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo viRafael/sudoku
-```
-
-```bash
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo viRafael/sudoku
-```
-
-```bash
-gh secret set ANDROID_KEY_ALIAS --repo viRafael/sudoku --body upload
-```
-
-```bash
-gh secret set ANDROID_KEY_PASSWORD --repo viRafael/sudoku
-```
-
-Guarde uma cópia de segurança do `.jks` e das senhas fora do computador: sem
-eles não é possível publicar atualizações do app na Play Store.
-
-Para gerar uma release:
-
-```bash
-git tag v1.0.0 && git push origin v1.0.0
-```
-
-Para assinar localmente, crie `android/key.properties` (fora do Git) com
-`storeFile` (caminho relativo a `android/app`), `storePassword`, `keyAlias` e
-`keyPassword`.
+- [CONTRIBUTING.md](CONTRIBUTING.md): ambiente, arquitetura, convenções, testes e releases.
+- [docs/PRD.md](docs/PRD.md): o que o app deve e não deve fazer (requisitos e escopo).
+- [docs/DECISOES.md](docs/DECISOES.md): as decisões de implementação, com o motivo de cada uma.
+- [packages/sudoku_engine](packages/sudoku_engine/README.md): o motor que gera,
+  resolve e classifica os puzzles.
 
 ## Licença
 
-MIT. Veja [LICENSE](LICENSE).
+[MIT](LICENSE). Você pode usar, copiar, modificar e distribuir o código, inclusive
+em projetos comerciais, desde que mantenha o aviso de copyright e a licença. O
+software vem sem garantia.

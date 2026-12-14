@@ -1,4 +1,4 @@
-> Cópia da PRD publicada em https://claude.ai/artifact/4e5qsxcWwthVgrkprUMr2G (versão de 2026-12-13). A fonte é o documento online.
+> Documento de referência do produto. Mudanças de escopo começam aqui, antes do código.
 
 # PRD: Sudoku pessoal
 

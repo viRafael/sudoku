@@ -1,7 +1,7 @@
 # Decisões de implementação
 
-Registro das decisões tomadas durante a implementação, para revisão. Cada item
-diz o que foi decidido, por quê, e o que mudar se você discordar. As decisões
+Registro das decisões tomadas durante a implementação. Cada item diz o que foi
+decidido, por quê, e onde mudar se a decisão deixar de fazer sentido. As decisões
 fechadas antes do início (nome, idiomas, API 26, retrato, arquitetura etc.)
 estão na PRD e não se repetem aqui.
 
@@ -11,7 +11,7 @@ estão na PRD e não se repetem aqui.
 |---|---|---|---|
 | D01 | applicationId `io.github.virafael.sudoku` | Domínio reverso do GitHub Pages do dono do repositório; não muda depois de publicado | `android/app/build.gradle.kts` (namespace e applicationId) e a pasta do `MainActivity.kt` |
 | D02 | Licença MIT | Repositório público sem licença fica com todos os direitos reservados | Trocar `LICENSE` |
-| D03 | Flutter 3.50.3 stable (Dart 3.14), instalado em `~/development/flutter` | Versão estável mais recente; o CI usa a mesma | Mudar a versão no workflow e no README |
+| D03 | Flutter 3.50.3 stable (Dart 3.14), a mesma no CI e no ambiente local | Versão estável mais recente; o CI usa a mesma | Mudar a versão no workflow e no README |
 | D04 | Lint: `very_good_analysis` + `strict-casts`, `strict-inference`, `strict-raw-types` | Conjunto estrito mantido pela comunidade; só dependência de desenvolvimento | `analysis_options.yaml` |
 | D05 | `public_member_api_docs` desligada no app e ligada no motor | O motor é uma biblioteca e documenta a API; no app a regra gera ruído | `analysis_options.yaml` |
 | D06 | Sem permissão `INTERNET` no manifesto principal, com `tools:node="remove"` | Garante RNF07 mesmo se uma dependência a declarar. Debug e profile mantêm a permissão para o hot reload | `android/app/src/main/AndroidManifest.xml` |
@@ -119,7 +119,7 @@ Capturas (geradas nos testes, fonte Roboto) em [docs/screenshots](screenshots).
 
 ## Avaliações por persona
 
-Seis avaliações em [docs/avaliacoes](avaliacoes/RELATORIO.md) (média 6,6/10). As decisões abaixo aplicam o que não contraria a PRD; o status de cada achado está no fim do relatório consolidado.
+Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador experiente, designer, arquiteto, especialista no motor e QA de acessibilidade), deram média 6,6/10. As decisões abaixo aplicam o que não contraria a PRD. Os códigos entre parênteses (AR-01, JE-02…) identificam os achados; os relatórios completos estão no histórico do Git (pasta `docs/avaliacoes`, removida depois da v1.0.0), e o que ficou pendente está no [guia de contribuição](../CONTRIBUTING.md#ideias-e-pend%C3%AAncias).
 
 | # | Decisão | Motivo | Onde |
 |---|---|---|---|
