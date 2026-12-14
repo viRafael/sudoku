@@ -159,37 +159,37 @@ distrações. Por isso, estas propostas não entram sem antes mudar o PRD:
 
 ## Ideias e pendências
 
-Itens levantados em revisões anteriores (perfis de usuário novo, jogador
-experiente, designer, arquiteto, especialista no motor e QA) que ainda não foram
-feitos. Bons pontos de partida para uma contribuição:
+As pendências e ideias para o app estão nas
+[issues abertas](https://github.com/viRafael/sudoku/issues). Elas vieram de
+revisões com seis perfis (usuário novo, jogador experiente, designer, arquiteto,
+especialista no motor e QA) e cada uma diz onde mexer no código. As marcadas com
+[`good first issue`](https://github.com/viRafael/sudoku/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+são bons pontos de partida.
 
-**Adiados**
+**Adiadas**
 
-- Guardar o histórico de jogadas como diferenças, e não como tabuleiros
-  inteiros, e gravar fora da thread da interface. O custo atual só aparece em
-  partidas com milhares de jogadas.
-- Levar as regras de conclusão da partida para um caso de uso próprio.
-- Ancorar os níveis na parte de baixo da tela inicial, mais perto do polegar.
-- Linhas finas do tabuleiro com contraste de 3:1 sem pesar a grade (as linhas
-  grossas, dos blocos, já passam).
-- Navegação por linha ou bloco no leitor de tela.
+- [#3](https://github.com/viRafael/sudoku/issues/3) Histórico de jogadas em diferenças e gravação fora da thread da interface
+- [#4](https://github.com/viRafael/sudoku/issues/4) Levar as regras de conclusão da partida para um caso de uso
+- [#5](https://github.com/viRafael/sudoku/issues/5) Níveis mais perto do polegar na tela inicial
+- [#6](https://github.com/viRafael/sudoku/issues/6) Linhas finas do tabuleiro com contraste de 3:1
+- [#7](https://github.com/viRafael/sudoku/issues/7) Navegação por linha ou bloco no leitor de tela
 
 **Ideias**
 
-- Contador de quantas vezes cada número ainda falta, em cada tecla.
-- Botão para preencher todas as anotações de uma vez.
-- Destacar conflitos (o mesmo número repetido na linha, coluna ou bloco),
-  separado da checagem contra a solução.
-- Dica em dois passos: primeiro a técnica e a região, depois o valor.
-- Mostrar o tabuleiro resolvido na tela de conclusão.
-- Modo "número primeiro": escolher o número e depois tocar nas casas.
-- Animar a entrada do número, respeitando a opção de reduzir animações.
-- Cores dinâmicas do Material You como opção (exige rever todos os contrastes).
-- Um relógio injetável no lugar do `Stopwatch`, para testar o tempo sem `FakeAsync`.
-- Testes de integração num emulador no CI.
+- [#8](https://github.com/viRafael/sudoku/issues/8) Mostrar em cada tecla quantas vezes o número ainda falta
+- [#9](https://github.com/viRafael/sudoku/issues/9) Botão para preencher todas as anotações de uma vez
+- [#10](https://github.com/viRafael/sudoku/issues/10) Destacar números repetidos na linha, coluna ou bloco
+- [#11](https://github.com/viRafael/sudoku/issues/11) Dica em dois passos: técnica primeiro, valor depois
+- [#12](https://github.com/viRafael/sudoku/issues/12) Mostrar o tabuleiro resolvido na tela de conclusão
+- [#13](https://github.com/viRafael/sudoku/issues/13) Modo "número primeiro"
+- [#14](https://github.com/viRafael/sudoku/issues/14) Animar a entrada do número
+- [#15](https://github.com/viRafael/sudoku/issues/15) Cores dinâmicas do Material You como opção
+- [#16](https://github.com/viRafael/sudoku/issues/16) Relógio injetável no lugar do `Stopwatch`
+- [#17](https://github.com/viRafael/sudoku/issues/17) Testes de integração num emulador no CI
 
-**Ainda não medido num aparelho:** tempo de geração do Especialista, tempo até o
-primeiro quadro e uso com TalkBack. Relatos com o modelo do celular ajudam muito.
+**Ainda não medido num aparelho:** [#18](https://github.com/viRafael/sudoku/issues/18) reúne o que falta conferir num
+celular de verdade (tempo de geração, abertura, TalkBack). Relatos com o modelo
+do celular ajudam muito.
 
 ## Para mantenedores: releases
 
