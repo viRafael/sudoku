@@ -308,5 +308,9 @@
       }
     }
   },
-  "hintAgain": "Tap Hint again to see the number"
+  "hintAgain": "Tap Hint again to see the number",
+  "nextBox": "Next box",
+  "previousBox": "Previous box",
+  "nextRow": "Next row",
+  "previousRow": "Previous row"
 }

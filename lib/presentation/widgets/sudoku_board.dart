@@ -6,6 +6,7 @@ import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/board_painter.dart';
+import 'package:sudoku/presentation/widgets/board_semantics.dart';
 
 /// Tabuleiro quadrado que ocupa o maior espaço disponível. O toque é
 /// convertido em índice de célula pela posição.
@@ -121,44 +122,53 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
           return GestureDetector(
             key: SudokuBoard.boardKey,
             behavior: HitTestBehavior.opaque,
-            // As células já têm nós de acessibilidade próprios; o detector
+            // As células têm nós de acessibilidade próprios; o detector
             // não cria um nó sem rótulo por cima delas (QA-06).
             excludeFromSemantics: true,
             onTapDown: (details) {
               final index = BoardPainter.cellAt(details.localPosition, size);
               if (index != null) controller.selectCell(index);
             },
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_pulse, _enter, _select]),
-              builder: (context, _) => CustomPaint(
-                size: size,
-                painter: BoardPainter(
-                  session: session,
-                  tokens: tokens,
-                  fontFamily: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.fontFamily,
-                  // Pausado, sem seleção nem destaque (DS-08).
-                  selected: session.isPaused ? null : state.selected,
-                  highlightNumber: session.isPaused || !sameNumbers
-                      ? null
-                      : state.highlightNumber,
-                  highlightUnits: units,
-                  conflicts: conflicts,
-                  focusUnit: session.isPaused ? null : state.clue?.unit,
-                  showErrors: showErrors,
-                  semanticLabelFor: labelFor,
-                  onCellTap: controller.selectCell,
-                  enterCell: _enterCell,
-                  enterScale: _scale(_enter),
-                  selectScale: _scale(_select),
-                  pulseCell: _pulseCell,
-                  pulse: _pulse.isAnimating
-                      ? Curves.easeOut.transform(1 - _pulse.value)
-                      : 0,
+            child: Stack(
+              children: [
+                AnimatedBuilder(
+                  animation: Listenable.merge([_pulse, _enter, _select]),
+                  builder: (context, _) => CustomPaint(
+                    size: size,
+                    painter: BoardPainter(
+                      session: session,
+                      tokens: tokens,
+                      fontFamily: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.fontFamily,
+                      // Pausado, sem seleção nem destaque (DS-08).
+                      selected: session.isPaused ? null : state.selected,
+                      highlightNumber: session.isPaused || !sameNumbers
+                          ? null
+                          : state.highlightNumber,
+                      highlightUnits: units,
+                      conflicts: conflicts,
+                      focusUnit: session.isPaused ? null : state.clue?.unit,
+                      showErrors: showErrors,
+                      enterCell: _enterCell,
+                      enterScale: _scale(_enter),
+                      selectScale: _scale(_select),
+                      pulseCell: _pulseCell,
+                      pulse: _pulse.isAnimating
+                          ? Curves.easeOut.transform(1 - _pulse.value)
+                          : 0,
+                    ),
+                  ),
                 ),
-              ),
+                Positioned.fill(
+                  child: BoardSemantics(
+                    selected: session.isPaused ? null : state.selected,
+                    labelFor: labelFor,
+                    onTap: controller.selectCell,
+                  ),
+                ),
+              ],
             ),
           );
         },

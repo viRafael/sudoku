@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
@@ -18,8 +17,6 @@ class BoardPainter extends CustomPainter {
     required this.highlightNumber,
     required this.showErrors,
     required this.highlightUnits,
-    required this.semanticLabelFor,
-    required this.onCellTap,
     this.conflicts = const {},
     this.focusUnit,
     this.enterCell,
@@ -40,8 +37,6 @@ class BoardPainter extends CustomPainter {
 
   /// Destaca a linha, a coluna e o bloco da célula selecionada (RF07).
   final bool highlightUnits;
-  final String Function(int index) semanticLabelFor;
-  final ValueChanged<int> onCellTap;
 
   /// Células com número repetido, a marcar.
   final Set<int> conflicts;
@@ -306,25 +301,6 @@ class BoardPainter extends CustomPainter {
       Rect.fromLTWH((i % 9) * cell, (i ~/ 9) * cell, cell, cell);
 
   @override
-  SemanticsBuilderCallback get semanticsBuilder => (size) {
-    final cell = size.width / 9;
-    return [
-      for (var i = 0; i < Board.cellCount; i++)
-        CustomPainterSemantics(
-          key: ValueKey<int>(i),
-          rect: _rect(i, cell),
-          properties: SemanticsProperties(
-            label: semanticLabelFor(i),
-            selected: i == selected,
-            button: true,
-            textDirection: TextDirection.ltr,
-            onTap: () => onCellTap(i),
-          ),
-        ),
-    ];
-  };
-
-  @override
   bool shouldRepaint(BoardPainter oldDelegate) =>
       oldDelegate.session.board != session.board ||
       oldDelegate.tokens != tokens ||
@@ -340,11 +316,4 @@ class BoardPainter extends CustomPainter {
       oldDelegate.selectScale != selectScale ||
       oldDelegate.pulseCell != pulseCell ||
       oldDelegate.pulse != pulse;
-
-  @override
-  bool shouldRebuildSemantics(BoardPainter oldDelegate) =>
-      oldDelegate.session.board != session.board ||
-      oldDelegate.selected != selected ||
-      oldDelegate.showErrors != showErrors ||
-      oldDelegate.semanticLabelFor != semanticLabelFor;
 }

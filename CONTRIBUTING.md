@@ -168,7 +168,6 @@ são bons pontos de partida.
 
 **Adiadas**
 
-- [#7](https://github.com/viRafael/sudoku/issues/7) Navegação por linha ou bloco no leitor de tela
 
 **Ideias**
 
