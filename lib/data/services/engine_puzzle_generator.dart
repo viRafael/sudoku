@@ -22,24 +22,33 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
 
   @override
   Future<GeneratedPuzzle> generate(Difficulty difficulty) async {
-    final profile = profileFor(difficulty);
-    final seed = Random().nextInt(1 << 32);
+    final random = Random();
+    final profile = drawProfile(difficulty, random);
+    final seed = random.nextInt(1 << 32);
     final puzzle = useIsolate
         ? await Isolate.run(() => _generate(profile, seed))
         : _generate(profile, seed);
     return GeneratedPuzzle(givens: puzzle.givens, solution: puzzle.solution);
   }
 
-  /// Converte o nível do domínio no perfil do motor.
-  static engine.GenerationProfile profileFor(Difficulty d) =>
-      engine.GenerationProfile(
-        minClues: d.minClues,
-        maxClues: d.maxClues,
-        minScore: d.minScore,
-        maxScore: d.maxScore,
-        minSteps: d.minSteps,
-        stepsFrom: d.stepsFrom,
-      );
+  /// Perfil da próxima partida: o do nível ou, na parte sorteada, o com teto.
+  @visibleForTesting
+  static engine.GenerationProfile drawProfile(Difficulty d, Random random) =>
+      profileFor(d, capped: random.nextDouble() < d.cappedShare);
+
+  /// Converte o nível do domínio no perfil do motor. O teto só muda a nota
+  /// máxima; os outros filtros são os mesmos.
+  static engine.GenerationProfile profileFor(
+    Difficulty d, {
+    bool capped = false,
+  }) => engine.GenerationProfile(
+    minClues: d.minClues,
+    maxClues: d.maxClues,
+    minScore: d.minScore,
+    maxScore: capped ? d.cappedMaxScore : d.maxScore,
+    minSteps: d.minSteps,
+    stepsFrom: d.stepsFrom,
+  );
 
   static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) =>
       generateWithin(timeLimit, profile, seed);

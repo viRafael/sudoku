@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku/data/services/engine_puzzle_generator.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
@@ -28,6 +30,45 @@ void main() {
     final puzzle = await const EnginePuzzleGenerator(useIsolate: false)
         .generate(Difficulty.easy);
     expect(puzzle.solution.length, 81);
+  });
+
+  group('teto do Difícil', () {
+    engine.GenerationProfile draw(Difficulty d, Random random) =>
+        EnginePuzzleGenerator.drawProfile(d, random);
+
+    test('vale para 30% das partidas, e só nesse nível', () {
+      final random = Random(1);
+      const n = 5000;
+      for (final d in Difficulty.values) {
+        var capped = 0;
+        for (var i = 0; i < n; i++) {
+          if (draw(d, random) != EnginePuzzleGenerator.profileFor(d)) capped++;
+        }
+        expect(
+          capped / n,
+          d == Difficulty.hard ? closeTo(0.3, 0.03) : 0,
+          reason: d.name,
+        );
+      }
+    });
+
+    test('mantém a nota mínima e as 3 ou mais eliminações', () {
+      final profile = EnginePuzzleGenerator.profileFor(
+        Difficulty.hard,
+        capped: true,
+      );
+      for (var seed = 0; seed < 25; seed++) {
+        final p = EnginePuzzleGenerator.generateWithin(
+          EnginePuzzleGenerator.timeLimit,
+          profile,
+          seed,
+        );
+        final rating = const engine.Rater().rate(p.givens);
+        expect(rating.score, inInclusiveRange(3, 3.8));
+        // Toda técnica de 2,6 ou mais elimina candidatos.
+        expect(rating.stepsFrom(2.6), greaterThanOrEqualTo(3));
+      }
+    });
   });
 
   group('nova tentativa automática', () {

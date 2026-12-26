@@ -4,18 +4,15 @@ import 'package:sudoku/data/services/engine_puzzle_generator.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku_engine/sudoku_engine.dart';
 
-/// O que medir: os quatro níveis do app e o Difícil com teto 3,8, em avaliação.
+/// O que medir: os quatro níveis do app e o Difícil com teto 3,8, usado em
+/// parte das partidas.
 final Map<String, GenerationProfile> benchProfiles = {
   'Fácil': EnginePuzzleGenerator.profileFor(Difficulty.easy),
   'Médio': EnginePuzzleGenerator.profileFor(Difficulty.medium),
   'Difícil': EnginePuzzleGenerator.profileFor(Difficulty.hard),
-  'Difícil, teto 3,8': GenerationProfile(
-    minClues: Difficulty.hard.minClues,
-    maxClues: Difficulty.hard.maxClues,
-    minScore: Difficulty.hard.minScore,
-    maxScore: 3.8,
-    minSteps: Difficulty.hard.minSteps,
-    stepsFrom: Difficulty.hard.stepsFrom,
+  'Difícil, teto 3,8': EnginePuzzleGenerator.profileFor(
+    Difficulty.hard,
+    capped: true,
   ),
   'Especialista': EnginePuzzleGenerator.profileFor(Difficulty.expert),
 };
