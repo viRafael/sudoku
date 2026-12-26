@@ -48,6 +48,7 @@ class Harness {
   final gameRepo = FakeGameRepository();
   final settingsRepo = FakeSettingsRepository();
   final feedback = RecordingFeedback();
+  final clock = FakeClock();
 
   Future<void> pump(WidgetTester tester) async {
     tester.view
@@ -60,6 +61,7 @@ class Harness {
           gameRepositoryProvider.overrideWithValue(gameRepo),
           settingsRepositoryProvider.overrideWithValue(settingsRepo),
           puzzleGeneratorProvider.overrideWithValue(generator),
+          clockProvider.overrideWithValue(clock),
           feedbackServiceProvider.overrideWithValue(feedback),
           initialSettingsProvider.overrideWithValue(settingsRepo.stored),
           initialGameProvider.overrideWithValue(saved),

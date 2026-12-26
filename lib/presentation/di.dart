@@ -3,6 +3,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 import 'package:sudoku/presentation/feedback_service.dart';
 
@@ -25,6 +26,9 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 final puzzleGeneratorProvider = Provider<PuzzleGenerator>(
   (ref) => _missing('puzzleGeneratorProvider'),
 );
+
+/// Relógio do tempo de jogo; os testes usam um que anda sob comando.
+final clockProvider = Provider<Clock>((ref) => SystemClock());
 
 final feedbackServiceProvider = Provider<FeedbackService>(
   (ref) => const FeedbackService(),

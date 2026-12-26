@@ -15,11 +15,14 @@ void main() {
     await tester.tap(find.byKey(HomeScreen.continueKey));
     await tester.pumpAndSettle();
 
+    h.clock.advance(const Duration(minutes: 4, seconds: 12));
     await tapCell(tester, 2);
     await tester.tap(find.byKey(NumberPad.keyFor(4)));
+    h.clock.advance(const Duration(minutes: 1));
     await tester.pumpAndSettle();
 
     expect(find.byType(CompletionScreen), findsOneWidget);
+    expect(find.text('04:12'), findsOneWidget);
     expect(find.text('Puzzle solved'), findsOneWidget);
     expect(find.text('Easy · 0 mistakes · no hints'), findsOneWidget);
     expect(h.gameRepo.stored, isNull, reason: 'salvamento apagado');

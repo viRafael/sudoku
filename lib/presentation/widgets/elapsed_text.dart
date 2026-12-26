@@ -6,7 +6,7 @@ import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
 
 /// Mostra o tempo de jogo e se atualiza a cada segundo enquanto o
-/// cronômetro corre. O valor vem do controlador (tempo acumulado + Stopwatch),
+/// cronômetro corre. O valor vem do controlador (tempo acumulado + relógio),
 /// então os ticks só redesenham, sem somar nada.
 class ElapsedText extends ConsumerStatefulWidget {
   const new({required this.builder, super.key});

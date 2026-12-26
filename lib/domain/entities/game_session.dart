@@ -45,7 +45,7 @@ final class GameSession {
   final List<int> solution;
 
   /// Tempo de jogo acumulado até a última pausa ou salvamento. O tempo em
-  /// curso é medido fora do domínio (Stopwatch) e somado ao pausar.
+  /// curso é medido fora do domínio (`Clock`) e somado ao pausar.
   final Duration elapsed;
   final bool isPaused;
 

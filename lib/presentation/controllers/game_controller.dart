@@ -123,7 +123,8 @@ class GameController extends Notifier<GameState?> {
   /// Intervalo para agrupar ações seguidas num só salvamento.
   static const saveDelay = Duration(milliseconds: 400);
 
-  final Stopwatch _stopwatch = Stopwatch();
+  /// Leitura do relógio quando o trecho em curso começou; `null` parado.
+  Duration? _runningSince;
   Timer? _saveTimer;
   AppLifecycleListener? _lifecycle;
   bool _starting = false;
@@ -137,7 +138,7 @@ class GameController extends Notifier<GameState?> {
     ref.onDispose(() {
       _saveTimer?.cancel();
       _lifecycle?.dispose();
-      _stopwatch.stop();
+      _runningSince = null;
     });
     final saved = ref.read(initialGameProvider);
     if (saved == null || saved.isCompleted) return null;
@@ -154,7 +155,7 @@ class GameController extends Notifier<GameState?> {
   }
 
   /// O cronômetro está correndo.
-  bool get isRunning => _stopwatch.isRunning;
+  bool get isRunning => _runningSince != null;
 
   /// Quantas vezes o app saiu da tela. Quem pausa por conta própria (as
   /// configurações abertas pelo jogo) compara antes e depois para não retomar
@@ -164,8 +165,12 @@ class GameController extends Notifier<GameState?> {
   /// Tempo total de jogo: o acumulado mais o trecho em curso.
   Duration get elapsed => (_session?.elapsed ?? Duration.zero) + _running;
 
-  Duration get _running =>
-      _stopwatch.isRunning ? _stopwatch.elapsed : Duration.zero;
+  Duration get _running {
+    final since = _runningSince;
+    return since == null
+        ? Duration.zero
+        : ref.read(clockProvider).now() - since;
+  }
 
   static bool get _appVisible {
     final s = WidgetsBinding.instance.lifecycleState;
@@ -393,18 +398,12 @@ class GameController extends Notifier<GameState?> {
     );
   }
 
-  void _startClock() {
-    _stopwatch
-      ..reset()
-      ..start();
-  }
+  void _startClock() => _runningSince = ref.read(clockProvider).now();
 
   /// Para o cronômetro e devolve o trecho que estava correndo.
   Duration _stopClock() {
-    final running = _stopwatch.isRunning ? _stopwatch.elapsed : Duration.zero;
-    _stopwatch
-      ..stop()
-      ..reset();
+    final running = _running;
+    _runningSince = null;
     return running;
   }
 

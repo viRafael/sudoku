@@ -46,10 +46,27 @@ void main() {
     await h.pump(tester);
     final c = h.container(tester).read(gameControllerProvider.notifier)
       ..resume();
-    await tester.pump(const Duration(seconds: 2));
-    final before = c.elapsed;
+    h.clock.advance(const Duration(seconds: 2));
     c.resume();
-    expect(c.elapsed, greaterThanOrEqualTo(before));
+    expect(c.elapsed, const Duration(seconds: 2));
+  });
+
+  testWidgets('pausa não conta tempo; retomar continua de onde parou', (
+    tester,
+  ) async {
+    final h = Harness(saved: newSession());
+    await h.pump(tester);
+    final c = h.container(tester).read(gameControllerProvider.notifier)
+      ..resume();
+    h.clock.advance(const Duration(seconds: 30));
+    c.pause();
+    h.clock.advance(const Duration(minutes: 10));
+    expect(c.elapsed, const Duration(seconds: 30));
+    expect(h.gameRepo.stored?.elapsed, const Duration(seconds: 30));
+    c.resume();
+    h.clock.advance(const Duration(seconds: 12));
+    expect(c.elapsed, const Duration(seconds: 42));
+    c.pause();
   });
 
   testWidgets('salvamento que falhou é repetido quando o app volta', (

@@ -143,6 +143,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D93 | O número destacado é sempre o da célula selecionada; uma célula vazia não destaca nenhum, nem ao anotar nela. A tecla só destaca quando não há célula selecionada | Pedido após o uso: o destaque ficava preso no último número. Revê a parte da D82 que vinha do JE-05 | `GameState.highlightNumber` |
 | D94 | Duas opções novas, ligadas por padrão: "Destacar números iguais" (também as anotações) e "Destacar linha, coluna e bloco". A célula selecionada continua sempre marcada | Pedido após o uso: poder jogar sem esses auxílios | `Settings`, `BoardPainter` |
 | D95 | Tela inicial: título e "Continuar" no alto, níveis no fundo, a 16 px da borda ou da barra de gestos; rola se não couber. O aviso de falha na geração aparece acima dos níveis | Pedido após o uso; retoma o DS-17, adiado na D92 | `HomeScreen` |
+| D96 | Tempo de jogo medido por uma interface `Clock` (só anda para a frente, sem data), fornecida por `clockProvider`; nos testes, um relógio falso anda sob comando | Testes de pausa e tempo previsíveis, sem depender do tempo real; mudar a hora do celular não altera a partida (#16) | `Clock`, `GameController` |
 
 ### Cobertura da PRD
 

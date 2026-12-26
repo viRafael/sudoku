@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 
 List<int> parseGrid(String s) => [
@@ -51,6 +52,16 @@ GameSession almostSolved() {
     givens: givens,
     solution: puzzleSolution,
   );
+}
+
+/// Relógio que só anda quando o teste manda.
+class FakeClock implements Clock {
+  Duration _now = const Duration(hours: 5);
+
+  void advance(Duration d) => _now += d;
+
+  @override
+  Duration now() => _now;
 }
 
 class FakePuzzleGenerator implements PuzzleGenerator {
