@@ -41,36 +41,67 @@ void main() {
     }
 
     test('tenta de novo até conseguir', () {
-      var rounds = 0;
-      final result = EnginePuzzleGenerator.inRounds(() {
-        if (++rounds < 10) exhaust();
+      var attempts = 0;
+      final result = EnginePuzzleGenerator.retry(() {
+        if (++attempts < 2000) exhaust();
         return 'puzzle';
-      });
-      expect((result, rounds), ('puzzle', 10));
+      }, canContinue: () => true);
+      expect((result, attempts), ('puzzle', 2000));
     });
 
-    test('desiste depois de 10 rodadas', () {
-      var rounds = 0;
+    test('desiste depois de 10 rodadas de 200', () {
+      var attempts = 0;
       expect(
-        () => EnginePuzzleGenerator.inRounds<void>(() {
-          rounds++;
+        () => EnginePuzzleGenerator.retry<void>(() {
+          attempts++;
           exhaust();
-        }),
+        }, canContinue: () => true),
         throwsA(isA<engine.GenerationException>()),
       );
-      expect(rounds, 10);
+      expect(attempts, 2000);
+    });
+
+    test('desiste quando o tempo acaba, mesmo sobrando tentativas', () {
+      var attempts = 0;
+      expect(
+        () => EnginePuzzleGenerator.retry<void>(() {
+          attempts++;
+          exhaust();
+        }, canContinue: () => attempts < 3),
+        throwsA(isA<engine.GenerationException>()),
+      );
+      expect(attempts, 3);
+    });
+
+    test('o limite é de 10 s e vale com o motor de verdade', () {
+      expect(EnginePuzzleGenerator.timeLimit, const Duration(seconds: 10));
+      // Com 17 pistas, as 2000 tentativas levariam muito mais que o limite.
+      final impossible = engine.GenerationProfile(
+        minClues: 17,
+        maxClues: 17,
+        minScore: 6,
+        maxScore: 6,
+      );
+      const limit = Duration(milliseconds: 200);
+      final watch = Stopwatch()..start();
+      expect(
+        () => EnginePuzzleGenerator.generateWithin(limit, impossible, 1),
+        throwsA(isA<engine.GenerationException>()),
+      );
+      expect(watch.elapsed, greaterThanOrEqualTo(limit));
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
     });
 
     test('outro erro não é repetido', () {
-      var rounds = 0;
+      var attempts = 0;
       expect(
-        () => EnginePuzzleGenerator.inRounds<void>(() {
-          rounds++;
+        () => EnginePuzzleGenerator.retry<void>(() {
+          attempts++;
           throw StateError('defeito');
-        }),
+        }, canContinue: () => true),
         throwsStateError,
       );
-      expect(rounds, 1);
+      expect(attempts, 1);
     });
   });
 

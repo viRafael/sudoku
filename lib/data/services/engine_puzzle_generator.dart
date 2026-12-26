@@ -11,9 +11,11 @@ import 'package:sudoku_engine/sudoku_engine.dart' as engine;
 class EnginePuzzleGenerator implements PuzzleGenerator {
   const new({this.useIsolate = true});
 
-  /// Rodadas de geração antes de desistir, cada uma com as 200 tentativas do
-  /// motor. Há limite para um defeito não virar uma espera sem fim.
-  static const maxRounds = 10;
+  /// Tentativas antes de desistir: 10 rodadas das 200 do motor.
+  static const int maxAttempts = 10 * 200;
+
+  /// Tempo total antes de desistir, mesmo sobrando tentativas.
+  static const Duration timeLimit = Duration(seconds: 10);
 
   /// Desligado em testes de widget, onde o tempo é simulado.
   final bool useIsolate;
@@ -39,23 +41,43 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
         stepsFrom: d.stepsFrom,
       );
 
-  static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) {
-    // O mesmo Random em todas as rodadas: cada uma tenta grades novas.
+  static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) =>
+      generateWithin(timeLimit, profile, seed);
+
+  /// Gera um puzzle em no máximo [limit], mais a tentativa em andamento.
+  @visibleForTesting
+  static engine.Puzzle generateWithin(
+    Duration limit,
+    engine.GenerationProfile profile,
+    int seed,
+  ) {
+    // O mesmo Random em todas as tentativas: cada uma usa uma grade nova.
     final random = Random(seed);
-    return inRounds(
-      () => const engine.Generator().generate(profile, random: random),
+    final watch = Stopwatch()..start();
+    return retry(
+      // Uma tentativa por vez, para conferir o tempo entre elas.
+      () => const engine.Generator().generate(
+        profile,
+        random: random,
+        maxAttempts: 1,
+      ),
+      canContinue: () => watch.elapsed < limit,
     );
   }
 
-  /// Repete [round] enquanto ela esgotar as tentativas, até [maxRounds] vezes.
-  /// Na última, deixa a exceção passar. Outros erros passam na hora.
+  /// Repete [attempt] enquanto ela falhar na geração, até [maxAttempts] vezes
+  /// ou até [canContinue] negar; aí deixa a exceção passar. Outros erros passam
+  /// na hora.
   @visibleForTesting
-  static T inRounds<T>(T Function() round) {
+  static T retry<T>(
+    T Function() attempt, {
+    required bool Function() canContinue,
+  }) {
     for (var n = 1; ; n++) {
       try {
-        return round();
+        return attempt();
       } on engine.GenerationException {
-        if (n >= maxRounds) rethrow;
+        if (n >= maxAttempts || !canContinue()) rethrow;
       }
     }
   }
