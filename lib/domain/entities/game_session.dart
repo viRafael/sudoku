@@ -95,6 +95,16 @@ final class GameSession {
   /// Os nove [n] estão corretamente colocados (RF07b).
   bool isNumberComplete(int n) => correctCount(n) == 9;
 
+  /// Quantos [n] ainda faltam colocar, de 0 a 9. Com [countMistakes], os
+  /// errados também contam como colocados, para o número não denunciar um
+  /// erro a quem desligou o destaque de erros (D80).
+  int remaining(int n, {required bool countMistakes}) {
+    final placed = countMistakes
+        ? board.cells.where((c) => c.value == n).length
+        : correctCount(n);
+    return placed >= 9 ? 0 : 9 - placed;
+  }
+
   /// Aplica um novo tabuleiro como jogada: a diferença para o atual vai para
   /// a pilha de desfazer e a pilha de refazer é descartada.
   GameSession applyMove(

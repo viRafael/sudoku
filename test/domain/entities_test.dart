@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/usecases/place_number.dart';
 
 import '../support/fakes.dart';
 
@@ -97,6 +98,14 @@ void main() {
       );
       expect(full.isNumberComplete(5), isTrue);
       expect(full.isCompleted, isTrue);
+    });
+
+    test('quantos faltam: errados só contam quando pedido', () {
+      final s = newSession();
+      expect(s.remaining(5, countMistakes: false), 6);
+      final wrong = const PlaceNumber()(s, 2, 5); // vale 4
+      expect(wrong.remaining(5, countMistakes: false), 6);
+      expect(wrong.remaining(5, countMistakes: true), 5);
     });
 
     test('rejeita solução com tamanho errado', () {

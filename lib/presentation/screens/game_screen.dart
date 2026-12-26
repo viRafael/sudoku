@@ -65,17 +65,10 @@ class GameScreen extends ConsumerWidget {
       if (wasRunning && controller.hideCount == hides) controller.resume();
     }
 
-    // Com o destaque de erros desligado, a tecla some quando o número aparece
-    // nove vezes, certo ou não, para não entregar um erro (JE-08).
-    final hidden = settings.hideCompletedNumbers
-        ? {
-            for (var n = 1; n <= 9; n++)
-              if (settings.highlightErrors
-                  ? session.isNumberComplete(n)
-                  : session.board.cells.where((c) => c.value == n).length >= 9)
-                n,
-          }
-        : const <int>{};
+    // Com o destaque de erros desligado, a conta inclui os errados: a tecla
+    // some e o contador zera com nove ocorrências, certas ou não (JE-08).
+    int remaining(int n) =>
+        session.remaining(n, countMistakes: !settings.highlightErrors);
 
     return PopScope(
       canPop: false,
@@ -213,7 +206,8 @@ class GameScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: SudokuTokens.space3),
                     NumberPad(
-                      hidden: hidden,
+                      remaining: remaining,
+                      hideCompleted: settings.hideCompletedNumbers,
                       pencil: state.pencil,
                       onNumber: controller.inputNumber,
                       onErase: controller.erase,

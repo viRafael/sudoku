@@ -132,7 +132,7 @@ void main() {
     expect(find.text('Tap a cell, then a number'), findsOneWidget);
     await press(tester, GameToolbar.pencilKey);
     expect(find.text('Pencil on: numbers become notes'), findsOneWidget);
-    expect(find.bySemanticsLabel('Note 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('Note 4, 7 left'), findsOneWidget);
   });
 
   testWidgets('desfazer seleciona a célula que mudou', (tester) async {
@@ -363,6 +363,30 @@ void main() {
     expect(find.byKey(NumberPad.keyFor(4)), findsNothing);
     await press(tester, NumberPad.eraseKey);
     expect(find.byKey(NumberPad.keyFor(4)), findsOneWidget);
+  });
+
+  testWidgets('cada tecla mostra e anuncia quantos faltam', (tester) async {
+    await openGame(tester);
+    String left(int n) =>
+        tester.widget<Text>(find.byKey(NumberPad.remainingKey(n))).data!;
+    expect(left(4), '7');
+    expect(find.bySemanticsLabel('Number 4, 7 left'), findsOneWidget);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    expect(left(4), '6');
+    expect(find.bySemanticsLabel('Number 4, 6 left'), findsOneWidget);
+    // Errado: com o destaque de erros ligado, não conta.
+    await press(tester, NumberPad.keyFor(1));
+    expect(left(1), '6');
+  });
+
+  testWidgets('com o destaque de erros desligado, o contador inclui errados', (
+    tester,
+  ) async {
+    await openGame(tester, settings: const Settings(highlightErrors: false));
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(1));
+    expect(find.bySemanticsLabel('Number 1, 5 left'), findsOneWidget);
   });
 
   testWidgets('com a opção desligada, as teclas ficam', (tester) async {

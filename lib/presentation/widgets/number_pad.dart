@@ -3,12 +3,13 @@ import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 
 /// Teclado numérico 5×2: números de 1 a 9 e a borracha. Sem estado: recebe
-/// quais teclas esconder e se o lápis está ligado, e emite eventos.
+/// quantos faltam de cada número e se o lápis está ligado, e emite eventos.
 class NumberPad extends StatelessWidget {
   const new({
     required this.onNumber,
     required this.onErase,
-    this.hidden = const {},
+    required this.remaining,
+    this.hideCompleted = true,
     this.pencil = false,
     super.key,
   });
@@ -16,15 +17,21 @@ class NumberPad extends StatelessWidget {
   final ValueChanged<int> onNumber;
   final VoidCallback onErase;
 
-  /// Números cujas teclas somem (os nove já estão corretos). O espaço fica
-  /// vazio para o teclado não mudar de lugar.
-  final Set<int> hidden;
+  /// Quantas vezes cada número ainda falta, mostrado no canto da tecla.
+  final int Function(int n) remaining;
+
+  /// Esconde a tecla do número que não falta mais. O espaço fica vazio para
+  /// o teclado não mudar de lugar.
+  final bool hideCompleted;
 
   /// Lápis ligado: as teclas mostram o número pequeno, como uma anotação,
   /// e um lápis no canto (NU-05).
   final bool pencil;
 
   static Key keyFor(int n) => Key('key-$n');
+
+  /// Contador no canto da tecla.
+  static Key remainingKey(int n) => Key('key-$n-remaining');
 
   static const eraseKey = Key('key-erase');
 
@@ -38,50 +45,53 @@ class NumberPad extends StatelessWidget {
     Widget slot(Widget child) => Expanded(
       child: SizedBox(height: keyHeight, child: child),
     );
-    Widget key(int n) => slot(
-      hidden.contains(n)
-          ? const SizedBox.shrink()
-          : _Key(
-              key: keyFor(n),
-              label: pencil ? l.noteKey(n) : l.numberKey(n),
-              background: t.surface,
-              onTap: () => onNumber(n),
-              child: pencil
-                  ? Stack(
-                      children: [
-                        Center(
-                          child: Text(
-                            '$n',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                              color: t.inkMuted,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 6,
-                          right: 6,
-                          child: Icon(
-                            Icons.edit_outlined,
-                            size: 12,
-                            color: t.inkMuted,
-                          ),
-                        ),
-                      ],
-                    )
-                  : Center(
-                      child: Text(
-                        '$n',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w500,
-                          color: t.ink,
-                        ),
-                      ),
-                    ),
-            ),
-    );
+    Widget key(int n) {
+      final left = remaining(n);
+      if (hideCompleted && left == 0) return slot(const SizedBox.shrink());
+      return slot(
+        _Key(
+          key: keyFor(n),
+          label: l.keyRemaining(pencil ? l.noteKey(n) : l.numberKey(n), left),
+          background: t.surface,
+          onTap: () => onNumber(n),
+          child: Stack(
+            children: [
+              Center(
+                child: Text(
+                  '$n',
+                  style: TextStyle(
+                    fontSize: pencil ? 18 : 24,
+                    fontWeight: FontWeight.w500,
+                    color: pencil ? t.inkMuted : t.ink,
+                  ),
+                ),
+              ),
+              if (pencil)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Icon(Icons.edit_outlined, size: 12, color: t.inkMuted),
+                ),
+              Positioned(
+                right: 7,
+                bottom: 4,
+                child: Text(
+                  '$left',
+                  key: remainingKey(n),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: t.inkMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     Widget row(List<Widget> children) => Row(
       children: [
         for (var i = 0; i < children.length; i++) ...[

@@ -242,5 +242,16 @@
         "type": "String"
       }
     }
+  },
+  "keyRemaining": "{key}, {count, plural, =0{none left} =1{1 left} other{{count} left}}",
+  "@keyRemaining": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
