@@ -22,9 +22,10 @@ const Set<HintTechnique> sameNumberTechniques = {
 /// Letra da célula na posição [index] do padrão.
 String patternLetter(int index) => String.fromCharCode(0x41 + index);
 
-/// Onde olhar, sem dizer o número: "Olhe o bloco 4. Um número que falta…".
+/// Onde olhar, sem dizer o número: "Olhe o bloco 4 (meio, à esquerda). Um
+/// número que falta…". Só aqui o bloco vem com a posição.
 String hintLookText(AppLocalizations l, HintStep step) =>
-    '${l.hintLook(_units(l, step.units, l.unitThe))} '
+    '${l.hintLook(_units(l, step.units, l.unitThe, placed: true))} '
     '${l.hintTeaser(step.technique.name)}';
 
 /// Por que o passo funciona. [candidates] são os números possíveis antes dele
@@ -57,7 +58,11 @@ String hintWhyText(
         _units(l, shared, l.unitOf),
       );
     case HintTechnique.nakedPair || HintTechnique.nakedTriple:
-      return l.hintWhyNakedSet(p.length, joinNumbers(l, distinct), where);
+      return l.hintWhyNakedSet(
+        p.length,
+        _join([for (final v in distinct) '$v'], l.listOr),
+        where,
+      );
     case HintTechnique.hiddenPair || HintTechnique.hiddenTriple:
       return l.hintWhyHiddenSet(p.length, joinNumbers(l, distinct), where);
     case HintTechnique.xWing || HintTechnique.swordfish:
@@ -154,8 +159,9 @@ int _sharedUnit(List<int> cells, {int? except}) {
 String _units(
   AppLocalizations l,
   List<int> units,
-  String Function(String kind, String n) form,
-) {
+  String Function(String kind, String n) form, {
+  bool placed = false,
+}) {
   const kinds = ['row', 'column', 'box'];
   const plurals = ['rows', 'columns', 'boxes'];
   final parts = [
@@ -167,18 +173,22 @@ String _units(
           case final list when list.isNotEmpty)
         form(
           list.length == 1 ? kinds[k] : plurals[k],
-          joinNumbers(l, list..sort()),
+          _join([
+            for (final n in list..sort())
+              if (k == 2 && placed) l.hintBoxAt(n, 'b$n') else '$n',
+          ], l.listAnd),
         ),
   ];
-  return parts.length == 1
-      ? parts.single
-      : l.listAnd(parts.sublist(0, parts.length - 1).join(', '), parts.last);
+  return _join(parts, l.listAnd);
 }
 
 /// "2", "2 e 7", "2, 5 e 7".
-String joinNumbers(AppLocalizations l, List<int> numbers) => numbers.length == 1
-    ? '${numbers.single}'
-    : l.listAnd(
-        numbers.sublist(0, numbers.length - 1).join(', '),
-        '${numbers.last}',
-      );
+String joinNumbers(AppLocalizations l, List<int> numbers) =>
+    _join([for (final n in numbers) '$n'], l.listAnd);
+
+String _join(
+  List<String> parts,
+  String Function(String first, String last) last,
+) => parts.length == 1
+    ? parts.single
+    : last(parts.sublist(0, parts.length - 1).join(', '), parts.last);

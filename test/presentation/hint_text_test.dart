@@ -138,18 +138,56 @@ void main() {
     );
     expect(
       hintLookText(pt, step),
-      'Olhe o bloco 4. Um número que falta ali só cabe em casas de uma mesma '
-      'linha ou coluna.',
+      'Olhe o bloco 4 (meio, à esquerda). Um número que falta ali só cabe em '
+      'casas de uma mesma linha ou coluna.',
     );
     expect(
       hintWhyText(pt, step, const {}, isFirst: true),
       'O 7 do bloco 4 só cabe nas casas marcadas, todas na linha 4. Uma delas '
-      'será 7, então nenhuma outra casa da linha 4 pode ser.',
+      'será 7, então nenhuma outra casa da linha 4 pode ser 7.',
     );
     expect(
       hintBoardText(pt, step),
       'Riscados: 7 na linha 4, coluna 7; 7 na linha 4, coluna 9.',
     );
+  });
+
+  test('os números do par e do trio nus vêm com "ou"', () {
+    final pair = samples[HintTechnique.nakedPair]!.first;
+    expect(why(pt, pair), matches(r'só aceitam \d ou \d\.'));
+    expect(why(en, pair), matches(r'can only be \d or \d\.'));
+    final triple = samples[HintTechnique.nakedTriple]!.first;
+    expect(why(pt, triple), matches(r'só aceitam \d, \d ou \d\.'));
+    expect(why(en, triple), matches(r'can only be \d, \d or \d\.'));
+  });
+
+  test('a posição do bloco aparece só na primeira camada', () {
+    const places = {
+      1: ('em cima, à esquerda', 'top left'),
+      2: ('em cima, no centro', 'top center'),
+      3: ('em cima, à direita', 'top right'),
+      4: ('meio, à esquerda', 'middle left'),
+      5: ('centro', 'center'),
+      6: ('meio, à direita', 'middle right'),
+      7: ('embaixo, à esquerda', 'bottom left'),
+      8: ('embaixo, no centro', 'bottom center'),
+      9: ('embaixo, à direita', 'bottom right'),
+    };
+    for (final MapEntry(key: n, value: (inPt, inEn)) in places.entries) {
+      final step = HintStep(
+        technique: HintTechnique.hiddenSingleBox,
+        units: [17 + n],
+        pattern: const [0],
+        used: const [(cell: 0, value: 7)],
+        eliminated: const [],
+      );
+      expect(hintLookText(pt, step), startsWith('Olhe o bloco $n ($inPt). '));
+      expect(hintLookText(en, step), startsWith('Look at box $n ($inEn). '));
+      expect(
+        hintWhyText(pt, step, const {}, isFirst: true),
+        startsWith('O 7 do bloco $n só cabe'),
+      );
+    }
   });
 
   test('a retângulo único avisa que depende de solução única; a contradição, '
@@ -160,8 +198,10 @@ void main() {
     }
     for (final s in samples[HintTechnique.contradiction]!) {
       expect(why(pt, s), contains('teste de hipótese'));
-      expect(why(pt, s), contains('não é uma técnica comum'));
-      expect(why(en, s), contains('not a common technique'));
+      expect(why(pt, s), isNot(contains('técnica comum')));
+      // Que não é uma técnica comum, a primeira camada já diz.
+      expect(hintLookText(pt, s.step), contains('não uma técnica comum'));
+      expect(hintLookText(en, s.step), contains('not a common technique'));
     }
   });
 }

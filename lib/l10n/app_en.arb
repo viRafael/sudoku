@@ -382,7 +382,7 @@
       }
     }
   },
-  "hintWhyLocked": "The {n} {unitOf} fits only in the marked cells, all of them {otherIn}. One of them will be {n}, so no other cell {otherOf} can be.",
+  "hintWhyLocked": "The {n} {unitOf} fits only in the marked cells, all of them {otherIn}. One of them will be {n}, so no other cell {otherOf} can be {n}.",
   "@hintWhyLocked": {
     "placeholders": {
       "n": {
@@ -399,7 +399,7 @@
       }
     }
   },
-  "hintWhyNakedSet": "The {count} marked cells can only take {numbers}. Those numbers will all be used there, so they leave the other cells {unitOf}.",
+  "hintWhyNakedSet": "The {count} marked cells can only be {numbers}. Those numbers will all be used there, so they leave the other cells {unitOf}.",
   "@hintWhyNakedSet": {
     "placeholders": {
       "count": {
@@ -531,7 +531,7 @@
       }
     }
   },
-  "hintWhyContradiction": "This game needs a “what if” test, which is not a common technique. If the marked cell ({cell}) were {n}, following the rules would leave some cell or number with no option. So it is not {n}.",
+  "hintWhyContradiction": "This game needs a “what if” test. If the marked cell ({cell}) were {n}, following the rules would leave some cell or number with no option. So it is not {n}.",
   "@hintWhyContradiction": {
     "placeholders": {
       "cell": {
@@ -632,6 +632,28 @@
         "type": "String"
       },
       "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "listOr": "{first} or {last}",
+  "@listOr": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "hintBoxAt": "{n} ({place, select, b1{top left} b2{top center} b3{top right} b4{middle left} b5{center} b6{middle right} b7{bottom left} b8{bottom center} other{bottom right}})",
+  "@hintBoxAt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "place": {
         "type": "String"
       }
     }

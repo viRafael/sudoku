@@ -58,8 +58,11 @@ void main() {
   ) async {
     final h = await open(tester, pointingGame());
     await press(tester, GameToolbar.hintKey);
-    expect(panelText(tester), startsWith('Pointing'));
-    expect(panelText(tester), contains('Olhe o bloco 1.'));
+    expect(panelText(tester), startsWith('Candidatos alinhados (Pointing)'));
+    expect(
+      panelText(tester),
+      contains('Olhe o bloco 1 (em cima, à esquerda).'),
+    );
     expect(painter(tester).hint!.units, [18]);
     expect(painter(tester).hint!.pattern, isEmpty);
     expect(painter(tester).hint!.crossedOut, isEmpty);
