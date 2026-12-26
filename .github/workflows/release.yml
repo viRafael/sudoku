@@ -76,19 +76,26 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          N="${GITHUB_RUN_NUMBER}"
+          echo "number=$N" >> "$GITHUB_OUTPUT"
+          # Nos APKs separados, o Flutter soma 1000 (arm 32 bits) ou 2000
+          # (arm64). O AAB usa o mesmo código do arm64: quem tem o APK do
+          # GitHub só consegue atualizar pela loja se o código não diminuir.
+          test "$N" -lt 1000
+          echo "bundle=$((2000 + N))" >> "$GITHUB_OUTPUT"
 
       - run: flutter pub get
 
       - name: APK e AAB
         run: |
-          ARGS="--release --build-name=${{ steps.version.outputs.name }} --build-number=${{ steps.version.outputs.number }}"
+          ARGS="--release --build-name=${{ steps.version.outputs.name }}"
           # Só APKs por arquitetura (arm64 e arm 32 bits) e o AAB, sem o
           # universal: os versionCodes dos APKs separados (ABI*1000 + N) não
           # combinam com o do universal (N), e trocar de um tipo para o outro
           # falharia como downgrade (AR-11).
-          flutter build apk --split-per-abi --target-platform android-arm64,android-arm $ARGS
-          flutter build appbundle $ARGS
+          flutter build apk --split-per-abi --target-platform android-arm64,android-arm \
+            --build-number=${{ steps.version.outputs.number }} $ARGS
+          flutter build appbundle --build-number=${{ steps.version.outputs.bundle }} $ARGS
           du -h build/app/outputs/flutter-apk/app-*-release.apk \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -108,6 +115,17 @@ jobs:
             echo '::error::O AAB saiu assinado com a chave de debug'
             exit 1
           fi
+
+      # 2003 é o arm64 da v1.0.1. Se o número da execução recomeçar (acontece
+      # se este arquivo mudar de nome), a atualização falharia no celular.
+      - name: Conferir que o versionCode cresceu
+        run: |
+          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
+          CODE="$("$AAPT" dump badging build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")"
+          echo "versionCode do arm64 e do AAB: $CODE" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$CODE" -eq "${{ steps.version.outputs.bundle }}"
+          test "$CODE" -gt 2003
 
       # Antes de publicar: sem ID, nome ou partidas dos apps de teste.
       - name: Conferir que os pacotes são os oficiais

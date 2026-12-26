@@ -173,6 +173,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D123 | App "Sudoku Teste" em `tool/hint_lab`: o app completo mais uma lista com uma partida pronta por técnica. ID `.teste` pela propriedade Gradle `teste`. O oficial parte de `lib/main.dart` e não importa nada de `tool/`; o CI confere que o texto da lista não está no APK oficial | Ver as 19 explicações no celular sem depender da sorte, ao lado do Sudoku e sem tocar na partida salva | `tool/hint_lab`, `teste.yml`, `hint_lab_test` |
 | D124 | O build de release falha sem `android/key.properties`. A chave de debug só entra a pedido, por propriedade do Gradle: `chaveDebug` (CI), `medicao` e `teste`. Revê D09 | Antes, faltar a chave gerava em silêncio um APK que não atualiza o app instalado | `android/app/build.gradle.kts`, `ci.yml` |
 | D125 | `tool/release/check_official.py` recusa um APK ou AAB com o ID, o nome ou as partidas dos apps de teste, com `INTERNET` ou com biblioteca de 64 bits sem alinhamento de 16 KB. Roda no CI e antes de publicar a release; o workflow do Sudoku Teste confere que ele recusa o APK de teste | Um verificador que nunca reprova nada não prova nada | `tool/release`, `ci.yml`, `release.yml`, `teste.yml` |
+| D126 | O AAB leva o mesmo `versionCode` do APK arm64 da release (2000 + número da execução), e o release confere que ele passou de 2003, o da v1.0.1. Revê D68 | Com o número puro (4, 5…), a versão da Play Store seria menor que a do APK do GitHub (2003), e o Android recusaria a atualização | `release.yml` |
 
 ### Cobertura da PRD
 

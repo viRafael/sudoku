@@ -214,7 +214,8 @@ Uma tag `vX.Y.Z` dispara o [release.yml](.github/workflows/release.yml), que:
 1. roda o CI completo;
 2. gera os APKs `arm64-v8a` e `armeabi-v7a` e o AAB, assinados com a chave dos
    GitHub Secrets (a versão vem da tag e o número de build, do número da
-   execução);
+   execução; o AAB usa o mesmo número do APK `arm64-v8a`). Não renomeie o
+   `release.yml`: a contagem de execuções recomeçaria;
 3. confere que nada saiu assinado com a chave de debug nem traz partes dos apps
    de teste;
 4. publica a release com notas geradas a partir dos commits.
