@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/domain/core/result.dart';
+import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
@@ -402,11 +403,15 @@ class GameController extends Notifier<GameState?> {
 
   /// Abre a explicação do próximo passo ou, com ela desligada nas
   /// configurações, coloca o número direto. Abrir não conta como dica usada.
+  ///
+  /// Com o destaque de erros desligado, um número errado nunca é corrigido sem
+  /// perguntar, nem pela dica direta.
   void hint() {
     final st = state;
     if (st == null || st.hint != null) return;
     final settings = ref.read(settingsControllerProvider);
-    if (settings.explainHints) {
+    if (settings.explainHints ||
+        (!settings.highlightErrors && _hasMistake(st.session))) {
       final found = FindHint(ref.read(techniqueFinderProvider))(st.session);
       if (found != null) {
         ref.read(feedbackServiceProvider).tap(settings);
@@ -416,6 +421,9 @@ class GameController extends Notifier<GameState?> {
     }
     _reveal(st.selected);
   }
+
+  static bool _hasMistake(GameSession s) =>
+      Iterable<int>.generate(Board.cellCount).any(s.isMistakeAt);
 
   /// Abre a explicação ou passa ao próximo passo dela. É aqui que a dica
   /// conta, uma vez só.

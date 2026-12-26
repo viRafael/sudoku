@@ -254,6 +254,58 @@ void main() {
       expect(read(tester, h).session.hintsUsed, 1);
     });
 
+    testWidgets('dica direta, destaque desligado: também pergunta antes', (
+      tester,
+    ) async {
+      final h = await open(
+        tester,
+        withMistake(),
+        settings: const Settings(
+          language: AppLanguage.portugueseBrazil,
+          highlightErrors: false,
+          explainHints: false,
+        ),
+      );
+      // Nem com uma célula vazia selecionada, nem com a errada.
+      for (final cell in [1, 23]) {
+        await tapCell(tester, cell);
+        final before = read(tester, h).session;
+        await press(tester, GameToolbar.hintKey);
+        expect(panelText(tester), contains('Há um número errado no tabuleiro'));
+        expect(panelText(tester), isNot(matches(r'\d')));
+        expect(read(tester, h).session.board, before.board);
+        await tester.tap(find.text('Agora não'));
+        await tester.pumpAndSettle();
+        expect(read(tester, h).session.hintsUsed, 0);
+      }
+
+      await press(tester, GameToolbar.hintKey);
+      await press(tester, HintPanel.nextKey);
+      expect(painter(tester).hint!.pattern, [23]);
+      await press(tester, HintPanel.showKey);
+      expect(read(tester, h).session.board[23].value, 6);
+      expect(read(tester, h).session.hintsUsed, 1);
+
+      // Sem erro, volta a ser direta.
+      await tapCell(tester, 1);
+      await press(tester, GameToolbar.hintKey);
+      expect(find.byType(HintPanel), findsNothing);
+      expect(read(tester, h).session.board[1].value, 6);
+    });
+
+    testWidgets('dica direta, destaque ligado: corrige na hora', (
+      tester,
+    ) async {
+      final h = await open(
+        tester,
+        withMistake(),
+        settings: const Settings(explainHints: false),
+      );
+      await press(tester, GameToolbar.hintKey);
+      expect(find.byType(HintPanel), findsNothing);
+      expect(read(tester, h).session.board[23].value, 6);
+    });
+
     testWidgets('destaque ligado: diz onde; ao fechar, a célula fica '
         'selecionada', (tester) async {
       final h = await open(tester, withMistake());
