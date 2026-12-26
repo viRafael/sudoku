@@ -169,7 +169,6 @@ são bons pontos de partida.
 **Adiadas**
 
 - [#3](https://github.com/viRafael/sudoku/issues/3) Histórico de jogadas em diferenças e gravação fora da thread da interface
-- [#4](https://github.com/viRafael/sudoku/issues/4) Levar as regras de conclusão da partida para um caso de uso
 - [#6](https://github.com/viRafael/sudoku/issues/6) Linhas finas do tabuleiro com contraste de 3:1
 - [#7](https://github.com/viRafael/sudoku/issues/7) Navegação por linha ou bloco no leitor de tela
 

@@ -366,20 +366,26 @@ class GameController extends Notifier<GameState?> {
   void _set(GameSession next, {bool save = true, GameEvent? event}) {
     final st = state;
     if (st == null || identical(next, st.session)) return;
-    if (next.isCompleted && !st.session.isCompleted) {
-      _complete(st, next);
-      return;
+    if (!st.session.isCompleted) {
+      final done = CompleteGame(ref.read(gameRepositoryProvider))(
+        next,
+        _running,
+      );
+      if (done != null) {
+        _onCompleted(st, done);
+        return;
+      }
     }
     state = st.copyWith(session: next, event: event);
     if (save) _scheduleSave();
   }
 
-  void _complete(GameState st, GameSession next) {
-    final running = _stopClock();
-    final done = next.copyWith(elapsed: next.elapsed + running, isPaused: true);
+  /// Partida encerrada pelo caso de uso: aqui fica só o que é de interface.
+  void _onCompleted(GameState st, CompletedGame done) {
+    _stopClock();
     _saveTimer?.cancel();
     state = st.copyWith(
-      session: done,
+      session: done.session,
       selected: () => null,
       keypadNumber: () => null,
       pencil: false,
@@ -387,10 +393,8 @@ class GameController extends Notifier<GameState?> {
     ref
         .read(feedbackServiceProvider)
         .completed(ref.read(settingsControllerProvider));
-    // O repositório põe a remoção na fila depois de qualquer gravação em
-    // andamento, então "Continuar" não volta (AR-02).
     unawaited(
-      CompleteGame(ref.read(gameRepositoryProvider))(done).then((result) {
+      done.cleared.then((result) {
         if (result case Err(:final error)) {
           developer.log('remoção falhou', name: 'sudoku.game', error: error);
         }

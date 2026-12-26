@@ -360,15 +360,36 @@ void main() {
   group('CompleteGame', () {
     test('apaga o salvamento da partida concluída', () async {
       final repo = FakeGameRepository()..stored = almostSolved();
-      final done = place(almostSolved(), 2, 4);
-      expect((await CompleteGame(repo)(done)).isOk, isTrue);
+      final done = CompleteGame(repo)(
+        place(almostSolved(), 2, 4),
+        Duration.zero,
+      );
+      expect((await done!.cleared).isOk, isTrue);
       expect(repo.stored, isNull);
     });
 
-    test('recusa partida não concluída', () async {
+    test('soma o tempo em curso e para a partida', () {
+      final played = place(
+        almostSolved().copyWith(elapsed: const Duration(minutes: 3)),
+        2,
+        4,
+      );
+      final done = CompleteGame(FakeGameRepository())(
+        played,
+        const Duration(seconds: 20),
+      )!.session;
+      expect(done.elapsed, const Duration(minutes: 3, seconds: 20));
+      expect(done.isPaused, isTrue);
+      expect(done.board, played.board);
+    });
+
+    test('tabuleiro incompleto ou com erro não conclui nada', () {
       final repo = FakeGameRepository()..stored = newSession();
-      expect((await CompleteGame(repo)(newSession())).isOk, isFalse);
+      final wrong = place(almostSolved(), 2, 1);
+      expect(CompleteGame(repo)(newSession(), Duration.zero), isNull);
+      expect(CompleteGame(repo)(wrong, Duration.zero), isNull);
       expect(repo.clears, 0);
+      expect(repo.stored, isNotNull);
     });
   });
 
