@@ -149,6 +149,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D99 | Linhas finas do tabuleiro com cor própria (`gridLine`: 3,4:1 no claro, 3,5:1 no escuro) e linhas dos blocos de 2 para 3 px. `lineSoft` continua nos divisores das listas | A 3:1 as linhas finas competiam com as dos blocos; engrossar as dos blocos devolve a hierarquia sem um modo de alto contraste (QA-12, #6). Sobre as células destacadas o contraste cai para cerca de 2,6:1 | `SudokuTokens`, `BoardPainter` |
 | D100 | Opção "Destacar números repetidos", desligada por padrão: fundo amarelo e um triângulo no canto de cada número repetido na linha, coluna ou bloco, inclusive as pistas. O leitor de tela diz "repetido" | Com "Destacar erros" desligado, nada apontava um conflito visível. Compara só o tabuleiro, então não revela a solução (#10) | `Board.conflicts`, `BoardPainter`, `describeCell` |
 | D101 | Cada tecla mostra no canto quantos daquele número faltam, e o leitor de tela diz "Número 4, faltam 7". Com "Destacar erros" desligado, os errados entram na conta | Contar no tabuleiro era o único jeito de saber (#8); a regra da conta é a da D80, para não denunciar o erro | `GameSession.remaining`, `NumberPad` |
+| D102 | "Preencher anotações" aparece na linha de avisos só com o lápis ligado, e a linha passou de 36 para 48 px. Substitui as anotações existentes e se desfaz num passo. O aviso do lápis virou "Lápis ligado" | No Especialista eram cerca de 270 toques (#9). Ali a barra de ações continua com quatro botões, e a altura fixa evita que o tabuleiro mude de tamanho | `FillNotes`, `_StatusLine` |
 
 ### Cobertura da PRD
 
@@ -164,6 +165,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | RF07b ocultar tecla completa | `NumberPad`, `GameSession.isNumberComplete` | `game_screen_test` |
 | RF08 dica sem limite | `RequestHint` | `usecases_test`, `completion_flow_test` |
 | RF09 rascunho | `ToggleNote` | `game_screen_test` |
+| RF09b preencher anotações | `FillNotes` | `usecases_test`, `game_screen_test` |
 | RF10 erros | `PlaceNumber`, `_MistakesLabel` | `game_screen_test` (D73) |
 | RF11 cronômetro opcional, pausa ao sair | `GameController`, `ElapsedText` | `game_screen_test` |
 | RF12 salvamento e Continuar | `FileGameRepository`, `GameController` | `file_game_repository_test`, `home_screen_test` |

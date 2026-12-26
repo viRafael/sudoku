@@ -7,6 +7,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
+import 'package:sudoku/domain/usecases/fill_notes.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
 import 'package:sudoku/domain/usecases/pause_game.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
@@ -158,6 +159,35 @@ void main() {
 
     test('anotação não conta erro', () {
       expect(note(newSession(), empty, 9).mistakes, 0);
+    });
+  });
+
+  group('FillNotes', () {
+    const fill = FillNotes();
+
+    test('anota em cada célula vazia o que cabe nela, num passo só', () {
+      final s = place(note(newSession(), 2, 9), 3, 2);
+      final filled = fill(s);
+      for (var i = 0; i < Board.cellCount; i++) {
+        final cell = filled.board[i];
+        if (!s.board[i].isEmpty) {
+          expect(cell, s.board[i]);
+          continue;
+        }
+        expect(cell.noteList, [
+          for (var v = 1; v <= 9; v++)
+            if (!Board.peersOf(i).any((p) => s.board[p].value == v)) v,
+        ]);
+      }
+      expect(filled.mistakes, s.mistakes);
+      expect(undo(filled).board, s.board);
+      expect(fill(filled), same(filled), reason: 'nada a mudar');
+      expect(filled.invariantViolation(), isNull);
+    });
+
+    test('nada muda com a partida pausada', () {
+      final s = pause(newSession(), Duration.zero);
+      expect(fill(s), same(s));
     });
   });
 

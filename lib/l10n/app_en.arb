@@ -176,7 +176,7 @@
     }
   },
   "boardHelp": "Tap a cell, then a number",
-  "pencilOn": "Pencil on: numbers become notes",
+  "pencilOn": "Pencil on",
   "givenCell": "This number is part of the puzzle",
   "filledCell": "Erase the number before adding notes",
   "hintPlaced": "Hint: {n} at row {row}, column {col}",
@@ -253,5 +253,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fillNotes": "Fill in notes",
+  "notesFilled": "Notes filled in"
 }

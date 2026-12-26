@@ -28,6 +28,7 @@ class GameScreen extends ConsumerWidget {
   static const mistakesKey = Key('game-mistakes');
   static const timerKey = Key('game-timer');
   static const settingsKey = Key('game-settings');
+  static const fillNotesKey = Key('game-fill-notes');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -225,11 +226,16 @@ class GameScreen extends ConsumerWidget {
 
 /// Linha curta entre o tabuleiro e as ações: diz o que fazer na primeira
 /// jogada (NU-03), lembra que o lápis está ligado (NU-05) e explica um toque
-/// ignorado (NU-04).
+/// ignorado (NU-04). Com o lápis ligado, traz a ação de preencher todas as
+/// anotações.
 class _StatusLine extends ConsumerWidget {
   const new();
 
   static const lineKey = Key('game-status-line');
+
+  /// Altura de toque do botão; fixa, para o tabuleiro não mudar de tamanho
+  /// quando o botão aparece.
+  static const double height = SudokuTokens.minTouch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -238,13 +244,16 @@ class _StatusLine extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);
     final event = state.event;
+    final caption = SudokuTokens.caption.copyWith(color: t.inkMuted);
     final String text;
+    var canFill = false;
     if (event != null && event.isRejection) {
       text = event.kind == GameEventKind.rejectedGiven
           ? l.givenCell
           : l.filledCell;
     } else if (state.pencil) {
       text = l.pencilOn;
+      canFill = true;
     } else if (!state.session.canUndo && state.selected == null) {
       text = l.boardHelp;
     } else {
@@ -253,16 +262,36 @@ class _StatusLine extends ConsumerWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: SizedBox(
-        height: 36,
-        child: Center(
-          child: Text(
-            text,
-            key: lineKey,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: SudokuTokens.caption.copyWith(color: t.inkMuted),
-          ),
+        height: height,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                text,
+                key: lineKey,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: caption,
+              ),
+            ),
+            if (canFill) ...[
+              const SizedBox(width: SudokuTokens.space2),
+              TextButton.icon(
+                key: GameScreen.fillNotesKey,
+                onPressed: ref.read(gameControllerProvider.notifier).fillNotes,
+                style: TextButton.styleFrom(
+                  foregroundColor: t.ink,
+                  minimumSize: const Size(0, SudokuTokens.minTouch),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: caption.copyWith(fontWeight: FontWeight.w600),
+                ),
+                icon: const Icon(Icons.apps, size: 16),
+                label: Text(l.fillNotes),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -283,6 +312,21 @@ class _Announcer extends ConsumerWidget {
       if (event == null || st == null) return;
       final l = AppLocalizations.of(context);
       final i = event.cell;
+      if (i == null) {
+        final text = switch (event.kind) {
+          GameEventKind.undone => l.moveUndone,
+          GameEventKind.redone => l.moveRedone,
+          _ => l.notesFilled,
+        };
+        unawaited(
+          SemanticsService.sendAnnouncement(
+            View.of(context),
+            text,
+            Directionality.of(context),
+          ),
+        );
+        return;
+      }
       final row = Board.rowOf(i) + 1;
       final col = Board.colOf(i) + 1;
       final value = st.session.board[i].value;
@@ -305,7 +349,7 @@ class _Announcer extends ConsumerWidget {
               ? l.moveWrong(value, row, col)
               : l.movePlaced(value, row, col),
         ),
-        GameEventKind.noted => describe(),
+        GameEventKind.noted || GameEventKind.notesFilled => describe(),
         GameEventKind.erased => l.moveErased(row, col),
         GameEventKind.hint => l.hintPlaced(value, row, col),
         GameEventKind.undone => '${l.moveUndone}. ${describe()}',

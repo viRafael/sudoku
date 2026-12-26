@@ -46,6 +46,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
     ref.listen(gameControllerProvider.select((s) => s?.event), (_, event) {
       if (event == null || !_pulsing.contains(event.kind)) return;
       if (MediaQuery.disableAnimationsOf(context)) return;
+      if (event.cell == null) return;
       setState(() => _pulseCell = event.cell);
       _pulse.forward(from: 0);
     });

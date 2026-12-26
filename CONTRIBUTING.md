@@ -172,7 +172,6 @@ são bons pontos de partida.
 
 **Ideias**
 
-- [#9](https://github.com/viRafael/sudoku/issues/9) Botão para preencher todas as anotações de uma vez
 - [#11](https://github.com/viRafael/sudoku/issues/11) Dica em dois passos: técnica primeiro, valor depois
 - [#12](https://github.com/viRafael/sudoku/issues/12) Mostrar o tabuleiro resolvido na tela de conclusão
 - [#13](https://github.com/viRafael/sudoku/issues/13) Modo "número primeiro"

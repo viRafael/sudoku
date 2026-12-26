@@ -131,7 +131,7 @@ void main() {
     await openGame(tester);
     expect(find.text('Tap a cell, then a number'), findsOneWidget);
     await press(tester, GameToolbar.pencilKey);
-    expect(find.text('Pencil on: numbers become notes'), findsOneWidget);
+    expect(find.text('Pencil on'), findsOneWidget);
     expect(find.bySemanticsLabel('Note 4, 7 left'), findsOneWidget);
   });
 
@@ -321,6 +321,24 @@ void main() {
     await press(tester, GameToolbar.pencilKey);
     await press(tester, NumberPad.keyFor(4));
     expect(cellLabel('$r1c3: 4'), findsOne);
+  });
+
+  testWidgets('com o lápis, preenche todas as anotações num passo', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    expect(find.byKey(GameScreen.fillNotesKey), findsNothing);
+    await tapCell(tester, 2);
+    await press(tester, GameToolbar.pencilKey);
+    await press(tester, GameScreen.fillNotesKey);
+    expect(cellLabel('$r1c3: notes 1 2 4'), findsOne);
+    final st = h.container(tester).read(gameControllerProvider)!;
+    expect(st.session.undoStack, hasLength(1));
+    await press(tester, GameToolbar.undoKey);
+    expect(cellLabel('$r1c3: empty'), findsOne);
+    final undone = h.container(tester).read(gameControllerProvider)!;
+    expect(undone.selected, 2, reason: 'a seleção não pula');
+    expect(undone.session.canUndo, isFalse);
   });
 
   testWidgets('desfazer e refazer', (tester) async {

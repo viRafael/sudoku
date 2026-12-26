@@ -61,6 +61,7 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF07b | Ocultar a tecla de um número quando os nove já estiverem corretamente colocados (configurável) | Importante |
 | RF08 | Dica que revela o valor de uma célula, sem limite de uso | Essencial |
 | RF09 | Modo rascunho: adicionar e remover candidatos, até os nove números, em cada célula | Essencial |
+| RF09b | Preencher de uma vez as anotações de todas as células vazias, com os números que ainda não aparecem na linha, coluna ou bloco. É um passo só de desfazer | Importante |
 | RF09a | Borracha: apagar o número ou o rascunho de uma célula | Essencial |
 | RF10 | Avisar cada erro, contabilizá-lo, sem limite, e mostrar a cor de erro na célula (cor configurável) | Essencial |
 | RF11 | Cronômetro opcional, visível por padrão, pausado ao sair do app | Importante |

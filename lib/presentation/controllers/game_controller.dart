@@ -8,6 +8,7 @@ import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
+import 'package:sudoku/domain/usecases/fill_notes.dart';
 import 'package:sudoku/domain/usecases/pause_game.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/redo_move.dart';
@@ -26,6 +27,7 @@ enum GameEventKind {
   placed,
   mistake,
   noted,
+  notesFilled,
   erased,
   hint,
   undone,
@@ -44,8 +46,8 @@ class GameEvent {
 
   final GameEventKind kind;
 
-  /// Célula afetada.
-  final int cell;
+  /// Célula afetada, ou `null` se a ação valeu para o tabuleiro inteiro.
+  final int? cell;
 
   /// Muda a cada evento, para dois eventos iguais seguidos serem distintos.
   final int serial;
@@ -321,6 +323,16 @@ class GameController extends Notifier<GameState?> {
     state = st.copyWith(pencil: !st.pencil, clearEvent: true);
   }
 
+  /// Preenche as anotações de todas as células vazias, num passo só.
+  void fillNotes() {
+    final st = state;
+    if (st == null) return;
+    final next = const FillNotes()(st.session);
+    if (identical(next, st.session)) return;
+    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
+    _set(next, event: _event(GameEventKind.notesFilled, null));
+  }
+
   void hint() {
     final st = state;
     if (st == null) return;
@@ -343,6 +355,7 @@ class GameController extends Notifier<GameState?> {
     // mudam no mesmo passo, mas não são a jogada.
     int? changed;
     int? notesOnly;
+    var notesChanged = 0;
     for (var i = 0; i < 81; i++) {
       final a = st.session.board[i];
       final b = next.board[i];
@@ -352,15 +365,18 @@ class GameController extends Notifier<GameState?> {
         break;
       }
       notesOnly ??= i;
+      notesChanged++;
     }
-    changed ??= notesOnly;
+    // Só anotações em várias células: foi o preenchimento em lote, que não
+    // tem uma célula para selecionar.
+    if (notesChanged == 1) changed ??= notesOnly;
     if (changed != null) {
       state = st.copyWith(selected: () => changed);
     }
-    _set(next, event: changed == null ? null : _event(k, changed));
+    _set(next, event: _event(k, changed));
   }
 
-  GameEvent _event(GameEventKind kind, int cell) =>
+  GameEvent _event(GameEventKind kind, int? cell) =>
       GameEvent(kind, cell, ++_serial);
 
   void _set(GameSession next, {bool save = true, GameEvent? event}) {
