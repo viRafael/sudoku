@@ -160,6 +160,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D110 | `Rater.explain` devolve os passos até o próximo número com padrão, candidatos usados e eliminados. Os detalhes só são gravados nessa chamada, não na geração. Eliminações que não ajudam a chegar ao número são descartadas, seguindo de trás para a frente os candidatos cuja ausência cada passo exige | Base da dica que ensina: `nextStep` dizia só a técnica e uma unidade. O teste prova cada eliminação por força bruta | `LogicStep`, `Rater.explain` |
 | D111 | Técnica W-Wing no `Rater`, nota 4,5 | Tirar a contradição do Especialista deixaria só XY-Wing e XYZ-Wing. O teste prova por força bruta pelo menos 100 usos | `Technique.wWing` |
 | D112 | Técnica Unique Rectangle no `Rater`, só o tipo 1, nota 4,6 | É o tipo mais fácil de explicar. Depende de a solução ser única, o que o gerador garante; a explicação ao jogador precisa dizer isso | `Technique.uniqueRectangle` |
+| D113 | Técnica XY-Chain no `Rater`, nota 6,0: a cadeia mais curta, de 4 a 8 células | Cadeias longas são difíceis de acompanhar numa dica; três células já é o XY-Wing | `Technique.xyChain` |
 
 ### Cobertura da PRD
 

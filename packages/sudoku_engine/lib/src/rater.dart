@@ -67,6 +67,10 @@ enum Technique {
   /// Só vale em tabuleiros de solução única, como os do gerador.
   uniqueRectangle(4.6),
 
+  /// Cadeia de células com dois candidatos, cada uma dividindo um número com a
+  /// seguinte: uma das pontas tem o número z, que sai de quem vê as duas.
+  xyChain(6),
+
   /// Supor um dos dois candidatos de uma célula leva, só com singles, a um
   /// absurdo: o candidato sai. É tentativa e erro de um nível.
   contradiction(7);
@@ -515,6 +519,7 @@ final class _State {
     Technique.xyzWing => _xyzWing(),
     Technique.wWing => _wWing(),
     Technique.uniqueRectangle => _uniqueRectangle(),
+    Technique.xyChain => _xyChain(),
     Technique.contradiction => _contradiction(),
   };
 
@@ -1067,6 +1072,67 @@ final class _State {
           }
         }
       }
+    }
+    return false;
+  }
+
+  /// Maior cadeia procurada: mais longa que isso é difícil de acompanhar.
+  static const maxChain = 8;
+
+  /// Procura a cadeia mais curta. Com três células seria um XY-Wing.
+  bool _xyChain() {
+    final pairs = _bivalues();
+    for (var length = 4; length <= maxChain; length++) {
+      if (pairs.length < length) return false;
+      for (final start in pairs) {
+        var mask = cand[start];
+        while (mask != 0) {
+          final z = mask & -mask;
+          mask &= mask - 1;
+          final chain = [start];
+          if (_extendChain(chain, cand[start] & ~z, z, length, pairs)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Estende [chain] até [length] células. Se a primeira não for [z], a última
+  /// até agora é [carry], e a próxima precisa ver essa última e ter [carry].
+  bool _extendChain(
+    List<int> chain,
+    int carry,
+    int z,
+    int length,
+    List<int> pairs,
+  ) {
+    final last = chain.last;
+    for (final next in pairs) {
+      if (cand[next] & carry == 0 || !_sees(last, next)) continue;
+      if (chain.contains(next)) continue;
+      final out = cand[next] & ~carry;
+      if (chain.length + 1 < length) {
+        chain.add(next);
+        if (_extendChain(chain, out, z, length, pairs)) return true;
+        chain.removeLast();
+        continue;
+      }
+      // Cada cadeia aparece nos dois sentidos; basta um.
+      if (out != z || next < chain.first) continue;
+      if (!_eliminateSeenByBoth(chain.first, next, z)) continue;
+      if (recording) {
+        final cells = [...chain, next];
+        _record(
+          units: [18 + boxOf[cells.first], 18 + boxOf[next]],
+          pattern: cells,
+          used: _all(cells),
+          naked: cells,
+        );
+      }
+      lastUnit = 18 + boxOf[chain.first];
+      return true;
     }
     return false;
   }

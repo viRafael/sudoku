@@ -21,6 +21,7 @@ enum HintTechnique {
   xyzWing,
   wWing,
   uniqueRectangle,
+  xyChain,
   contradiction,
 }
 

@@ -137,13 +137,48 @@ void main() {
     });
   });
 
+  group('XY-Chain', () {
+    final chain = {
+      _at(1, 1): [1, 2],
+      _at(1, 5): [2, 3],
+      _at(5, 5): [3, 4],
+      _at(5, 9): [1, 4],
+    };
+
+    test('o número das pontas sai de quem vê as duas', () {
+      final step = _try(Technique.xyChain, only: chain)!;
+      expect(step.eliminated, _removes(1, [_at(1, 9), _at(5, 1)]));
+      expect(step.pattern, chain.keys, reason: 'na ordem da cadeia');
+      expect(step.used, hasLength(8));
+    });
+
+    test('um elo quebrado não vale', () {
+      final broken = {...chain}..[_at(5, 5)] = [3, 5];
+      expect(_try(Technique.xyChain, only: broken), isNull);
+    });
+
+    test('pontas com números diferentes não valem', () {
+      final open = {...chain}..[_at(5, 9)] = [4, 6];
+      expect(_try(Technique.xyChain, only: open), isNull);
+    });
+
+    test('uma célula com três candidatos não entra na cadeia', () {
+      final wide = {...chain}..[_at(1, 5)] = [2, 3, 7];
+      expect(_try(Technique.xyChain, only: wide), isNull);
+    });
+  });
+
   // Prova por força bruta: pôr no tabuleiro um candidato eliminado não pode
   // deixar nenhuma solução. Quem conta é o Solver, que não usa técnicas. A
   // técnica é procurada em cada posição da partida, mesmo que haja outra mais
   // simples, e vale um uso por puzzle.
   group('nenhuma eliminação tira o valor certo', () {
     const minUses = 100;
-    for (final t in [Technique.wWing, Technique.uniqueRectangle]) {
+    for (final t in [
+      Technique.wWing,
+      Technique.uniqueRectangle,
+      Technique.xyChain,
+    ]) {
       test('${t.name}, em $minUses puzzles', () {
         final profile = GenerationProfile(minClues: 22, maxClues: 26);
         var uses = 0;
