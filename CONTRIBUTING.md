@@ -168,7 +168,6 @@ são bons pontos de partida.
 
 **Adiadas**
 
-- [#6](https://github.com/viRafael/sudoku/issues/6) Linhas finas do tabuleiro com contraste de 3:1
 - [#7](https://github.com/viRafael/sudoku/issues/7) Navegação por linha ou bloco no leitor de tela
 
 **Ideias**

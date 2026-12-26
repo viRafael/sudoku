@@ -43,7 +43,10 @@ class BoardPainter extends CustomPainter {
   final double pulse;
 
   static const double thinLine = 1;
-  static const double thickLine = 2;
+
+  /// As linhas dos blocos são três vezes mais grossas que as finas: com as
+  /// finas em 3:1, é a espessura que mantém os blocos em primeiro plano.
+  static const double thickLine = 3;
 
   /// Índice da célula sob [position], ou `null` fora do tabuleiro.
   static int? cellAt(Offset position, Size size) {
@@ -123,7 +126,7 @@ class BoardPainter extends CustomPainter {
 
   void _drawGrid(Canvas canvas, Size size, double cell) {
     final thin = Paint()
-      ..color = tokens.lineSoft
+      ..color = tokens.gridLine
       ..strokeWidth = thinLine;
     final thick = Paint()
       ..color = tokens.ink
