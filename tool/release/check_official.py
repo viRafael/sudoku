@@ -5,8 +5,8 @@
 
 Falha (código 1) se achar o ID ou o nome do Sudoku Teste ou do Sudoku Medição,
 as partidas prontas, a permissão de internet ou uma biblioteca de 64 bits que
-não sirva para aparelhos com páginas de memória de 16 KB. Só usa a biblioteca
-padrão do Python.
+não sirva para aparelhos com páginas de memória de 16 KB, ou se faltarem as
+licenças. Só usa a biblioteca padrão do Python.
 """
 
 import struct
@@ -65,6 +65,10 @@ def problems(path: str) -> list[str]:
         if contains(manifest, "android.permission.INTERNET"):
             found.append("declara a permissão INTERNET")
         found += [f"manifesto com '{t}'" for t in FORBIDDEN if contains(manifest, t)]
+
+        # As licenças das bibliotecas, mostradas em Configurações > Sobre.
+        if not any(n.endswith("flutter_assets/NOTICES.Z") for n in package.namelist()):
+            found.append("sem as licenças das bibliotecas (NOTICES.Z)")
 
         libs = [i for i in package.infolist() if i.filename.endswith(".so")]
         apps = [i for i in libs if i.filename.endswith("/libapp.so")]
