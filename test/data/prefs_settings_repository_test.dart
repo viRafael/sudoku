@@ -24,6 +24,7 @@ void main() {
       highlightUnits: false,
       showTimer: false,
       hideCompletedNumbers: false,
+      highlightConflicts: true,
       vibration: false,
       sound: true,
     );

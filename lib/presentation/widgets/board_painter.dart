@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
@@ -19,6 +20,7 @@ class BoardPainter extends CustomPainter {
     required this.highlightUnits,
     required this.semanticLabelFor,
     required this.onCellTap,
+    this.conflicts = const {},
     this.pulseCell,
     this.pulse = 0,
   });
@@ -36,6 +38,9 @@ class BoardPainter extends CustomPainter {
   final bool highlightUnits;
   final String Function(int index) semanticLabelFor;
   final ValueChanged<int> onCellTap;
+
+  /// Células com número repetido, a marcar.
+  final Set<int> conflicts;
 
   /// Célula que acabou de mudar por dica, desfazer ou refazer, e a
   /// intensidade (0 a 1) do anel que a marca por um instante (NU-12).
@@ -104,6 +109,7 @@ class BoardPainter extends CustomPainter {
       final c = session.board[i];
       if (!c.isEmpty) {
         _drawNumber(canvas, i, cell);
+        if (conflicts.contains(i)) _drawConflictMark(canvas, i, cell);
       } else if (c.hasNotes) {
         _drawNotes(canvas, i, cell);
       }
@@ -114,6 +120,7 @@ class BoardPainter extends CustomPainter {
   @visibleForTesting
   Color? backgroundFor(int i) {
     if (i == selected) return tokens.selectedCell;
+    if (conflicts.contains(i)) return tokens.conflict;
     final value = session.board[i].value;
     final hl = highlightNumber;
     if (hl != null && value == hl) return tokens.sameNumber;
@@ -176,6 +183,20 @@ class BoardPainter extends CustomPainter {
       decorationThickness: 2,
     );
     _drawText(canvas, '${c.value}', style, _rect(i, cell).center);
+  }
+
+  /// Triângulo no canto: o número repetido não depende só da cor de fundo.
+  void _drawConflictMark(Canvas canvas, int i, double cell) {
+    final corner = _rect(i, cell).deflate(2).topRight;
+    final side = cell * 0.22;
+    canvas.drawPath(
+      Path()
+        ..moveTo(corner.dx, corner.dy)
+        ..relativeLineTo(-side, 0)
+        ..relativeLineTo(side, side)
+        ..close(),
+      Paint()..color = i == selected ? tokens.onSelectedCell : tokens.ink,
+    );
   }
 
   void _drawNotes(Canvas canvas, int i, double cell) {
@@ -259,6 +280,7 @@ class BoardPainter extends CustomPainter {
       oldDelegate.highlightNumber != highlightNumber ||
       oldDelegate.highlightUnits != highlightUnits ||
       oldDelegate.showErrors != showErrors ||
+      !setEquals(oldDelegate.conflicts, conflicts) ||
       oldDelegate.pulseCell != pulseCell ||
       oldDelegate.pulse != pulse;
 

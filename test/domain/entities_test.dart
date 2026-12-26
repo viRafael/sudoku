@@ -55,6 +55,16 @@ void main() {
       expect(() => Board(const [Cell.empty]), throwsArgumentError);
     });
 
+    test('conflitos: só números repetidos na mesma unidade', () {
+      final board = Board.fromGivens(puzzleGivens);
+      expect(board.conflicts, isEmpty);
+      // 5 na célula 2: repete a pista 5 da célula 0 (linha e bloco).
+      expect(board.replace(2, const Cell(value: 5)).conflicts, {0, 2});
+      // 1 na célula 2 está errado, mas não repete nada: não denuncia.
+      expect(puzzleSolution[2], isNot(1));
+      expect(board.replace(2, const Cell(value: 1)).conflicts, isEmpty);
+    });
+
     test('geometria de linha, coluna e bloco', () {
       expect(Board.rowOf(40), 4);
       expect(Board.colOf(40), 4);

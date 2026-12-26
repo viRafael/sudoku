@@ -29,6 +29,7 @@ String describeCell(
   GameSession session,
   int i, {
   required bool showErrors,
+  bool showConflicts = false,
 }) {
   final c = session.board[i];
   final where = l.cellLabel(Board.rowOf(i) + 1, Board.colOf(i) + 1);
@@ -44,5 +45,10 @@ String describeCell(
   } else {
     what = l.cellEmpty;
   }
-  return '$where: $what';
+  final text = '$where: $what';
+  final repeated =
+      showConflicts &&
+      !c.isEmpty &&
+      Board.peersOf(i).any((p) => session.board[p].value == c.value);
+  return repeated ? l.cellRepeated(text) : text;
 }

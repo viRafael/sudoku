@@ -62,6 +62,13 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) => set((x) => x.copyWith(highlightErrors: v)),
                 ),
                 _SwitchRow(
+                  name: 'highlightConflicts',
+                  label: l.highlightConflicts,
+                  value: s.highlightConflicts,
+                  onChanged: (v) =>
+                      set((x) => x.copyWith(highlightConflicts: v)),
+                ),
+                _SwitchRow(
                   name: 'highlightSameNumbers',
                   label: l.highlightSameNumbers,
                   value: s.highlightSameNumbers,

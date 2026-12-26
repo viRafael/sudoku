@@ -51,9 +51,14 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
     });
     final state = ref.watch(gameControllerProvider);
     if (state == null) return const SizedBox.shrink();
-    final (showErrors, sameNumbers, units) = ref.watch(
+    final (showErrors, sameNumbers, units, showConflicts) = ref.watch(
       settingsControllerProvider.select(
-        (s) => (s.highlightErrors, s.highlightSameNumbers, s.highlightUnits),
+        (s) => (
+          s.highlightErrors,
+          s.highlightSameNumbers,
+          s.highlightUnits,
+          s.highlightConflicts,
+        ),
       ),
     );
     final controller = ref.read(gameControllerProvider.notifier);
@@ -61,8 +66,15 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
     final l = AppLocalizations.of(context);
     final session = state.session;
 
-    String labelFor(int i) =>
-        describeCell(l, session, i, showErrors: showErrors);
+    final conflicts = showConflicts ? session.board.conflicts : const <int>{};
+
+    String labelFor(int i) => describeCell(
+      l,
+      session,
+      i,
+      showErrors: showErrors,
+      showConflicts: showConflicts,
+    );
 
     return AspectRatio(
       aspectRatio: 1,
@@ -96,6 +108,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                       ? null
                       : state.highlightNumber,
                   highlightUnits: units,
+                  conflicts: conflicts,
                   showErrors: showErrors,
                   semanticLabelFor: labelFor,
                   onCellTap: controller.selectCell,

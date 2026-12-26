@@ -86,7 +86,7 @@ Não existe número provisório: todo número inserido é definitivo, e o rascun
 
 **Borracha.** Apaga o número de uma célula, seja definitivo ou de rascunho, para que o jogador possa digitar de novo. Os erros já contabilizados continuam contando.
 
-**Destaques.** Selecionar um número, em uma célula ou na tecla, destaca todas as suas ocorrências no tabuleiro (RF07a). O destaque dura enquanto o número estiver selecionado: uma célula vazia não destaca número nenhum. Os destaques de números iguais e de linha, coluna e bloco podem ser desligados, cada um em separado, nas configurações.
+**Destaques.** Selecionar um número, em uma célula ou na tecla, destaca todas as suas ocorrências no tabuleiro (RF07a). O destaque dura enquanto o número estiver selecionado: uma célula vazia não destaca número nenhum. Uma opção, desligada por padrão, marca números repetidos na mesma linha, coluna ou bloco sem comparar com a solução. Os destaques de números iguais e de linha, coluna e bloco podem ser desligados, cada um em separado, nas configurações.
 
 **Teclado.** Com a opção de ocultar números completos ligada, a tecla de um número some quando nove células com esse número estão corretamente preenchidas. A contagem considera apenas números corretos.
 

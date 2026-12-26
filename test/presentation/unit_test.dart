@@ -63,7 +63,7 @@ void main() {
       expect(contrast(t.gridLine, t.surface), greaterThan(3));
       // Números do tabuleiro (texto grande, mínimo 3:1) sobre todos os
       // fundos de célula.
-      for (final bg in [t.surface, t.highlight, t.sameNumber]) {
+      for (final bg in [t.surface, t.highlight, t.sameNumber, t.conflict]) {
         expect(contrast(t.ink, bg), greaterThan(4.5));
         expect(contrast(t.inkEntry, bg), greaterThan(4.5));
         expect(contrast(t.error, bg), greaterThan(4));

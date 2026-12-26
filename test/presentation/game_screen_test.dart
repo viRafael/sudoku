@@ -269,6 +269,35 @@ void main() {
     }
   }
 
+  testWidgets('números repetidos são marcados sem denunciar o erro', (
+    tester,
+  ) async {
+    await openGame(
+      tester,
+      settings: const Settings(
+        highlightErrors: false,
+        highlightConflicts: true,
+      ),
+    );
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(5));
+    expect(cellLabel('$r1c3: 5, repeated'), findsOne);
+    expect(cellLabel('Row 1, column 1: 5, fixed, repeated'), findsOne);
+    expect(boardPainter(tester).conflicts, {0, 2});
+    expect(boardPainter(tester).backgroundFor(0), SudokuTokens.light.conflict);
+    // Errado, mas sem repetir nada: nenhuma marca.
+    await press(tester, NumberPad.keyFor(1));
+    expect(cellLabel('$r1c3: 1'), findsOne);
+    expect(boardPainter(tester).conflicts, isEmpty);
+  });
+
+  testWidgets('números repetidos não são marcados por padrão', (tester) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(5));
+    expect(boardPainter(tester).conflicts, isEmpty);
+  });
+
   testWidgets('pista não muda', (tester) async {
     await openGame(tester);
     await tapCell(tester, 0);

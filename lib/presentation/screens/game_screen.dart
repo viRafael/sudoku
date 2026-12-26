@@ -292,27 +292,30 @@ class _Announcer extends ConsumerWidget {
       final row = Board.rowOf(i) + 1;
       final col = Board.colOf(i) + 1;
       final value = st.session.board[i].value;
-      final showErrors = ref.read(settingsControllerProvider).highlightErrors;
+      final settings = ref.read(settingsControllerProvider);
+      final showErrors = settings.highlightErrors;
+      String describe() => describeCell(
+        l,
+        st.session,
+        i,
+        showErrors: showErrors,
+        showConflicts: settings.highlightConflicts,
+      );
+      final repeated =
+          settings.highlightConflicts && st.session.board.conflicts.contains(i);
+      String placed(String text) => repeated ? l.cellRepeated(text) : text;
       final message = switch (event.kind) {
-        GameEventKind.placed => l.movePlaced(value, row, col),
-        GameEventKind.mistake =>
+        GameEventKind.placed => placed(l.movePlaced(value, row, col)),
+        GameEventKind.mistake => placed(
           showErrors
               ? l.moveWrong(value, row, col)
               : l.movePlaced(value, row, col),
-        GameEventKind.noted => describeCell(
-          l,
-          st.session,
-          i,
-          showErrors: showErrors,
         ),
+        GameEventKind.noted => describe(),
         GameEventKind.erased => l.moveErased(row, col),
         GameEventKind.hint => l.hintPlaced(value, row, col),
-        GameEventKind.undone =>
-          '${l.moveUndone}. '
-              '${describeCell(l, st.session, i, showErrors: showErrors)}',
-        GameEventKind.redone =>
-          '${l.moveRedone}. '
-              '${describeCell(l, st.session, i, showErrors: showErrors)}',
+        GameEventKind.undone => '${l.moveUndone}. ${describe()}',
+        GameEventKind.redone => '${l.moveRedone}. ${describe()}',
         GameEventKind.rejectedGiven => l.givenCell,
         GameEventKind.rejectedFilled => l.filledCell,
       };

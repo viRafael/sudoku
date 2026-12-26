@@ -23,6 +23,7 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     required this.inkEntry,
     required this.inkEntryOnSelected,
     required this.errorOnSelected,
+    required this.conflict,
     required this.gridLine,
   });
 
@@ -43,6 +44,7 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     inkEntry: Color(0xFF2F5D8A),
     inkEntryOnSelected: Color(0xFF2F5D8A),
     errorOnSelected: Color(0xFF8F2200),
+    conflict: Color(0xFFF8E6B0),
     gridLine: Color(0xFF8F867A),
   );
 
@@ -67,6 +69,7 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     inkEntry: Color(0xFF9CC3E8),
     inkEntryOnSelected: Color(0xFF2F5D8A),
     errorOnSelected: Color(0xFF8F2200),
+    conflict: Color(0xFF453910),
     gridLine: Color(0xFF7A7167),
   );
 
@@ -151,6 +154,10 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
   /// Erro sobre a célula selecionada: 4,9:1 (DS-02).
   final Color errorOnSelected;
 
+  /// Fundo de um número repetido na linha, coluna ou bloco. Amarelo, para não
+  /// ser confundido com erro.
+  final Color conflict;
+
   /// Linhas finas do tabuleiro, com pelo menos 3:1 sobre [surface] (QA-12).
   final Color gridLine;
 
@@ -175,6 +182,7 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     Color? inkEntry,
     Color? inkEntryOnSelected,
     Color? errorOnSelected,
+    Color? conflict,
     Color? gridLine,
   }) => SudokuTokens(
     surface: surface ?? this.surface,
@@ -193,6 +201,7 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
     inkEntry: inkEntry ?? this.inkEntry,
     inkEntryOnSelected: inkEntryOnSelected ?? this.inkEntryOnSelected,
     errorOnSelected: errorOnSelected ?? this.errorOnSelected,
+    conflict: conflict ?? this.conflict,
     gridLine: gridLine ?? this.gridLine,
   );
 
@@ -217,6 +226,7 @@ class SudokuTokens extends ThemeExtension<SudokuTokens> {
       inkEntry: c(inkEntry, other.inkEntry),
       inkEntryOnSelected: c(inkEntryOnSelected, other.inkEntryOnSelected),
       errorOnSelected: c(errorOnSelected, other.errorOnSelected),
+      conflict: c(conflict, other.conflict),
       gridLine: c(gridLine, other.gridLine),
     );
   }

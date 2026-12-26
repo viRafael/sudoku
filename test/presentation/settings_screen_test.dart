@@ -8,6 +8,9 @@ import '../support/app_harness.dart';
 Future<Harness> openSettings(WidgetTester tester) async {
   final h = Harness();
   await h.pump(tester);
+  // Tela alta, para a lista inteira aparecer sem rolar.
+  tester.view.physicalSize = const Size(390, 1600);
+  await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
   return h;
@@ -24,6 +27,7 @@ void main() {
       'Highlight row, column and box',
       'Show timer',
       'Hide completed numbers on the keypad',
+      'Highlight repeated numbers',
       'Vibration',
       'Sound',
     ]) {
@@ -36,6 +40,7 @@ void main() {
     expect(sw('highlightErrors').value, isTrue);
     expect(sw('highlightSameNumbers').value, isTrue);
     expect(sw('highlightUnits').value, isTrue);
+    expect(sw('highlightConflicts').value, isFalse);
     expect(sw('sound').value, isFalse);
   });
 

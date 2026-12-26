@@ -56,6 +56,15 @@ final class Board {
       ]),
   ]);
 
+  /// Células com número igual ao de outra célula da mesma linha, coluna ou
+  /// bloco. Compara só o que está no tabuleiro, nunca a solução.
+  Set<int> get conflicts => {
+    for (var i = 0; i < cellCount; i++)
+      if (!cells[i].isEmpty &&
+          peersOf(i).any((p) => cells[p].value == cells[i].value))
+        i,
+  };
+
   static int rowOf(int index) => index ~/ 9;
 
   static int colOf(int index) => index % 9;

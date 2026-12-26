@@ -233,5 +233,14 @@
     }
   },
   "moveUndone": "Undone",
-  "moveRedone": "Redone"
+  "moveRedone": "Redone",
+  "highlightConflicts": "Highlight repeated numbers",
+  "cellRepeated": "{cell}, repeated",
+  "@cellRepeated": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  }
 }

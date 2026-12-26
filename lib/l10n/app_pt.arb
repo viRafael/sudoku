@@ -71,5 +71,7 @@
   "moveWrong": "{n} na linha {row}, coluna {col}, errado",
   "moveErased": "Apagado: linha {row}, coluna {col}",
   "moveUndone": "Desfeito",
-  "moveRedone": "Refeito"
+  "moveRedone": "Refeito",
+  "highlightConflicts": "Destacar números repetidos",
+  "cellRepeated": "{cell}, repetido"
 }

@@ -20,6 +20,7 @@ class PrefsSettingsRepository implements SettingsRepository {
   static const kHighlightUnits = '${_prefix}highlightUnits';
   static const kShowTimer = '${_prefix}showTimer';
   static const kHideCompleted = '${_prefix}hideCompletedNumbers';
+  static const kHighlightConflicts = '${_prefix}highlightConflicts';
   static const kVibration = '${_prefix}vibration';
   static const kSound = '${_prefix}sound';
 
@@ -40,6 +41,7 @@ class PrefsSettingsRepository implements SettingsRepository {
         highlightUnits: _bool(kHighlightUnits, d.highlightUnits),
         showTimer: _bool(kShowTimer, d.showTimer),
         hideCompletedNumbers: _bool(kHideCompleted, d.hideCompletedNumbers),
+        highlightConflicts: _bool(kHighlightConflicts, d.highlightConflicts),
         vibration: _bool(kVibration, d.vibration),
         sound: _bool(kSound, d.sound),
       );
@@ -65,6 +67,7 @@ class PrefsSettingsRepository implements SettingsRepository {
         _prefs.setBool(kHighlightUnits, s.highlightUnits),
         _prefs.setBool(kShowTimer, s.showTimer),
         _prefs.setBool(kHideCompleted, s.hideCompletedNumbers),
+        _prefs.setBool(kHighlightConflicts, s.highlightConflicts),
         _prefs.setBool(kVibration, s.vibration),
         _prefs.setBool(kSound, s.sound),
       ]);
