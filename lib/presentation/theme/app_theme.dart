@@ -1,12 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/presentation/theme/dynamic_tokens.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 
 /// Monta o [ThemeData] a partir dos tokens. Os componentes Material só
 /// herdam cores daqui; as telas leem [SudokuTokens] diretamente.
 abstract final class AppTheme {
-  static ThemeData light() => _build(SudokuTokens.light, Brightness.light);
+  /// Com [seed], as cores saem dela em vez da paleta do app.
+  static ThemeData light({Color? seed}) => _build(
+    seed == null ? SudokuTokens.light : dynamicTokens(seed, Brightness.light),
+    Brightness.light,
+  );
 
-  static ThemeData dark() => _build(SudokuTokens.dark, Brightness.dark);
+  static ThemeData dark({Color? seed}) => _build(
+    seed == null ? SudokuTokens.dark : dynamicTokens(seed, Brightness.dark),
+    Brightness.dark,
+  );
 
   static ThemeData _build(SudokuTokens t, Brightness brightness) {
     final scheme = ColorScheme(

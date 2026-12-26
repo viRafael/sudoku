@@ -24,6 +24,7 @@ void main() {
       highlightUnits: false,
       showTimer: false,
       hideCompletedNumbers: false,
+      dynamicColors: true,
       twoStepHints: true,
       numberFirst: true,
       highlightConflicts: true,

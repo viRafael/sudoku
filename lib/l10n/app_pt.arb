@@ -90,5 +90,6 @@
   "previousBox": "Bloco anterior",
   "nextRow": "Próxima linha",
   "previousRow": "Linha anterior",
-  "solvedBoard": "Tabuleiro resolvido"
+  "solvedBoard": "Tabuleiro resolvido",
+  "dynamicColors": "Cores do papel de parede"
 }

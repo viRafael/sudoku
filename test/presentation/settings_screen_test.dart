@@ -2,11 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
+import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 
 import '../support/app_harness.dart';
 
-Future<Harness> openSettings(WidgetTester tester) async {
-  final h = Harness();
+Future<Harness> openSettings(
+  WidgetTester tester, {
+  Color? wallpaperColor,
+}) async {
+  final h = Harness(wallpaperColor: wallpaperColor);
   await h.pump(tester);
   // Tela alta, para a lista inteira aparecer sem rolar.
   tester.view.physicalSize = const Size(390, 1600);
@@ -69,6 +73,26 @@ void main() {
       h.settingsRepo.stored,
       const Settings(highlightSameNumbers: false, highlightUnits: false),
     );
+  });
+
+  testWidgets('sem cor do sistema, a opção de cores não aparece', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    expect(find.text('Wallpaper colors'), findsNothing);
+  });
+
+  testWidgets('cores do papel de parede: opcionais e aplicadas na hora', (
+    tester,
+  ) async {
+    final h = await openSettings(tester, wallpaperColor: Colors.green);
+    SudokuTokens tokens() =>
+        SudokuTokens.of(tester.element(find.byType(SettingsScreen)));
+    expect(tokens().surface, SudokuTokens.light.surface);
+    await tester.tap(find.text('Wallpaper colors'));
+    await tester.pumpAndSettle();
+    expect(h.settingsRepo.stored.dynamicColors, isTrue);
+    expect(tokens().accent, isNot(SudokuTokens.light.accent));
   });
 
   testWidgets('trocar o tema aplica o tema escuro', (tester) async {

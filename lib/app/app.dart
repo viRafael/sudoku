@@ -4,6 +4,7 @@ import 'package:sudoku/app/router.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
+import 'package:sudoku/presentation/di.dart';
 import 'package:sudoku/presentation/theme/app_theme.dart' as theme;
 
 /// Raiz do app: tema, idioma e rotas conforme as configurações.
@@ -13,12 +14,15 @@ class SudokuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsControllerProvider);
+    final seed = settings.dynamicColors
+        ? ref.watch(wallpaperColorProvider)
+        : null;
     return MaterialApp.router(
       title: 'Sudoku',
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),
-      theme: theme.AppTheme.light(),
-      darkTheme: theme.AppTheme.dark(),
+      theme: theme.AppTheme.light(seed: seed),
+      darkTheme: theme.AppTheme.dark(seed: seed),
       themeMode: switch (settings.theme) {
         AppTheme.light => ThemeMode.light,
         AppTheme.dark => ThemeMode.dark,

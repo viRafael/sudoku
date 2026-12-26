@@ -171,7 +171,6 @@ são bons pontos de partida.
 
 **Ideias**
 
-- [#15](https://github.com/viRafael/sudoku/issues/15) Cores dinâmicas do Material You como opção
 - [#17](https://github.com/viRafael/sudoku/issues/17) Testes de integração num emulador no CI
 
 **Ainda não medido num aparelho:** [#18](https://github.com/viRafael/sudoku/issues/18) reúne o que falta conferir num

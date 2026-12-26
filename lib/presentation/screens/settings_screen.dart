@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
+import 'package:sudoku/presentation/di.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
@@ -49,6 +50,14 @@ class SettingsScreen extends ConsumerWidget {
                   value: s.theme,
                   onChanged: (v) => set((x) => x.copyWith(theme: v)),
                 ),
+                // Só no Android 12 ou mais novo, que informa a cor.
+                if (ref.watch(wallpaperColorProvider) != null)
+                  _SwitchRow(
+                    name: 'dynamicColors',
+                    label: l.dynamicColors,
+                    value: s.dynamicColors,
+                    onChanged: (v) => set((x) => x.copyWith(dynamicColors: v)),
+                  ),
               ],
             ),
             const SizedBox(height: 20),

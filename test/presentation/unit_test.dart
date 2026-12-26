@@ -4,15 +4,49 @@ import 'package:sudoku/app/app.dart';
 import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/theme/dynamic_tokens.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/board_painter.dart';
 
-double contrast(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  final hi = la > lb ? la : lb;
-  final lo = la > lb ? lb : la;
-  return (hi + 0.05) / (lo + 0.05);
+/// Todos os pares de cor que aparecem nas telas têm contraste suficiente.
+void expectLegible(SudokuTokens t, {String? reason}) {
+  expect(
+    contrastRatio(t.onSelectedCell, t.selectedCell),
+    greaterThan(4.5),
+    reason: reason,
+  );
+  expect(contrastRatio(t.ink, t.surface), greaterThan(4.5), reason: reason);
+  expect(
+    contrastRatio(t.inkMuted, t.surface),
+    greaterThan(4.5),
+    reason: reason,
+  );
+  expect(contrastRatio(t.error, t.surface), greaterThan(4.5), reason: reason);
+  expect(contrastRatio(t.onAccent, t.accent), greaterThan(4.5), reason: reason);
+  // Linhas finas da grade (WCAG 1.4.11, elementos gráficos).
+  expect(contrastRatio(t.gridLine, t.surface), greaterThan(3), reason: reason);
+  // Números do tabuleiro (texto grande, mínimo 3:1) sobre todos os
+  // fundos de célula.
+  for (final bg in [t.surface, t.highlight, t.sameNumber, t.conflict]) {
+    expect(contrastRatio(t.ink, bg), greaterThan(4.5), reason: reason);
+    expect(contrastRatio(t.inkEntry, bg), greaterThan(4.5), reason: reason);
+    expect(contrastRatio(t.error, bg), greaterThan(4), reason: reason);
+  }
+  expect(
+    contrastRatio(t.inkEntryOnSelected, t.selectedCell),
+    greaterThan(3),
+    reason: reason,
+  );
+  expect(
+    contrastRatio(t.errorOnSelected, t.selectedCell),
+    greaterThan(4.5),
+    reason: reason,
+  );
+  // Pistas e números do jogador se distinguem.
+  expect(t.inkEntry, isNot(t.ink), reason: reason);
+  // Elevação: cards (surface) mais claros que a página nos dois temas.
+  final up = t.surface.computeLuminance() > t.surfaceRaised.computeLuminance();
+  expect(up, isTrue, reason: reason);
 }
 
 void main() {
@@ -72,29 +106,22 @@ void main() {
   });
 
   test('texto sobre a célula selecionada é escuro nos dois temas', () {
-    for (final t in [SudokuTokens.light, SudokuTokens.dark]) {
-      expect(contrast(t.onSelectedCell, t.selectedCell), greaterThan(4.5));
-      expect(contrast(t.ink, t.surface), greaterThan(4.5));
-      expect(contrast(t.inkMuted, t.surface), greaterThan(4.5));
-      expect(contrast(t.error, t.surface), greaterThan(4.5));
-      expect(contrast(t.onAccent, t.accent), greaterThan(4.5));
-      // Linhas finas da grade (WCAG 1.4.11, elementos gráficos).
-      expect(contrast(t.gridLine, t.surface), greaterThan(3));
-      // Números do tabuleiro (texto grande, mínimo 3:1) sobre todos os
-      // fundos de célula.
-      for (final bg in [t.surface, t.highlight, t.sameNumber, t.conflict]) {
-        expect(contrast(t.ink, bg), greaterThan(4.5));
-        expect(contrast(t.inkEntry, bg), greaterThan(4.5));
-        expect(contrast(t.error, bg), greaterThan(4));
+    [SudokuTokens.light, SudokuTokens.dark].forEach(expectLegible);
+  });
+
+  test('cores do papel de parede mantêm o contraste, seja qual for a cor', () {
+    final seeds = [
+      for (var hue = 0; hue < 360; hue += 15)
+        for (final (sat, light) in [(1.0, 0.5), (0.5, 0.3), (0.3, 0.8)])
+          HSLColor.fromAHSL(1, hue.toDouble(), sat, light).toColor(),
+      const Color(0xFF000000),
+      const Color(0xFF808080),
+      const Color(0xFFFFFFFF),
+    ];
+    for (final seed in seeds) {
+      for (final b in Brightness.values) {
+        expectLegible(dynamicTokens(seed, b), reason: '$seed $b');
       }
-      expect(contrast(t.inkEntryOnSelected, t.selectedCell), greaterThan(3));
-      expect(contrast(t.errorOnSelected, t.selectedCell), greaterThan(4.5));
-      // Pistas e números do jogador se distinguem.
-      expect(t.inkEntry, isNot(t.ink));
-      // Elevação: cards (surface) mais claros que a página nos dois temas.
-      final up =
-          t.surface.computeLuminance() > t.surfaceRaised.computeLuminance();
-      expect(up, isTrue);
     }
   });
 }

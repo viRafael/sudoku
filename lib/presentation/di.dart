@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
@@ -38,6 +40,10 @@ final clockProvider = Provider<Clock>((ref) => SystemClock());
 final feedbackServiceProvider = Provider<FeedbackService>(
   (ref) => const FeedbackService(),
 );
+
+/// Cor do papel de parede (Material You), ou `null` se o sistema não informa.
+/// Lida ao abrir o app: uma troca de papel de parede vale na próxima abertura.
+final wallpaperColorProvider = Provider<Color?>((ref) => null);
 
 /// Configurações lidas antes do primeiro quadro.
 final initialSettingsProvider = Provider<Settings>((ref) => Settings.defaults);

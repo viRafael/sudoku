@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,9 +23,10 @@ Future<void> main() async {
   // Os mesmos repositórios servem à leitura inicial e ao app (D88).
   final games = FileGameRepository(documents);
   final settingsRepository = PrefsSettingsRepository(prefs);
-  final (settings, saved) = await (
+  final (settings, saved, wallpaperColor) = await (
     LoadSettings(settingsRepository)(),
     ResumeSavedGame(games)(),
+    _wallpaperColor(),
   ).wait;
 
   runApp(
@@ -34,8 +36,20 @@ Future<void> main() async {
         settingsRepository: settingsRepository,
         settings: settings,
         saved: saved,
+        wallpaperColor: wallpaperColor,
       ),
       child: const SudokuApp(),
     ),
   );
+}
+
+/// Cor de destaque do Material You, no Android 12 ou mais novo. Sem ela, ou se
+/// a leitura falhar, o app segue com a paleta própria.
+Future<Color?> _wallpaperColor() async {
+  try {
+    final palette = await DynamicColorPlugin.getCorePalette();
+    return palette == null ? null : Color(palette.primary.get(40));
+  } on PlatformException {
+    return null;
+  }
 }

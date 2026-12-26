@@ -39,12 +39,14 @@ class Harness {
     this.saved,
     Settings settings = Settings.defaults,
     FakePuzzleGenerator? generator,
+    this.wallpaperColor,
   }) : generator = generator ?? FakePuzzleGenerator() {
     settingsRepo.stored = settings;
     gameRepo.stored = saved;
   }
 
   final GameSession? saved;
+  final Color? wallpaperColor;
   final FakePuzzleGenerator generator;
   final gameRepo = FakeGameRepository();
   final settingsRepo = FakeSettingsRepository();
@@ -65,6 +67,7 @@ class Harness {
           techniqueFinderProvider.overrideWithValue(
             const EngineTechniqueFinder(),
           ),
+          wallpaperColorProvider.overrideWithValue(wallpaperColor),
           clockProvider.overrideWithValue(clock),
           feedbackServiceProvider.overrideWithValue(feedback),
           initialSettingsProvider.overrideWithValue(settingsRepo.stored),

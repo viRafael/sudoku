@@ -17,6 +17,7 @@ final class Settings {
     this.highlightUnits = true,
     this.showTimer = true,
     this.hideCompletedNumbers = true,
+    this.dynamicColors = false,
     this.twoStepHints = false,
     this.numberFirst = false,
     this.highlightConflicts = false,
@@ -41,6 +42,9 @@ final class Settings {
   final bool showTimer;
   final bool hideCompletedNumbers;
 
+  /// Usa as cores do papel de parede (Material You), se o celular oferecer.
+  final bool dynamicColors;
+
   /// Dica em dois passos: primeiro a técnica e onde olhar, depois o valor.
   final bool twoStepHints;
 
@@ -62,6 +66,7 @@ final class Settings {
     bool? highlightUnits,
     bool? showTimer,
     bool? hideCompletedNumbers,
+    bool? dynamicColors,
     bool? twoStepHints,
     bool? numberFirst,
     bool? highlightConflicts,
@@ -75,6 +80,7 @@ final class Settings {
     highlightUnits: highlightUnits ?? this.highlightUnits,
     showTimer: showTimer ?? this.showTimer,
     hideCompletedNumbers: hideCompletedNumbers ?? this.hideCompletedNumbers,
+    dynamicColors: dynamicColors ?? this.dynamicColors,
     twoStepHints: twoStepHints ?? this.twoStepHints,
     numberFirst: numberFirst ?? this.numberFirst,
     highlightConflicts: highlightConflicts ?? this.highlightConflicts,
@@ -92,6 +98,7 @@ final class Settings {
       other.highlightUnits == highlightUnits &&
       other.showTimer == showTimer &&
       other.hideCompletedNumbers == hideCompletedNumbers &&
+      other.dynamicColors == dynamicColors &&
       other.twoStepHints == twoStepHints &&
       other.numberFirst == numberFirst &&
       other.highlightConflicts == highlightConflicts &&
@@ -107,6 +114,7 @@ final class Settings {
     highlightUnits,
     showTimer,
     hideCompletedNumbers,
+    dynamicColors,
     twoStepHints,
     numberFirst,
     highlightConflicts,

@@ -155,6 +155,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D105 | O número que entra e o quadrado da seleção crescem de 90% a 100% em 120 ms (desaceleração). Sem animação quando o sistema pede menos movimento | O número aparecia de uma vez (#14). Curta o bastante para não atrasar quem joga rápido; um toque novo recomeça a animação | `SudokuBoard`, `BoardPainter` |
 | D106 | Cada célula tem ações do leitor de tela para ir ao próximo bloco, bloco anterior, próxima linha e linha anterior, mantendo a posição. As células viraram widgets `Semantics` sobre o desenho | Andar célula a célula custava até 80 gestos (QA-13, #7). A semântica do `CustomPainter` não aceita ações personalizadas. **Falta testar com o TalkBack num aparelho** (#18) | `BoardSemantics` |
 | D107 | A conclusão mostra uma miniatura (216 px) do tabuleiro resolvido, sem efeito; o leitor de tela lê só "Tabuleiro resolvido" | Quem joga em revista gosta de olhar o jogo pronto (#12). Informa sem gamificar (RF14) | `CompletionScreen`, `BoardPainter` |
+| D108 | Opção "Cores do papel de parede", desligada por padrão e visível só quando o sistema informa a cor (Android 12+). Cada texto e linha é escurecido ou clareado até o contraste mínimo; erro e repetido mantêm os tons próprios. Dependência `dynamic_color`, que não declara permissões. A cor é lida ao abrir o app | Material You sem perder a legibilidade nem confundir pista, jogada e erro (#15). O teste confere 75 cores nos dois temas | `dynamicTokens`, `AppTheme`, `main` |
 
 ### Cobertura da PRD
 
