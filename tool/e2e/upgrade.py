@@ -108,7 +108,6 @@ def play_old(level: str) -> dict:
     cell(empty[1])
     tap("Note 1")
     tap("Note 9")
-    tap("Pencil")
     time.sleep(2)  # o salvamento espera 400 ms
     game = saved_game()
     check(game["schemaVersion"] == 1, f"{level}: partida salva no formato antigo")
@@ -125,7 +124,7 @@ def upgrade(old: str, new: str, level: str) -> dict:
     tap("Settings")
     tap("Dark")
     tap("Show timer")
-    tap("Sound")
+    tap("Hide completed numbers")
     adb("shell", "input", "keyevent", "BACK")
     before = play_old(level)
     settings = preferences()
