@@ -89,8 +89,10 @@ jobs:
           channel: stable
           cache: true
 
-      # Os dois em release e com a mesma chave, a de debug deste runner. A
-      # v1.0.1 sai daqui para o seu pubspec não ficar dentro do atual.
+      # Os dois em release. A chave de debug mudou de um build para o outro no
+      # runner, então os dois são assinados de novo com uma chave descartável,
+      # criada aqui. A v1.0.1 sai desta pasta para o seu pubspec não ficar
+      # dentro do atual.
       - name: APKs da v1.0.1 e da versão atual
         run: |
           mv antigo "$RUNNER_TEMP/antigo"
@@ -100,7 +102,12 @@ jobs:
           ORG_GRADLE_PROJECT_chaveDebug=true flutter build apk $ARGS --build-name=1.1.0 --build-number=2004
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/novo.apk"
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/descartavel.jks" -alias teste \
+            -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Teste de atualizacao' \
+            -storepass descartavel -keypass descartavel
           for apk in antigo novo; do
+            "$APKSIGNER" sign --ks "$RUNNER_TEMP/descartavel.jks" --ks-key-alias teste \
+              --ks-pass pass:descartavel --key-pass pass:descartavel "$RUNNER_TEMP/$apk.apk"
             "$APKSIGNER" verify --print-certs "$RUNNER_TEMP/$apk.apk" | grep -m1 'SHA-256' | tee "$apk.txt"
           done
           test -s antigo.txt
