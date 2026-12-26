@@ -44,7 +44,8 @@ packages/
   sudoku_engine/  gerador, solver e classificador de dificuldade, em Dart puro
 test/             testes do app, espelhando lib/
 integration_test/ fluxos completos num aparelho ou emulador
-tool/e2e/         mata o processo do app e confere que a partida volta
+tool/e2e/         mata o processo ou atualiza o app e confere que a partida volta
+tool/release/     confere que o pacote é o oficial, sem nada dos apps de teste
 tool/screenshots/ gera capturas de todas as telas (não roda no CI)
 docs/             requisitos (PRD), decisões e as capturas usadas no README
 ```
@@ -156,6 +157,7 @@ O workflow "APK de teste" gera o mesmo APK a cada push num branch `teste/…`.
 flutter test integration_test                       # fluxos completos
 flutter build apk --debug
 python3 tool/e2e/kill_and_resume.py build/app/outputs/flutter-apk/app-debug.apk
+python3 tool/e2e/upgrade.py antigo.apk novo.apk     # atualização, com a mesma chave
 ```
 
 Precisam de um aparelho ou emulador conectado, em inglês, e **apagam a partida
