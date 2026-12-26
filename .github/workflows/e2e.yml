@@ -1,0 +1,65 @@
+name: Emulador
+
+# O app de verdade num emulador Android: fluxos completos e morte do processo.
+# Leva vários minutos, então roda só na main e sob demanda, e não segura o
+# release.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  android:
+    name: Testes no emulador
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Antes do emulador, para o build não disputar CPU com ele. Fica fora de
+      # build/, que o `flutter test` sobrescreve.
+      - name: APK de debug para o teste de morte do processo
+        run: |
+          flutter build apk --debug --target-platform android-x64
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/sudoku.apk"
+
+      - name: Acesso ao KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Testes
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          # Cada linha roda num shell próprio.
+          script: |
+            flutter test integration_test
+            python3 tool/e2e/kill_and_resume.py "$RUNNER_TEMP/sudoku.apk"

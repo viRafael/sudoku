@@ -43,6 +43,8 @@ lib/
 packages/
   sudoku_engine/  gerador, solver e classificador de dificuldade, em Dart puro
 test/             testes do app, espelhando lib/
+integration_test/ fluxos completos num aparelho ou emulador
+tool/e2e/         mata o processo do app e confere que a partida volta
 tool/screenshots/ gera capturas de todas as telas (não roda no CI)
 docs/             requisitos (PRD), decisões e as capturas usadas no README
 ```
@@ -126,6 +128,18 @@ Os testes de tela usam o `test/support/app_harness.dart`, que monta o app com
 repositórios falsos (`test/support/fakes.dart`) e um gerador determinístico.
 Toda correção de bug deve vir com um teste que falhava antes dela.
 
+### Testes no emulador
+
+```bash
+flutter test integration_test                       # fluxos completos
+flutter build apk --debug
+python3 tool/e2e/kill_and_resume.py build/app/outputs/flutter-apk/app-debug.apk
+```
+
+Precisam de um aparelho ou emulador conectado, em inglês, e **apagam a partida
+salva do app nele**. No CI rodam só na `main` e sob demanda (workflow
+"Emulador"), porque levam vários minutos.
+
 ### Capturas de tela
 
 ```bash
@@ -171,7 +185,6 @@ são bons pontos de partida.
 
 **Ideias**
 
-- [#17](https://github.com/viRafael/sudoku/issues/17) Testes de integração num emulador no CI
 
 **Ainda não medido num aparelho:** [#18](https://github.com/viRafael/sudoku/issues/18) reúne o que falta conferir num
 celular de verdade (tempo de geração, abertura, TalkBack). Relatos com o modelo
