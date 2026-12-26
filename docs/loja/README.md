@@ -33,22 +33,27 @@ verificador do pacote já roda no CI, com o APK.
 
 1. **Privacidade dentro do app.** O Google exige o link na loja e também um link
    ou texto no app, mesmo sem coletar dados. O texto depende da revisão e do
-   contato. Sugestão: uma tela em Configurações > Sobre, que funcione sem
-   internet.
+   contato. A tela em Configurações > Sobre, que funcione sem internet, já foi
+   aprovada.
 2. **Hospedar a política.** Precisa ser uma página pública, sem bloqueio por país
-   e que não seja PDF. Sugestão: GitHub Pages neste repositório, que é grátis.
+   e que não seja PDF. O GitHub Pages foi aprovado; publicar só depois do texto.
 3. **Registro do app fora da loja** (veja abaixo). Exige um APK assinado com a
    chave oficial e um arquivo que o Play Console fornece.
-4. **Telas grandes, em 2027.** A partir de abril, jogos novos e atualizações
-   precisam de 3 capturas em dobrável. A partir de agosto, precisam girar e
-   redimensionar em telas grandes, e hoje o app só abre em pé. Não achei exceção
-   para jogos só de celular.
+4. **APK oficial de teste**, para instalar por cima da v1.0.1 antes da tag. Veja o
+   [plano](apk-oficial.md).
+
+## Tarefa futura, fora da v1.1.0
+
+- **Telas grandes e giro, em 2027.** A partir de abril, jogos novos e atualizações
+  precisam de 3 capturas em dobrável. A partir de agosto, precisam girar e
+  redimensionar em telas grandes, e hoje o app só abre em pé. Não achei exceção
+  para jogos só de celular.
 
 ## Só você pode fazer
 
 1. Achar a chave, fazer as cópias e testá-las.
-2. Escolher o nome, o contato de privacidade e o e-mail público.
-3. Escolher a faixa etária e avaliar a lei brasileira do ECA Digital.
+2. Escolher o contato de privacidade e o e-mail público.
+3. Avaliar a lei brasileira do ECA Digital.
 4. Criar a conta, pagar US$ 25 e verificar identidade e celular.
 5. Enviar a chave de assinatura no Play Console.
 6. Reunir 12 testadores por 14 dias seguidos.

@@ -6,12 +6,12 @@ Para revisar. Nada aqui foi publicado.
 
 | | Português | English |
 |---|---|---|
-| **1 (sugestão)** | Sudoku: Dicas que Explicam | Sudoku: Hints That Explain |
+| **1 (escolhida)** | Sudoku: Dicas que Explicam | Sudoku: Hints That Explain |
 | 2 | Sudoku Papel e Lápis | Sudoku Paper & Pencil |
 | 3 | Sudoku: Entenda a Jogada | Sudoku: Know the Why |
 
-A opção 1 diz o que o app tem de diferente. A 2 combina com o ícone. O nome
-embaixo do ícone, no celular, pode continuar "Sudoku".
+Escolha de 26/12/2026: a opção 1 na loja. No celular, embaixo do ícone, o nome
+continua "Sudoku".
 
 Numa busca na Google Play em 26/12/2026 não achei app com esses nomes exatos.
 Isso não é uma pesquisa de marca registrada. "Sudoku Step by Step" ficou de fora
@@ -104,5 +104,5 @@ O formulário é obrigatório mesmo para quem não coleta nada.
 | App de governo | Não |
 | Identificador de publicidade | Não usa |
 | Classificação indicativa (IARC) | Jogo de quebra-cabeça, sem violência, sexo, linguagem, drogas, apostas, compras ou contato entre usuários |
-| Público-alvo | **Você decide.** Sugestão: 13 anos ou mais. Incluir crianças menores aplica toda a política para famílias |
+| Público-alvo | **13 anos ou mais**, decidido em 26/12/2026. Incluir crianças menores aplica toda a política para famílias |
 | Categoria | Jogos > Quebra-cabeça |
