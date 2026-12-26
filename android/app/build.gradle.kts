@@ -41,6 +41,11 @@ android {
             applicationIdSuffix = ".medicao"
             manifestPlaceholders["appLabel"] = "Sudoku Medição"
         }
+        // App completo com partidas prontas (tool/hint_lab), também à parte.
+        if (project.hasProperty("teste")) {
+            applicationIdSuffix = ".teste"
+            manifestPlaceholders["appLabel"] = "Sudoku Teste"
+        }
     }
 
     signingConfigs {

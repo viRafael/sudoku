@@ -1,6 +1,7 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,7 +12,12 @@ import 'package:sudoku/data/repositories/prefs_settings_repository.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
 import 'package:sudoku/domain/usecases/resume_saved_game.dart';
 
-Future<void> main() async {
+Future<void> main() async => runApp(
+  ProviderScope(overrides: await loadOverrides(), child: const SudokuApp()),
+);
+
+/// Prepara o Flutter e lê a partida e as configurações salvas.
+Future<List<Override>> loadOverrides() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
@@ -29,17 +35,12 @@ Future<void> main() async {
     _wallpaperColor(),
   ).wait;
 
-  runApp(
-    ProviderScope(
-      overrides: appOverrides(
-        games: games,
-        settingsRepository: settingsRepository,
-        settings: settings,
-        saved: saved,
-        wallpaperColor: wallpaperColor,
-      ),
-      child: const SudokuApp(),
-    ),
+  return appOverrides(
+    games: games,
+    settingsRepository: settingsRepository,
+    settings: settings,
+    saved: saved,
+    wallpaperColor: wallpaperColor,
   );
 }
 

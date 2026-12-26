@@ -139,6 +139,17 @@ ORG_GRADLE_PROJECT_medicao=true flutter build apk --release -t tool/bench/main.d
 
 O workflow "APK de medição" gera o mesmo APK, sob demanda.
 
+### Sudoku Teste
+
+`tool/hint_lab` é o app completo mais o botão "Partidas de teste", com uma
+partida pronta para cada técnica da dica. Também instala ao lado do Sudoku.
+
+```bash
+ORG_GRADLE_PROJECT_teste=true flutter build apk --release -t tool/hint_lab/main.dart
+```
+
+O workflow "APK de teste" gera o mesmo APK a cada push num branch `teste/…`.
+
 ### Testes no emulador
 
 ```bash
