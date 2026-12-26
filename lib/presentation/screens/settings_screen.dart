@@ -7,13 +7,15 @@ import 'package:sudoku/presentation/di.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
-/// Configurações: idioma, tema, destaques, cronômetro, teclado, vibração e som.
+/// Configurações: idioma, tema, destaques, cronômetro, teclado, vibração, som
+/// e licenças.
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
   static Key switchKey(String name) => Key('switch-$name');
   static Key themeKey(AppTheme theme) => Key('theme-${theme.name}');
   static const languageKey = Key('settings-language');
+  static const licensesKey = Key('settings-licenses');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -132,6 +134,24 @@ class SettingsScreen extends ConsumerWidget {
                   label: l.sound,
                   value: s.sound,
                   onChanged: (v) => set((x) => x.copyWith(sound: v)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _Group(
+              title: l.about,
+              children: [
+                _Row(
+                  key: licensesKey,
+                  label: l.licenses,
+                  // A lista vem pronta do Flutter, com a licença de cada
+                  // biblioteca do pacote.
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: l.appTitle,
+                    applicationLegalese: '© 2026 Rafael Vieira',
+                  ),
+                  trailing: const _Value(text: ''),
                 ),
               ],
             ),

@@ -125,5 +125,7 @@
   "hintCellLetter": "{cell}, marcada com {letter} na dica, pode ser {numbers}",
   "hintCellCrossed": "{cell}, riscado: {numbers}",
   "listOr": "{first} ou {last}",
-  "hintBoxAt": "{n} ({place, select, b1{em cima, à esquerda} b2{em cima, no centro} b3{em cima, à direita} b4{meio, à esquerda} b5{centro} b6{meio, à direita} b7{embaixo, à esquerda} b8{embaixo, no centro} other{embaixo, à direita}})"
+  "hintBoxAt": "{n} ({place, select, b1{em cima, à esquerda} b2{em cima, no centro} b3{em cima, à direita} b4{meio, à esquerda} b5{centro} b6{meio, à direita} b7{embaixo, à esquerda} b8{embaixo, no centro} other{embaixo, à direita}})",
+  "about": "Sobre",
+  "licenses": "Licenças de código aberto"
 }

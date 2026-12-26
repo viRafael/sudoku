@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/settings.dart';
@@ -21,6 +22,27 @@ Future<Harness> openSettings(
 }
 
 void main() {
+  testWidgets('as licenças das bibliotecas abrem e voltam', (tester) async {
+    LicenseRegistry.addLicense(
+      () => Stream.value(
+        const LicenseEntryWithLineBreaks(['pacote_x'], 'Texto da licença'),
+      ),
+    );
+    addTearDown(LicenseRegistry.reset);
+    await openSettings(tester);
+    await tester.tap(find.byKey(SettingsScreen.licensesKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+    await tester.tap(find.text('pacote_x'));
+    await tester.pumpAndSettle();
+    expect(find.text('Texto da licença'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(SettingsScreen.licensesKey), findsOneWidget);
+  });
+
   testWidgets('mostra todas as opções com os valores padrão', (tester) async {
     await openSettings(tester);
     for (final text in [

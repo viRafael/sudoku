@@ -657,5 +657,13 @@
         "type": "String"
       }
     }
+  },
+  "about": "About",
+  "@about": {
+    "description": "Settings group with information about the app"
+  },
+  "licenses": "Open-source licenses",
+  "@licenses": {
+    "description": "Row that opens the list of licenses of the libraries used"
   }
 }
