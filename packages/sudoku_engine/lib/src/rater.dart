@@ -60,6 +60,13 @@ enum Technique {
   /// de a: b sai de quem vê as duas.
   wWing(4.5),
 
+  /// Quatro células em duas linhas, duas colunas e dois blocos, três delas só
+  /// com {a,b}: se a quarta também ficasse com a ou b, daria para trocar os
+  /// dois e haveria duas soluções. A quarta perde a e b (tipo 1).
+  ///
+  /// Só vale em tabuleiros de solução única, como os do gerador.
+  uniqueRectangle(4.6),
+
   /// Supor um dos dois candidatos de uma célula leva, só com singles, a um
   /// absurdo: o candidato sai. É tentativa e erro de um nível.
   contradiction(7);
@@ -176,6 +183,8 @@ final class LogicStep {
 /// Em cada passo aplica a técnica mais simples que faz progresso (coloca um
 /// número ou elimina um candidato) e recomeça. Tabuleiros com conflito ou sem
 /// solução recebem [Rating.unsolvedScore] e `isSolved == false`.
+///
+/// Supõe que a solução é única, e não confere: quem garante isso é o `Solver`.
 class Rater {
   /// Cria um avaliador sem estado.
   const new();
@@ -309,24 +318,6 @@ class Rater {
       for (var i = 0; i < steps.length; i++)
         if (keep.contains(i)) steps[i],
     ]);
-  }
-
-  /// Todos os passos, com detalhes, até resolver [cells] ou travar.
-  @visibleForTesting
-  List<LogicStep> trace(List<int> cells) {
-    final state = _State.fromGivens(cells)?..recording = true;
-    final steps = <LogicStep>[];
-    while (state != null && !state.isSolved && !state.isBroken) {
-      final before = steps.length;
-      for (final t in Technique.values) {
-        if (state.apply(t)) {
-          steps.add(state.describe(t));
-          break;
-        }
-      }
-      if (steps.length == before) break;
-    }
-    return steps;
   }
 
   /// Aplica só a técnica [t] a um estado montado à mão: [values] são os 81
@@ -523,6 +514,7 @@ final class _State {
     Technique.xyWing => _xyWing(),
     Technique.xyzWing => _xyzWing(),
     Technique.wWing => _wWing(),
+    Technique.uniqueRectangle => _uniqueRectangle(),
     Technique.contradiction => _contradiction(),
   };
 
@@ -1025,6 +1017,53 @@ final class _State {
             }
             lastUnit = u;
             return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _uniqueRectangle() {
+    for (var r1 = 0; r1 < size; r1++) {
+      for (var r2 = r1 + 1; r2 < size; r2++) {
+        for (var c1 = 0; c1 < size; c1++) {
+          for (var c2 = c1 + 1; c2 < size; c2++) {
+            // Dois blocos: as linhas na mesma faixa ou as colunas na mesma
+            // pilha, não as duas coisas.
+            if ((r1 ~/ 3 == r2 ~/ 3) == (c1 ~/ 3 == c2 ~/ 3)) continue;
+            final corners = [
+              r1 * size + c1,
+              r1 * size + c2,
+              r2 * size + c2,
+              r2 * size + c1,
+            ];
+            for (final target in corners) {
+              final others = [
+                for (final i in corners)
+                  if (i != target) i,
+              ];
+              final pair = cand[others.first];
+              // Célula preenchida tem máscara 0 e também cai aqui.
+              if (bitCount[pair] != 2 ||
+                  cand[others[1]] != pair ||
+                  cand[others[2]] != pair ||
+                  cand[target] & pair != pair ||
+                  cand[target] == pair) {
+                continue;
+              }
+              eliminate(target, pair);
+              if (recording) {
+                _record(
+                  units: [r1, r2, 9 + c1, 9 + c2],
+                  pattern: corners,
+                  used: _all(others),
+                  naked: others,
+                );
+              }
+              lastUnit = r1;
+              return true;
+            }
           }
         }
       }

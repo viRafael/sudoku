@@ -7,9 +7,9 @@ Motor de Sudoku 9×9 em Dart puro, sem Flutter.
   unicidade.
 - `Rater`: resolve o puzzle como uma pessoa, sempre com a técnica mais simples
   disponível, e dá uma nota (`Rating.score`) igual à da técnica mais difícil
-  usada. São 17 técnicas, de hidden single no bloco (1,2) a contradição de um
+  usada. São 18 técnicas, de hidden single no bloco (1,2) a contradição de um
   nível (7,0), passando por pointing, pares e trios, X-Wing, Swordfish,
-  Skyscraper, 2-String Kite, XY-Wing, XYZ-Wing e W-Wing. O que não resolve recebe 10.
+  Skyscraper, 2-String Kite, XY-Wing, XYZ-Wing, W-Wing e Unique Rectangle. O que não resolve recebe 10.
 - `Rater.nextStep`: a próxima técnica a aplicar, a linha, coluna ou bloco onde
   olhar e a primeira célula que se resolve a partir dela.
 - `Rater.explain`: todos os passos até o próximo número (`LogicStep`), cada um

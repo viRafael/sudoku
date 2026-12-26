@@ -20,6 +20,7 @@ enum HintTechnique {
   xyWing,
   xyzWing,
   wWing,
+  uniqueRectangle,
   contradiction,
 }
 

@@ -6,22 +6,6 @@ import 'package:test/test.dart';
 
 import 'fixtures.dart';
 
-/// Candidatos iniciais de um tabuleiro, só pelos números visíveis.
-List<int> candidatesOf(List<int> cells) => [
-  for (var i = 0; i < cellCount; i++)
-    if (cells[i] != 0)
-      0
-    else
-      [
-        for (var j = 0; j < cellCount; j++)
-          if (cells[j] != 0 &&
-              (rowOf[i] == rowOf[j] ||
-                  colOf[i] == colOf[j] ||
-                  boxOf[i] == boxOf[j]))
-            bitOf(cells[j]),
-      ].fold(allCandidates, (m, bit) => m & ~bit),
-];
-
 void main() {
   const rater = Rater();
   const solver = Solver();

@@ -4,6 +4,8 @@ import 'package:sudoku_engine/src/grid.dart';
 import 'package:sudoku_engine/sudoku_engine.dart';
 import 'package:test/test.dart';
 
+import 'fixtures.dart';
+
 const _rater = Rater();
 
 /// Aplica [t] a um tabuleiro vazio em que toda célula aceita tudo, menos as de
@@ -82,26 +84,91 @@ void main() {
     });
   });
 
-  // Prova por força bruta: pôr no puzzle um candidato eliminado não pode
-  // deixar nenhuma solução. Quem conta é o Solver, que não usa técnicas.
+  group('Unique Rectangle', () {
+    Map<int, List<int>> corners(int r2, int c2, List<int> last) => {
+      _at(1, 1): [1, 2],
+      _at(1, c2): [1, 2],
+      _at(r2, 1): [1, 2],
+      _at(r2, c2): last,
+    };
+
+    test('a quarta célula perde os dois números', () {
+      final step = _try(
+        Technique.uniqueRectangle,
+        only: corners(2, 4, [1, 2, 5]),
+      )!;
+      final target = _at(2, 4);
+      expect(step.eliminated, [
+        (cell: target, value: 1),
+        (cell: target, value: 2),
+      ]);
+      expect(step.pattern, [_at(1, 1), _at(1, 4), target, _at(2, 1)]);
+      expect(step.units, [0, 1, 9, 12]);
+    });
+
+    test('também com as colunas na mesma pilha', () {
+      final step = _try(
+        Technique.uniqueRectangle,
+        only: corners(4, 2, [1, 2, 5, 6]),
+      )!;
+      expect(step.eliminated.map((c) => c.cell).toSet(), {_at(4, 2)});
+    });
+
+    test('em quatro blocos ou num só, trocar os números não vale', () {
+      for (final (r, c) in [(4, 4), (2, 2)]) {
+        final only = corners(r, c, [1, 2, 5]);
+        expect(_try(Technique.uniqueRectangle, only: only), isNull);
+      }
+    });
+
+    test('a quarta célula precisa ter os dois números e mais algum', () {
+      for (final last in [
+        [1, 5],
+        [1, 2],
+      ]) {
+        final only = corners(2, 4, last);
+        expect(_try(Technique.uniqueRectangle, only: only), isNull);
+      }
+    });
+
+    test('uma das três células com um candidato a mais não vale', () {
+      final only = corners(2, 4, [1, 2, 5])..[_at(1, 4)] = [1, 2, 7];
+      expect(_try(Technique.uniqueRectangle, only: only), isNull);
+    });
+  });
+
+  // Prova por força bruta: pôr no tabuleiro um candidato eliminado não pode
+  // deixar nenhuma solução. Quem conta é o Solver, que não usa técnicas. A
+  // técnica é procurada em cada posição da partida, mesmo que haja outra mais
+  // simples, e vale um uso por puzzle.
   group('nenhuma eliminação tira o valor certo', () {
     const minUses = 100;
-    for (final t in [Technique.wWing]) {
-      test('${t.name}, em pelo menos $minUses usos', () {
+    for (final t in [Technique.wWing, Technique.uniqueRectangle]) {
+      test('${t.name}, em $minUses puzzles', () {
         final profile = GenerationProfile(minClues: 22, maxClues: 26);
         var uses = 0;
         for (var seed = 0; uses < minUses && seed < 3000; seed++) {
-          final p = const Generator().generate(profile, random: Random(seed));
-          for (final step in _rater.trace(p.givens)) {
-            if (step.technique != t) continue;
+          final rng = Random(seed);
+          final p = const Generator().generate(profile, random: rng);
+          final cells = List<int>.of(p.givens);
+          final empty = [
+            for (var i = 0; i < cellCount; i++)
+              if (cells[i] == 0) i,
+          ]..shuffle(rng);
+          for (final next in empty) {
+            final step = _rater.tryTechnique(cells, candidatesOf(cells), t);
+            if (step == null) {
+              cells[next] = p.solution[next];
+              continue;
+            }
             uses++;
-            expect(step.eliminated, isNotEmpty);
             for (final c in step.eliminated) {
-              final reason = '$step\n${p.givens}';
+              final reason = '$step\n$cells';
               expect(p.solution[c.cell], isNot(c.value), reason: reason);
-              final trial = List<int>.of(p.givens)..[c.cell] = c.value;
+              final trial = List<int>.of(cells)..[c.cell] = c.value;
               expect(const Solver().countSolutions(trial), 0, reason: reason);
             }
+            break;
           }
         }
         expect(uses, greaterThanOrEqualTo(minUses));

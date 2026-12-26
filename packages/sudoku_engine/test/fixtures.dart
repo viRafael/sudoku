@@ -1,6 +1,8 @@
 /// Tabuleiros conhecidos usados nos testes.
 library;
 
+import 'package:sudoku_engine/src/grid.dart';
+
 List<int> parse(String s) {
   final digits = s.replaceAll(RegExp(r'\s'), '').replaceAll('.', '0');
   return [for (final ch in digits.split('')) int.parse(ch)];
@@ -57,3 +59,19 @@ final List<int> needsMoreThanSingles = parse('''
 ........1
 .7.83....
 ''');
+
+/// Candidatos iniciais de um tabuleiro, só pelos números visíveis.
+List<int> candidatesOf(List<int> cells) => [
+  for (var i = 0; i < cellCount; i++)
+    if (cells[i] != 0)
+      0
+    else
+      [
+        for (var j = 0; j < cellCount; j++)
+          if (cells[j] != 0 &&
+              (rowOf[i] == rowOf[j] ||
+                  colOf[i] == colOf[j] ||
+                  boxOf[i] == boxOf[j]))
+            bitOf(cells[j]),
+      ].fold(allCandidates, (m, bit) => m & ~bit),
+];
