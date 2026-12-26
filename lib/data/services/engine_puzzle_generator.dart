@@ -30,6 +30,8 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
         maxClues: d.maxClues,
         minScore: d.minScore,
         maxScore: d.maxScore,
+        minSteps: d.minSteps,
+        stepsFrom: d.stepsFrom,
       );
 
   static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) =>

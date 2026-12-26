@@ -11,8 +11,9 @@ void main() {
         final puzzle = await const EnginePuzzleGenerator().generate(d);
         final clues = puzzle.givens.where((v) => v != 0).length;
         expect(clues, inInclusiveRange(d.minClues, d.maxClues));
-        final score = const engine.Rater().rate(puzzle.givens).score;
-        expect(score, inInclusiveRange(d.minScore, d.maxScore));
+        final rating = const engine.Rater().rate(puzzle.givens);
+        expect(rating.score, inInclusiveRange(d.minScore, d.maxScore));
+        expect(rating.stepsFrom(d.stepsFrom), greaterThanOrEqualTo(d.minSteps));
         expect(const engine.Solver().countSolutions(puzzle.givens), 1);
         expect(engine.Validator.isSolved(puzzle.solution), isTrue);
         expect(
@@ -34,7 +35,9 @@ void main() {
     expect(p.minClues, 22);
     expect(p.maxClues, 27);
     expect(p.minScore, 4.2);
-    expect(p.maxScore, 7);
+    expect(p.maxScore, 6, reason: 'abaixo da contradição, que vale 7');
+    final hard = EnginePuzzleGenerator.profileFor(Difficulty.hard);
+    expect((hard.minSteps, hard.stepsFrom), (3, 2.6));
     for (var i = 1; i < Difficulty.values.length; i++) {
       expect(
         Difficulty.values[i].minScore,

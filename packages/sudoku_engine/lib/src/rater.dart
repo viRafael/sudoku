@@ -108,6 +108,11 @@ final class Rating {
   /// Quantas vezes cada técnica foi usada.
   final Map<Technique, int> steps;
 
+  /// Quantos passos usaram técnicas de nota [score] ou maior.
+  int stepsFrom(double score) => steps.entries
+      .where((e) => e.key.score >= score)
+      .fold(0, (n, e) => n + e.value);
+
   @override
   String toString() =>
       'Rating(${score.toStringAsFixed(1)}, ${hardest?.name}, '

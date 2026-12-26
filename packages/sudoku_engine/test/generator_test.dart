@@ -6,24 +6,28 @@ import 'package:test/test.dart';
 /// Mesmas faixas que o app usa para os quatro níveis (lib/domain/entities/
 /// difficulty.dart). As faixas de nota não se sobrepõem.
 final profiles = <String, GenerationProfile>{
-  'Fácil': GenerationProfile(minClues: 36, maxClues: 40, maxScore: 1.2),
+  'Fácil': GenerationProfile(minClues: 36, maxClues: 40, maxScore: 1.5),
   'Médio': GenerationProfile(
     minClues: 30,
     maxClues: 35,
-    minScore: 1.5,
-    maxScore: 2.3,
+    minScore: 2.3,
+    maxScore: 2.8,
+    minSteps: 2,
+    stepsFrom: 2.3,
   ),
   'Difícil': GenerationProfile(
     minClues: 26,
     maxClues: 31,
-    minScore: 2.6,
+    minScore: 3,
     maxScore: 4.1,
+    minSteps: 3,
+    stepsFrom: 2.6,
   ),
   'Especialista': GenerationProfile(
     minClues: 22,
     maxClues: 27,
     minScore: 4.2,
-    maxScore: 7,
+    maxScore: 6,
   ),
 };
 
@@ -56,7 +60,12 @@ void main() {
             expect(solver.countSolutions(puzzle.givens), 1, reason: reason);
             final rating = rater.rate(puzzle.givens);
             expect(rating.isSolved, isTrue, reason: reason);
-            expect(profile.acceptsScore(rating.score), isTrue, reason: reason);
+            expect(profile.accepts(rating), isTrue, reason: reason);
+            expect(
+              rating.steps,
+              isNot(contains(Technique.contradiction)),
+              reason: reason,
+            );
             expect(puzzle.rating!.score, rating.score, reason: reason);
           }
         },
@@ -64,14 +73,14 @@ void main() {
 
       test('raramente precisa de muitas tentativas', () {
         // Teto determinístico no lugar de um limite de tempo (MG-08). Em
-        // 1000 sementes, o pior caso medido foi 33 tentativas (Especialista);
-        // o gerador usa 200 por padrão.
+        // 1000 sementes, o pior caso medido foi 118 tentativas (Médio, pelo
+        // mínimo de passos); o gerador usa 200 por padrão.
         for (var seed = 100; seed < 100 + seeds; seed++) {
           expect(
             () => generator.generate(
               profile,
               random: Random(seed),
-              maxAttempts: 100,
+              maxAttempts: 150,
             ),
             returnsNormally,
             reason: '$name, semente $seed',

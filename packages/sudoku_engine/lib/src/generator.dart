@@ -8,7 +8,8 @@ import 'package:sudoku_engine/src/solver.dart';
 /// Perfil de geração: o que um puzzle precisa cumprir para ser aceito.
 ///
 /// Os níveis do jogo são dados, não código: cada nível é só um perfil, com
-/// uma faixa de pistas e uma faixa de nota ([Rating.score]).
+/// uma faixa de pistas, uma faixa de nota ([Rating.score]) e um mínimo de
+/// passos trabalhosos, para um só passo difícil não definir o nível.
 @immutable
 final class GenerationProfile {
   /// Cria um perfil. As faixas são inclusivas nos dois extremos.
@@ -20,6 +21,8 @@ final class GenerationProfile {
     required this.maxClues,
     this.minScore = 0,
     this.maxScore = Rating.unsolvedScore,
+    this.minSteps = 0,
+    this.stepsFrom = 0,
   }) {
     if (minClues < 17) {
       throw ArgumentError.value(minClues, 'minClues', 'menor que 17');
@@ -29,6 +32,9 @@ final class GenerationProfile {
     }
     if (minScore < 0 || minScore > maxScore) {
       throw ArgumentError('faixa de nota inválida: $minScore–$maxScore');
+    }
+    if (minSteps < 0) {
+      throw ArgumentError.value(minSteps, 'minSteps', 'negativo');
     }
   }
 
@@ -44,6 +50,16 @@ final class GenerationProfile {
   /// Maior nota aceita.
   final double maxScore;
 
+  /// Mínimo de passos com técnicas de nota [stepsFrom] ou maior.
+  final int minSteps;
+
+  /// Nota a partir da qual um passo conta para [minSteps].
+  final double stepsFrom;
+
+  /// A nota está na faixa e há passos trabalhosos o bastante.
+  bool accepts(Rating rating) =>
+      acceptsScore(rating.score) && rating.stepsFrom(stepsFrom) >= minSteps;
+
   /// [score] está na faixa do perfil.
   bool acceptsScore(double score) => score >= minScore && score <= maxScore;
 
@@ -53,14 +69,18 @@ final class GenerationProfile {
       other.minClues == minClues &&
       other.maxClues == maxClues &&
       other.minScore == minScore &&
-      other.maxScore == maxScore;
+      other.maxScore == maxScore &&
+      other.minSteps == minSteps &&
+      other.stepsFrom == stepsFrom;
 
   @override
-  int get hashCode => Object.hash(minClues, maxClues, minScore, maxScore);
+  int get hashCode =>
+      Object.hash(minClues, maxClues, minScore, maxScore, minSteps, stepsFrom);
 
   @override
   String toString() =>
-      'GenerationProfile(pistas $minClues–$maxClues, nota $minScore–$maxScore)';
+      'GenerationProfile(pistas $minClues–$maxClues, nota $minScore–$maxScore, '
+      '$minSteps passos de $stepsFrom ou mais)';
 }
 
 /// Um puzzle gerado: as pistas iniciais, a solução única e a avaliação.
@@ -120,8 +140,8 @@ final class GenerationException implements Exception {
 /// 2. remove pistas em ordem aleatória, devolvendo as que deixariam mais de
 ///    uma solução, até a meta de pistas sorteada na faixa do perfil;
 /// 3. a partir da meta ("cavada guiada"), avalia o puzzle a cada pista
-///    removida: aceita se a nota cair na faixa; continua cavando se estiver
-///    abaixo (até o mínimo de pistas); desiste da tentativa se passar.
+///    removida: aceita se cumprir o perfil; continua cavando se estiver fácil
+///    demais (até o mínimo de pistas); desiste da tentativa se passar.
 class Generator {
   /// Cria um gerador. [_solver] e [_rater] podem ser trocados nos testes.
   const new({this._solver = const Solver(), this._rater = const Rater()});
@@ -176,7 +196,7 @@ class Generator {
         continue; // fácil demais: continua cavando
       }
       final rating = _rater.rate(givens);
-      if (profile.acceptsScore(rating.score)) {
+      if (profile.accepts(rating)) {
         return Puzzle(givens: givens, solution: solution, rating: rating);
       }
       if (rating.score > profile.maxScore) return null; // difícil demais

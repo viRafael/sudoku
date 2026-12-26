@@ -31,13 +31,16 @@ dart run coverage:test_with_coverage
 dart run tool/measure.dart 500   # tempo e distribuição de notas por nível
 ```
 
-Medição em JIT num PC (Ryzen 5 5500), 200 puzzles por nível:
+Medição em código compilado (AOT) num PC (i7-13620H), 1000 puzzles por nível, com
+cinco medições em paralelo. Nenhuma geração falhou em 200 tentativas:
 
-| Nível (app) | Pistas | Nota | Média | p99 | Máx. | Técnica mais difícil |
-|---|---|---|---|---|---|---|
-| Fácil | 36–40 | ≤ 1,2 | 0,3 ms | 0,8 ms | 0,8 ms | hidden single no bloco (100%) |
-| Médio | 30–35 | 1,5–2,3 | 0,6 ms | 2,6 ms | 4,1 ms | hidden single na linha (90%), naked single |
-| Difícil | 26–31 | 2,6–4,1 | 4,0 ms | 17 ms | 28 ms | pointing, Skyscraper, naked pair, claiming… |
-| Especialista | 22–27 | 4,2–7,0 | 9,3 ms | 39 ms | 46 ms | contradição (75%), XY-Wing, XYZ-Wing |
+| Nível (app) | Pistas | Nota | Mediana | p95 | Máx. | Tentativas (mediana, máx.) | Técnica mais difícil |
+|---|---|---|---|---|---|---|---|
+| Fácil | 36–40 | ≤ 1,5 | 1 ms | 1 ms | 9 ms | 1, 2 | hidden single no bloco 93%, na linha 7% |
+| Médio | 30–35 | 2,3–2,8 | 39 ms | 183 ms | 471 ms | 12, 118 | naked single 55%, pointing 36%, claiming 9% |
+| Difícil | 26–31 | 3,0–4,1 | 43 ms | 205 ms | 568 ms | 7, 61 | Skyscraper 52%, naked pair 26%, hidden pair 10%, outras 12% |
+| Especialista | 22–27 | 4,2–6,0 | 51 ms | 228 ms | 532 ms | 6, 54 | XY-Chain 44%, XY-Wing 28%, W-Wing 18%, outras 10% |
 
-Num celular intermediário, espere de 2 a 5 vezes mais.
+O Médio também pede dois passos de nota 2,3 ou mais, e o Difícil, três de 2,6 ou
+mais (`GenerationProfile.minSteps`). A `contradiction` continua no avaliador só
+para explicar partidas salvas antes dessas faixas.
