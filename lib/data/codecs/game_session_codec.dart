@@ -1,4 +1,5 @@
 import 'package:sudoku/domain/entities/board.dart';
+import 'package:sudoku/domain/entities/board_delta.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
@@ -15,11 +16,11 @@ final class SaveFormatException implements Exception {
 
 /// Converte [GameSession] de e para JSON.
 ///
-/// Formato (versão 1):
+/// Formato (versão 2):
 ///
 /// ```json
 /// {
-///   "schemaVersion": 1,
+///   "schemaVersion": 2,
 ///   "difficulty": "medium",
 ///   "solution": "534678912...",          // 81 dígitos
 ///   "board": {"v": "53..7....", "g": "11001...", "n": {"2": 5}},
@@ -27,15 +28,21 @@ final class SaveFormatException implements Exception {
 ///   "isPaused": true,
 ///   "mistakes": 1,
 ///   "hints": 2,                           // opcional (0 se ausente)
-///   "undo": [<board>, ...],
-///   "redo": [<board>, ...]
+///   "undo": [[2, 0, 4, 11, 32, 0], ...],
+///   "redo": [...]
 /// }
 /// ```
 ///
 /// Num tabuleiro, `v` traz os valores (`.` = vazio), `g` marca as pistas com
 /// `1` e `n` guarda só as células com rascunho (índice → máscara de 9 bits).
+///
+/// No histórico, cada passo é uma lista de trios `índice, antes, depois`, só
+/// com as células que mudaram. Uma célula é `valor + máscara do rascunho × 16`.
+///
+/// A versão 1 (app 1.0.x) guardava em `undo` e `redo` o tabuleiro inteiro de
+/// cada passo; `_migrate` a converte.
 abstract final class GameSessionCodec {
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   static Map<String, Object?> encode(GameSession s) => {
     'schemaVersion': schemaVersion,
@@ -46,8 +53,8 @@ abstract final class GameSessionCodec {
     'isPaused': s.isPaused,
     'mistakes': s.mistakes,
     'hints': s.hintsUsed,
-    'undo': [for (final b in s.undoStack) encodeBoard(b)],
-    'redo': [for (final b in s.redoStack) encodeBoard(b)],
+    'undo': [for (final d in s.undoStack) _encodeDelta(d)],
+    'redo': [for (final d in s.redoStack) _encodeDelta(d)],
   };
 
   /// Lança [SaveFormatException] se o JSON não for uma partida válida.
@@ -73,8 +80,8 @@ abstract final class GameSessionCodec {
         isPaused: map['isPaused']! as bool,
         mistakes: mistakes,
         hintsUsed: (map['hints'] ?? 0) as int,
-        undoStack: [for (final b in map['undo']! as List) decodeBoard(b)],
-        redoStack: [for (final b in map['redo']! as List) decodeBoard(b)],
+        undoStack: [for (final d in map['undo']! as List) _decodeDelta(d)],
+        redoStack: [for (final d in map['redo']! as List) _decodeDelta(d)],
       );
       // Um arquivo adulterado ou gravado por um bug não pode criar uma
       // partida impossível de concluir.
@@ -117,6 +124,35 @@ abstract final class GameSessionCodec {
     ]);
   }
 
+  static List<int> _encodeDelta(BoardDelta delta) => [
+    for (final c in delta.changes) ...[
+      c.index,
+      _packCell(c.before),
+      _packCell(c.after),
+    ],
+  ];
+
+  static BoardDelta _decodeDelta(Object? json) {
+    final raw = (json! as List).cast<int>();
+    if (raw.isEmpty || raw.length % 3 != 0) {
+      throw const SaveFormatException('passo do histórico incompleto');
+    }
+    return BoardDelta([
+      for (var k = 0; k < raw.length; k += 3)
+        CellChange(raw[k], _unpackCell(raw[k + 1]), _unpackCell(raw[k + 2])),
+    ]);
+  }
+
+  static int _packCell(Cell c) => c.value | c.notes << 4;
+
+  static Cell _unpackCell(int packed) {
+    final value = packed & 0xF;
+    if (packed < 0 || value > 9) {
+      throw SaveFormatException('célula inválida no histórico: $packed');
+    }
+    return _cell(value, isGiven: false, notes: packed >> 4);
+  }
+
   // Validação explícita: os asserts de Cell não rodam no build de release.
   static Cell _cell(int value, {required bool isGiven, Object? notes}) {
     final mask = notes ?? 0;
@@ -129,14 +165,49 @@ abstract final class GameSessionCodec {
     return Cell(value: value, isGiven: isGiven, notes: mask);
   }
 
-  /// Ponto de migração entre versões do formato. Hoje só existe a versão 1;
-  /// versões desconhecidas (inclusive mais novas) são recusadas.
+  /// Ponto de migração entre versões do formato. Versões desconhecidas
+  /// (inclusive mais novas) são recusadas.
   static Map<String, Object?> _migrate(Map<String, Object?> map) {
     final version = map['schemaVersion'];
     return switch (version) {
       schemaVersion => map,
+      1 => _fromV1(map),
       _ => throw SaveFormatException('schemaVersion $version'),
     };
+  }
+
+  /// Versão 1 → 2: troca os tabuleiros inteiros do histórico pelas diferenças
+  /// entre tabuleiros vizinhos.
+  static Map<String, Object?> _fromV1(Map<String, Object?> map) {
+    final current = decodeBoard(map['board']);
+    // Nas duas pilhas, o último tabuleiro é o vizinho do atual.
+    List<Object?> convert(Object? stack, {required bool forward}) {
+      final boards = [for (final b in stack! as List) decodeBoard(b), current];
+      return [
+        for (var k = 0; k < boards.length - 1; k++)
+          if (boards[k] != boards[k + 1])
+            _encodeDelta(
+              forward
+                  ? _sameGivens(boards[k + 1], boards[k])
+                  : _sameGivens(boards[k], boards[k + 1]),
+            ),
+      ];
+    }
+
+    return {
+      ...map,
+      'schemaVersion': schemaVersion,
+      'undo': convert(map['undo'], forward: false),
+      'redo': convert(map['redo'], forward: true),
+    };
+  }
+
+  static BoardDelta _sameGivens(Board from, Board to) {
+    final delta = BoardDelta.between(from, to);
+    if (delta.changes.any((c) => c.before.isGiven || c.after.isGiven)) {
+      throw const SaveFormatException('histórico com pistas diferentes');
+    }
+    return delta;
   }
 
   static Map<String, Object?> _asMap(Object? json) {

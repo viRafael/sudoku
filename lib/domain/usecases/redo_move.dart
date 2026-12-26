@@ -10,9 +10,9 @@ class RedoMove {
     }
     final redo = session.redoStack;
     return session.copyWith(
-      board: redo.last,
+      board: redo.last.apply(session.board),
       redoStack: redo.sublist(0, redo.length - 1),
-      undoStack: [...session.undoStack, session.board],
+      undoStack: [...session.undoStack, redo.last],
     );
   }
 }

@@ -10,9 +10,9 @@ class UndoMove {
     }
     final undo = session.undoStack;
     return session.copyWith(
-      board: undo.last,
+      board: undo.last.revert(session.board),
       undoStack: undo.sublist(0, undo.length - 1),
-      redoStack: [...session.redoStack, session.board],
+      redoStack: [...session.redoStack, undo.last],
     );
   }
 }

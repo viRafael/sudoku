@@ -1,12 +1,15 @@
 import 'package:meta/meta.dart';
 import 'package:sudoku/domain/entities/board.dart';
+import 'package:sudoku/domain/entities/board_delta.dart';
+import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 
 /// Estado completo de uma partida.
 ///
 /// Imutável: cada ação produz uma sessão nova. Desfazer e refazer usam pilhas
-/// de tabuleiros (snapshots). O contador de erros não volta com o desfazer:
-/// erros já contabilizados continuam contando.
+/// de diferenças ([BoardDelta]): só as células que cada jogada mudou. O
+/// contador de erros não volta com o desfazer: erros já contabilizados
+/// continuam contando.
 @immutable
 final class GameSession {
   new({
@@ -17,11 +20,11 @@ final class GameSession {
     this.isPaused = false,
     this.mistakes = 0,
     this.hintsUsed = 0,
-    List<Board> undoStack = const [],
-    List<Board> redoStack = const [],
+    List<BoardDelta> undoStack = const [],
+    List<BoardDelta> redoStack = const [],
   }) : solution = List<int>.unmodifiable(solution),
-       undoStack = List<Board>.unmodifiable(undoStack),
-       redoStack = List<Board>.unmodifiable(redoStack) {
+       undoStack = List<BoardDelta>.unmodifiable(undoStack),
+       redoStack = List<BoardDelta>.unmodifiable(redoStack) {
     if (this.solution.length != Board.cellCount) {
       throw ArgumentError.value(solution.length, 'solution', 'precisa ter 81');
     }
@@ -54,8 +57,12 @@ final class GameSession {
 
   /// Dicas usadas, inclusive as desfeitas. Apenas informativo, como os erros.
   final int hintsUsed;
-  final List<Board> undoStack;
-  final List<Board> redoStack;
+
+  /// Jogadas feitas, a mais recente no fim.
+  final List<BoardDelta> undoStack;
+
+  /// Jogadas desfeitas, a próxima a refazer no fim.
+  final List<BoardDelta> redoStack;
 
   bool get canUndo => undoStack.isNotEmpty;
 
@@ -88,15 +95,15 @@ final class GameSession {
   /// Os nove [n] estão corretamente colocados (RF07b).
   bool isNumberComplete(int n) => correctCount(n) == 9;
 
-  /// Aplica um novo tabuleiro como jogada: o atual vai para a pilha de
-  /// desfazer e a pilha de refazer é descartada.
+  /// Aplica um novo tabuleiro como jogada: a diferença para o atual vai para
+  /// a pilha de desfazer e a pilha de refazer é descartada.
   GameSession applyMove(
     Board next, {
     int mistakesAdded = 0,
     int hintsAdded = 0,
   }) => copyWith(
     board: next,
-    undoStack: [...undoStack, board],
+    undoStack: [...undoStack, BoardDelta.between(board, next)],
     redoStack: const [],
     mistakes: mistakes + mistakesAdded,
     hintsUsed: hintsUsed + hintsAdded,
@@ -105,25 +112,50 @@ final class GameSession {
   /// Primeira regra violada pela sessão, ou `null` se estiver coerente.
   ///
   /// Regras: a solução é uma grade de Sudoku completa e válida; toda pista é
-  /// igual à solução; todos os tabuleiros do histórico têm as mesmas pistas
-  /// que o atual; célula com número não tem rascunho. Usada ao carregar um
+  /// igual à solução; célula com número não tem rascunho; o histórico não mexe
+  /// em pistas e cada passo dele parte do tabuleiro em que o anterior parou,
+  /// para trás e para a frente. Usada ao carregar um
   /// arquivo salvo, que pode ter sido adulterado ou gravado por um bug.
   String? invariantViolation() {
     if (!_isValidGrid(solution)) return 'solução inválida';
-    for (final b in [board, ...undoStack, ...redoStack]) {
-      for (var i = 0; i < Board.cellCount; i++) {
-        final cell = b[i];
-        if (cell.isGiven != board[i].isGiven) return 'pistas diferentes';
-        if (cell.isGiven && cell.value != solution[i]) {
-          return 'pista diferente da solução na célula $i';
-        }
-        if (!cell.isEmpty && cell.hasNotes) {
-          return 'célula $i com número e rascunho';
-        }
+    for (var i = 0; i < Board.cellCount; i++) {
+      final cell = board[i];
+      if (cell.isGiven && cell.value != solution[i]) {
+        return 'pista diferente da solução na célula $i';
       }
+      if (_hasNumberAndNotes(cell)) return 'célula $i com número e rascunho';
     }
+    final history =
+        _historyViolation(undoStack, forward: false) ??
+        _historyViolation(redoStack, forward: true);
+    if (history != null) return history;
     if (mistakes < 0 || hintsUsed < 0 || elapsed.isNegative) {
       return 'contadores negativos';
+    }
+    return null;
+  }
+
+  static bool _hasNumberAndNotes(Cell c) => !c.isEmpty && c.hasNotes;
+
+  /// Percorre [stack] a partir do tabuleiro atual, do passo mais próximo ao
+  /// mais distante.
+  String? _historyViolation(List<BoardDelta> stack, {required bool forward}) {
+    final cells = List<Cell>.of(board.cells);
+    for (final delta in stack.reversed) {
+      for (final c in delta.changes) {
+        if (c.index < 0 || c.index >= Board.cellCount) {
+          return 'histórico fora do tabuleiro';
+        }
+        final (from, to) = forward ? (c.before, c.after) : (c.after, c.before);
+        if (from.isGiven || to.isGiven || cells[c.index].isGiven) {
+          return 'histórico muda pistas';
+        }
+        if (cells[c.index] != from) return 'histórico não bate';
+        if (_hasNumberAndNotes(to)) {
+          return 'célula ${c.index} com número e rascunho';
+        }
+        cells[c.index] = to;
+      }
     }
     return null;
   }
@@ -153,8 +185,8 @@ final class GameSession {
     bool? isPaused,
     int? mistakes,
     int? hintsUsed,
-    List<Board>? undoStack,
-    List<Board>? redoStack,
+    List<BoardDelta>? undoStack,
+    List<BoardDelta>? redoStack,
   }) => GameSession(
     difficulty: difficulty,
     board: board ?? this.board,

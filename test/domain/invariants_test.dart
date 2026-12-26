@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku/domain/entities/board.dart';
+import 'package:sudoku/domain/entities/board_delta.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
@@ -43,8 +44,38 @@ void main() {
   test('histórico com pistas diferentes', () {
     final s = newSession();
     final odd = s.board.replace(0, const Cell(value: 5));
-    final broken = s.copyWith(undoStack: [odd]);
+    final broken = s.copyWith(undoStack: [BoardDelta.between(odd, s.board)]);
     expect(broken.invariantViolation(), contains('pistas'));
+  });
+
+  test('histórico que não parte do tabuleiro atual', () {
+    final s = newSession();
+    BoardDelta step(Cell before, Cell after, {int index = 2}) =>
+        BoardDelta([CellChange(index, before, after)]);
+    const four = Cell(value: 4);
+    // A casa 2 está vazia: não há um 4 para desfazer nem para trocar.
+    expect(
+      s.copyWith(undoStack: [step(Cell.empty, four)]).invariantViolation(),
+      contains('não bate'),
+    );
+    expect(
+      s.copyWith(redoStack: [step(four, Cell.empty)]).invariantViolation(),
+      contains('não bate'),
+    );
+    expect(
+      s
+          .copyWith(redoStack: [step(Cell.empty, four, index: 81)])
+          .invariantViolation(),
+      contains('fora'),
+    );
+    expect(
+      s
+          .copyWith(
+            redoStack: [step(Cell.empty, const Cell(value: 4, notes: 1))],
+          )
+          .invariantViolation(),
+      contains('rascunho'),
+    );
   });
 
   test('número com rascunho', () {

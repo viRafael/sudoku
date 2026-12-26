@@ -79,7 +79,7 @@ As dependências apontam para dentro:
 | Mudar cores ou medidas | `lib/presentation/theme/sudoku_tokens.dart` |
 | Mudar o desenho do tabuleiro | `lib/presentation/widgets/board_painter.dart` |
 | Mudar um texto | `lib/l10n/app_en.arb` e `lib/l10n/app_pt.arb` |
-| Mudar o formato da partida salva | `lib/data/codecs` (suba o `schemaVersion` e trate o formato antigo) |
+| Mudar o formato da partida salva | `lib/data/codecs` (guarde um arquivo do formato atual em `test/fixtures`, suba o `schemaVersion` e trate o formato antigo) |
 
 ## Convenções
 
@@ -168,7 +168,6 @@ são bons pontos de partida.
 
 **Adiadas**
 
-- [#3](https://github.com/viRafael/sudoku/issues/3) Histórico de jogadas em diferenças e gravação fora da thread da interface
 - [#6](https://github.com/viRafael/sudoku/issues/6) Linhas finas do tabuleiro com contraste de 3:1
 - [#7](https://github.com/viRafael/sudoku/issues/7) Navegação por linha ou bloco no leitor de tela
 

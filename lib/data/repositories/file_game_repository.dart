@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:sudoku/data/codecs/game_session_codec.dart';
 import 'package:sudoku/domain/core/result.dart';
@@ -113,7 +114,7 @@ class FileGameRepository implements GameRepository {
         await _moveAside();
         _loadFailed = false;
       }
-      final text = jsonEncode(GameSessionCodec.encode(session));
+      final text = await _encode(session);
       await temp.writeAsString(text, flush: true);
       await temp.rename(_file.path);
       return const Ok(null);
@@ -127,6 +128,12 @@ class FileGameRepository implements GameRepository {
       return Err(e, st);
     }
   }
+
+  /// Converte a partida em texto num Isolate, para uma partida com histórico
+  /// longo não travar a interface. Estático: a função enviada ao Isolate só
+  /// pode levar a sessão, não o repositório.
+  static Future<String> _encode(GameSession session) =>
+      Isolate.run(() => jsonEncode(GameSessionCodec.encode(session)));
 
   /// Renomeia o arquivo atual para [unreadableFileName], substituindo uma
   /// cópia anterior.
