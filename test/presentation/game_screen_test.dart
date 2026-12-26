@@ -6,6 +6,8 @@ import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
+import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
+import 'package:sudoku/presentation/widgets/board_painter.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
 
@@ -29,6 +31,16 @@ Future<void> press(WidgetTester tester, Key key) async {
   await tester.tap(find.byKey(key));
   await tester.pump();
 }
+
+int? highlighted(WidgetTester tester, Harness h) =>
+    h.container(tester).read(gameControllerProvider)!.highlightNumber;
+
+/// O painter do tabuleiro na tela.
+BoardPainter boardPainter(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((w) => w.painter)
+    .whereType<BoardPainter>()
+    .single;
 
 // Célula 2 (linha 1, coluna 3) está vazia e vale 4.
 const r1c3 = 'Row 1, column 3';
@@ -172,14 +184,90 @@ void main() {
     expect(find.text('This number is part of the puzzle'), findsNothing);
   });
 
-  testWidgets('casa vazia mantém o número destacado', (tester) async {
+  testWidgets('casa vazia não destaca nenhum número', (tester) async {
     final h = await openGame(tester);
     await tapCell(tester, 0);
+    expect(highlighted(tester, h), 5);
     await tapCell(tester, 2);
-    final st = h.container(tester).read(gameControllerProvider)!;
-    expect(st.selected, 2);
-    expect(st.highlightNumber, 5);
+    expect(h.container(tester).read(gameControllerProvider)!.selected, 2);
+    expect(highlighted(tester, h), isNull);
   });
+
+  testWidgets('sem seleção, a tecla destaca o número até tocar numa casa', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    await press(tester, NumberPad.keyFor(9));
+    expect(highlighted(tester, h), 9);
+    await tapCell(tester, 2);
+    expect(highlighted(tester, h), isNull);
+  });
+
+  testWidgets('tecla recusada na pista mantém o destaque da pista', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    await tapCell(tester, 0);
+    await press(tester, NumberPad.keyFor(9));
+    expect(highlighted(tester, h), 5);
+  });
+
+  testWidgets('anotar numa casa vazia não destaca o número', (tester) async {
+    final h = await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, GameToolbar.pencilKey);
+    await press(tester, NumberPad.keyFor(7));
+    expect(cellLabel('$r1c3: notes 7'), findsOne);
+    expect(highlighted(tester, h), isNull);
+  });
+
+  testWidgets('destaque acompanha jogar, desfazer, refazer, apagar e dica', (
+    tester,
+  ) async {
+    final h = await openGame(tester);
+    await tapCell(tester, 2);
+    await press(tester, NumberPad.keyFor(4));
+    expect(highlighted(tester, h), 4);
+    await press(tester, GameToolbar.undoKey);
+    expect(highlighted(tester, h), isNull);
+    await press(tester, GameToolbar.redoKey);
+    expect(highlighted(tester, h), 4);
+    await press(tester, NumberPad.eraseKey);
+    expect(highlighted(tester, h), isNull);
+    await press(tester, GameToolbar.hintKey);
+    expect(highlighted(tester, h), 4);
+  });
+
+  for (final same in [true, false]) {
+    for (final units in [true, false]) {
+      testWidgets('fundos com números iguais=$same e vizinhas=$units', (
+        tester,
+      ) async {
+        await openGame(
+          tester,
+          settings: Settings(highlightSameNumbers: same, highlightUnits: units),
+        );
+        const t = SudokuTokens.light;
+        // Outra ocorrência do 5 da célula 0, fora da linha, coluna e bloco.
+        final other = newSession().board.cells.indexWhere(
+          (c) => c.value == 5,
+          1,
+        );
+        await tapCell(tester, 0);
+        final p = boardPainter(tester);
+        expect(p.backgroundFor(0), t.selectedCell);
+        expect(p.backgroundFor(other), same ? t.sameNumber : null);
+        expect(p.backgroundFor(8), units ? t.highlight : null);
+
+        // Casa vazia: só as vizinhas, se a opção estiver ligada.
+        await tapCell(tester, 2);
+        final empty = boardPainter(tester);
+        expect(empty.backgroundFor(2), t.selectedCell);
+        expect(empty.backgroundFor(other), isNot(t.sameNumber));
+        expect(empty.backgroundFor(8), units ? t.highlight : null);
+      });
+    }
+  }
 
   testWidgets('pista não muda', (tester) async {
     await openGame(tester);

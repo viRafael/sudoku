@@ -20,6 +20,8 @@ void main() {
       'Language',
       'Theme',
       'Highlight mistakes',
+      'Highlight matching numbers',
+      'Highlight row, column and box',
       'Show timer',
       'Hide completed numbers on the keypad',
       'Vibration',
@@ -32,6 +34,8 @@ void main() {
     Switch sw(String name) =>
         tester.widget<Switch>(find.byKey(SettingsScreen.switchKey(name)));
     expect(sw('highlightErrors').value, isTrue);
+    expect(sw('highlightSameNumbers').value, isTrue);
+    expect(sw('highlightUnits').value, isTrue);
     expect(sw('sound').value, isFalse);
   });
 
@@ -43,6 +47,19 @@ void main() {
     await tester.tap(find.text('Show timer'));
     await tester.pumpAndSettle();
     expect(h.settingsRepo.stored.showTimer, isFalse);
+  });
+
+  testWidgets('os dois destaques desligam em separado', (tester) async {
+    final h = await openSettings(tester);
+    await tester.tap(find.text('Highlight matching numbers'));
+    await tester.pumpAndSettle();
+    expect(h.settingsRepo.stored, const Settings(highlightSameNumbers: false));
+    await tester.tap(find.text('Highlight row, column and box'));
+    await tester.pumpAndSettle();
+    expect(
+      h.settingsRepo.stored,
+      const Settings(highlightSameNumbers: false, highlightUnits: false),
+    );
   });
 
   testWidgets('trocar o tema aplica o tema escuro', (tester) async {

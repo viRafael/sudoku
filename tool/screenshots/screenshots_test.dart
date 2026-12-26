@@ -132,6 +132,28 @@ void main() {
     await _shot(tester, 'pt_light_11_falha_na_geracao');
   });
 
+  testWidgets('pt destaques ligados e desligados', (tester) async {
+    for (final on in [true, false]) {
+      await tester.pumpWidget(const SizedBox());
+      await Harness(
+        saved: _midGame(),
+        settings: Settings(
+          language: AppLanguage.portugueseBrazil,
+          highlightSameNumbers: on,
+          highlightUnits: on,
+        ),
+      ).pump(tester);
+      await _openGame(tester);
+      await tapCell(tester, 0);
+      await tester.pumpAndSettle();
+      await _shot(tester, 'pt_light_14_destaques_${on ? 'on' : 'off'}');
+      // Casa vazia logo depois de um número: nenhum número destacado.
+      await tapCell(tester, 40);
+      await tester.pumpAndSettle();
+      await _shot(tester, 'pt_light_15_vazia_${on ? 'on' : 'off'}');
+    }
+  });
+
   testWidgets('pt fonte 2x', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

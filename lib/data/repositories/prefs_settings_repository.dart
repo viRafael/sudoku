@@ -16,6 +16,8 @@ class PrefsSettingsRepository implements SettingsRepository {
   static const kLanguage = '${_prefix}language';
   static const kTheme = '${_prefix}theme';
   static const kHighlightErrors = '${_prefix}highlightErrors';
+  static const kHighlightSameNumbers = '${_prefix}highlightSameNumbers';
+  static const kHighlightUnits = '${_prefix}highlightUnits';
   static const kShowTimer = '${_prefix}showTimer';
   static const kHideCompleted = '${_prefix}hideCompletedNumbers';
   static const kVibration = '${_prefix}vibration';
@@ -31,6 +33,11 @@ class PrefsSettingsRepository implements SettingsRepository {
         language: _enum(AppLanguage.values, kLanguage, d.language),
         theme: _enum(AppTheme.values, kTheme, d.theme),
         highlightErrors: _bool(kHighlightErrors, d.highlightErrors),
+        highlightSameNumbers: _bool(
+          kHighlightSameNumbers,
+          d.highlightSameNumbers,
+        ),
+        highlightUnits: _bool(kHighlightUnits, d.highlightUnits),
         showTimer: _bool(kShowTimer, d.showTimer),
         hideCompletedNumbers: _bool(kHideCompleted, d.hideCompletedNumbers),
         vibration: _bool(kVibration, d.vibration),
@@ -54,6 +61,8 @@ class PrefsSettingsRepository implements SettingsRepository {
         _prefs.setString(kLanguage, s.language.name),
         _prefs.setString(kTheme, s.theme.name),
         _prefs.setBool(kHighlightErrors, s.highlightErrors),
+        _prefs.setBool(kHighlightSameNumbers, s.highlightSameNumbers),
+        _prefs.setBool(kHighlightUnits, s.highlightUnits),
         _prefs.setBool(kShowTimer, s.showTimer),
         _prefs.setBool(kHideCompleted, s.hideCompletedNumbers),
         _prefs.setBool(kVibration, s.vibration),

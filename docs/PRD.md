@@ -44,7 +44,7 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 - **Pausar.** Ao sair do app, a partida pausa e é salva.
 - **Continuar.** Ao reabrir o app, a partida em andamento retoma de onde parou.
 - **Terminar.** Ao completar o tabuleiro, a tela mostra o tempo e a opção de nova partida.
-- **Configurar.** Pelo menu de configurações, a pessoa ajusta idioma, tema, destaque de erros, cronômetro, ocultar números e vibração.
+- **Configurar.** Pelo menu de configurações, a pessoa ajusta idioma, tema, destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números e vibração.
 
 ## Requisitos funcionais
 
@@ -56,8 +56,8 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF04 | Selecionar célula e inserir número pelo teclado na tela, em modo caneta | Essencial |
 | RF05 | Apagar qualquer número, definitivo ou de rascunho, para digitar de novo | Essencial |
 | RF06 | Desfazer e refazer ações sem limite | Essencial |
-| RF07 | Destacar linha, coluna e bloco 3×3 da célula selecionada | Essencial |
-| RF07a | Ao selecionar um número, destacar todas as suas ocorrências no tabuleiro | Essencial |
+| RF07 | Destacar linha, coluna e bloco 3×3 da célula selecionada, mesmo vazia (configurável) | Essencial |
+| RF07a | Ao selecionar um número, destacar todas as suas ocorrências no tabuleiro (configurável) | Essencial |
 | RF07b | Ocultar a tecla de um número quando os nove já estiverem corretamente colocados (configurável) | Importante |
 | RF08 | Dica que revela o valor de uma célula, sem limite de uso | Essencial |
 | RF09 | Modo rascunho: adicionar e remover candidatos, até os nove números, em cada célula | Essencial |
@@ -67,7 +67,7 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF12 | Salvar a partida automaticamente, retomada por botão na tela inicial (a confirmar) | Essencial |
 | RF13 | Tela de conclusão com tempo e opção de nova partida | Essencial |
 | RF14 | Nenhuma pontuação, moeda, conquista, ranking ou sequência. O contador de erros é apenas informativo | Essencial |
-| RF15 | Configurações: idioma, tema, destaque de erros, cronômetro, ocultar números, vibração e som | Importante |
+| RF15 | Configurações: idioma, tema, destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números, vibração e som | Importante |
 | RF16 | Ao escolher um nível com partida salva, pedir confirmação e apagar a partida anterior | Essencial |
 | RF17 | Interface em português e inglês, com detecção do idioma do celular | Essencial |
 
@@ -86,7 +86,7 @@ Não existe número provisório: todo número inserido é definitivo, e o rascun
 
 **Borracha.** Apaga o número de uma célula, seja definitivo ou de rascunho, para que o jogador possa digitar de novo. Os erros já contabilizados continuam contando.
 
-**Destaques.** Selecionar um número, em uma célula ou na tecla, destaca todas as suas ocorrências no tabuleiro (RF07a).
+**Destaques.** Selecionar um número, em uma célula ou na tecla, destaca todas as suas ocorrências no tabuleiro (RF07a). O destaque dura enquanto o número estiver selecionado: uma célula vazia não destaca número nenhum. Os destaques de números iguais e de linha, coluna e bloco podem ser desligados, cada um em separado, nas configurações.
 
 **Teclado.** Com a opção de ocultar números completos ligada, a tecla de um número some quando nove células com esse número estão corretamente preenchidas. A contagem considera apenas números corretos.
 
@@ -109,10 +109,10 @@ Não existe número provisório: todo número inserido é definitivo, e o rascun
 | RNF11 | Android 8 (API 26) ou superior | Build testado nessa versão |
 
 ## Telas
-- **Tela inicial.** Logo discreto, os quatro níveis em botões grandes e acesso às configurações. Se houver partida salva, a opção de continuar aparece em destaque.
+- **Tela inicial.** Logo discreto, os quatro níveis em botões grandes no fundo da tela e acesso às configurações. Se houver partida salva, a opção de continuar aparece em destaque.
 - **Tela de jogo.** Tabuleiro 9×9, teclado numérico, botões de lápis, borracha, dica, desfazer e refazer, e o cronômetro quando ativo.
 - **Tela de conclusão.** Tempo da partida e botões de nova partida e de voltar à tela inicial.
-- **Configurações.** Idioma, tema, destaque de erros, cronômetro, ocultar números completos, vibração e som.
+- **Configurações.** Idioma, tema, destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números completos, vibração e som.
 
 Sem menus laterais, abas ou telas intermediárias.
 
@@ -136,7 +136,7 @@ A arquitetura segue Clean Architecture simplificada, com as dependências aponta
 - **Cell:** valor, indicação de número fixo, números de lápis (candidatos) e se o número é provisório ou definitivo.
 - **Difficulty:** enum com o perfil de cada nível (faixa de pistas e técnicas exigidas), tratado como dado.
 - **GameSession:** tabuleiro, solução, nível, tempo acumulado, estado de pausa e pilha de desfazer.
-- **Settings:** idioma, tema, destaque de erros, cronômetro, ocultar números completos, vibração e som.
+- **Settings:** idioma, tema, destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números completos, vibração e som.
 
 Todas as entidades são imutáveis e alteradas por copyWith. Isso simplifica desfazer e refazer, facilita os testes e evita estados inconsistentes.
 

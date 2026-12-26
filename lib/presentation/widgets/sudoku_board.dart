@@ -51,8 +51,10 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
     });
     final state = ref.watch(gameControllerProvider);
     if (state == null) return const SizedBox.shrink();
-    final showErrors = ref.watch(
-      settingsControllerProvider.select((s) => s.highlightErrors),
+    final (showErrors, sameNumbers, units) = ref.watch(
+      settingsControllerProvider.select(
+        (s) => (s.highlightErrors, s.highlightSameNumbers, s.highlightUnits),
+      ),
     );
     final controller = ref.read(gameControllerProvider.notifier);
     final tokens = SudokuTokens.of(context);
@@ -90,9 +92,10 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                       ?.fontFamily,
                   // Pausado, sem seleção nem destaque (DS-08).
                   selected: session.isPaused ? null : state.selected,
-                  highlightNumber: session.isPaused
+                  highlightNumber: session.isPaused || !sameNumbers
                       ? null
                       : state.highlightNumber,
+                  highlightUnits: units,
                   showErrors: showErrors,
                   semanticLabelFor: labelFor,
                   onCellTap: controller.selectCell,

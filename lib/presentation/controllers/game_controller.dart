@@ -69,7 +69,7 @@ class GameState {
     required this.session,
     this.selected,
     this.pencil = false,
-    this.highlightNumber,
+    this.keypadNumber,
     this.event,
   });
 
@@ -81,8 +81,18 @@ class GameState {
   /// Modo rascunho (lápis) ligado.
   final bool pencil;
 
-  /// Número cujas ocorrências ficam destacadas (RF07a).
-  final int? highlightNumber;
+  /// Última tecla numérica tocada sem nenhuma célula selecionada.
+  final int? keypadNumber;
+
+  /// Número cujas ocorrências ficam destacadas (RF07a): o da célula
+  /// selecionada ou, sem seleção, o da tecla tocada. Uma célula vazia não
+  /// destaca número nenhum.
+  int? get highlightNumber {
+    final index = selected;
+    if (index == null) return keypadNumber;
+    final value = session.board[index].value;
+    return value == 0 ? null : value;
+  }
 
   /// Último evento da partida.
   final GameEvent? event;
@@ -91,16 +101,14 @@ class GameState {
     GameSession? session,
     int? Function()? selected,
     bool? pencil,
-    int? Function()? highlightNumber,
+    int? Function()? keypadNumber,
     GameEvent? event,
     bool clearEvent = false,
   }) => GameState(
     session: session ?? this.session,
     selected: selected != null ? selected() : this.selected,
     pencil: pencil ?? this.pencil,
-    highlightNumber: highlightNumber != null
-        ? highlightNumber()
-        : this.highlightNumber,
+    keypadNumber: keypadNumber != null ? keypadNumber() : this.keypadNumber,
     event: clearEvent ? null : event ?? this.event,
   );
 }
@@ -221,17 +229,11 @@ class GameController extends Notifier<GameState?> {
     unawaited(_saveNow());
   }
 
-  /// Seleciona a célula. Uma célula com número passa a destacar esse número;
-  /// uma vazia mantém o destaque atual, para conferir onde ele cabe (JE-05).
+  /// Seleciona a célula. O destaque passa a ser o do número dela, se houver.
   void selectCell(int index) {
     final st = state;
     if (st == null || st.session.isPaused) return;
-    final value = st.session.board[index].value;
-    state = st.copyWith(
-      selected: () => index,
-      highlightNumber: () => value == 0 ? st.highlightNumber : value,
-      clearEvent: true,
-    );
+    state = st.copyWith(selected: () => index, clearEvent: true);
   }
 
   /// Tecla numérica: insere (caneta) ou anota (lápis) na célula selecionada.
@@ -242,8 +244,8 @@ class GameController extends Notifier<GameState?> {
     final settings = ref.read(settingsControllerProvider);
     final feedback = ref.read(feedbackServiceProvider);
     final index = st.selected;
-    state = st.copyWith(highlightNumber: () => n);
     if (index == null) {
+      state = st.copyWith(keypadNumber: () => n);
       feedback.tap(settings);
       return;
     }
@@ -301,8 +303,6 @@ class GameController extends Notifier<GameState?> {
       return;
     }
     feedback.tap(settings);
-    // O número apagado deixa de ser destacado (QA-14).
-    state = st.copyWith(highlightNumber: () => null);
     _set(next, event: _event(GameEventKind.erased, index));
   }
 
@@ -323,10 +323,7 @@ class GameController extends Notifier<GameState?> {
     final index = result.index;
     if (index == null) return;
     ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
-    state = st.copyWith(
-      selected: () => index,
-      highlightNumber: () => result.session.board[index].value,
-    );
+    state = st.copyWith(selected: () => index);
     _set(result.session, event: _event(GameEventKind.hint, index));
   }
 
@@ -353,11 +350,7 @@ class GameController extends Notifier<GameState?> {
     }
     changed ??= notesOnly;
     if (changed != null) {
-      final value = next.board[changed].value;
-      state = st.copyWith(
-        selected: () => changed,
-        highlightNumber: () => value == 0 ? null : value,
-      );
+      state = st.copyWith(selected: () => changed);
     }
     _set(next, event: changed == null ? null : _event(k, changed));
   }
@@ -383,7 +376,7 @@ class GameController extends Notifier<GameState?> {
     state = st.copyWith(
       session: done,
       selected: () => null,
-      highlightNumber: () => null,
+      keypadNumber: () => null,
       pencil: false,
     );
     ref

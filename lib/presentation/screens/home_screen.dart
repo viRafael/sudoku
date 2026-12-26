@@ -12,7 +12,8 @@ import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 import 'package:sudoku/presentation/widgets/discard_dialog.dart';
 
-/// Tela inicial: os quatro níveis e, se houver partida salva, "Continuar".
+/// Tela inicial: os quatro níveis no fundo da tela e, se houver partida salva,
+/// "Continuar" no alto.
 class HomeScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -25,6 +26,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// Bloco dos níveis, no fundo da tela.
+  final GlobalKey _levelsKey = GlobalKey();
   bool _starting = false;
 
   /// Nível sendo gerado e se a geração já passou de 150 ms: só então a linha
@@ -74,6 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l.generationFailed),
+          margin: _aboveLevels(),
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
             label: l.tryAgain,
@@ -82,6 +86,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       );
     }
+  }
+
+  /// Margem que põe o aviso logo acima dos níveis, sem cobri-los. `null`
+  /// (posição padrão) se não houver espaço ali.
+  EdgeInsets? _aboveLevels() {
+    final box = _levelsKey.currentContext?.findRenderObject();
+    if (box is! RenderBox) return null;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final minRoom = MediaQuery.textScalerOf(context).scale(120);
+    if (top < minRoom) return null;
+    final bottom =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewPaddingOf(context).bottom -
+        top;
+    return EdgeInsets.fromLTRB(16, 8, 16, bottom + SudokuTokens.space3);
   }
 
   void _continue() {
@@ -98,67 +117,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            TopBar(
-              leading: Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Text(
-                  l.appTitle,
-                  style: TextStyle(
-                    fontSize: 18,
-                    height: 24 / 18,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
+        // Título e "Continuar" no alto; os níveis colados no fundo, perto do
+        // polegar. Se não couber tudo (fonte ampliada), a tela rola.
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TopBar(
+                      leading: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          l.appTitle,
+                          style: TextStyle(
+                            fontSize: 18,
+                            height: 24 / 18,
+                            fontWeight: FontWeight.w600,
+                            color: t.ink,
+                          ),
+                        ),
+                      ),
+                      trailing: IconAction(
+                        key: HomeScreen.settingsKey,
+                        icon: Icons.settings_outlined,
+                        tooltip: l.settings,
+                        onPressed: () => context.push(Routes.settings),
+                      ),
+                    ),
+                    const SizedBox(height: SudokuTokens.space3),
+                    if (active) ...[
+                      _ResumeCard(
+                        level: difficultyLabel(
+                          context,
+                          state.session.difficulty,
+                        ),
+                        time: formatElapsed(_controller.elapsed),
+                        onContinue: _starting ? null : _continue,
+                      ),
+                      const SizedBox(height: SudokuTokens.space3),
+                    ],
+                    const Spacer(),
+                    Column(
+                      key: _levelsKey,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                          // Título de seção para o leitor de tela (QA-13).
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              l.difficulty,
+                              style: TextStyle(
+                                fontSize: 18,
+                                height: 24 / 18,
+                                fontWeight: FontWeight.w600,
+                                color: t.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (!active)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                            child: Text(
+                              l.chooseLevel,
+                              style: SudokuTokens.caption.copyWith(
+                                color: t.inkMuted,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: SudokuTokens.space3),
+                        _LevelList(
+                          busy: _starting,
+                          loading: _slow ? _startingLevel : null,
+                          onSelect: _startLevel,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              trailing: IconAction(
-                key: HomeScreen.settingsKey,
-                icon: Icons.settings_outlined,
-                tooltip: l.settings,
-                onPressed: () => context.push(Routes.settings),
-              ),
-            ),
-            const SizedBox(height: SudokuTokens.space3),
-            if (active) ...[
-              _ResumeCard(
-                level: difficultyLabel(context, state.session.difficulty),
-                time: formatElapsed(_controller.elapsed),
-                onContinue: _starting ? null : _continue,
-              ),
-              const SizedBox(height: SudokuTokens.space3),
-            ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              // Título de seção para o leitor de tela (QA-13).
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l.difficulty,
-                  style: TextStyle(
-                    fontSize: 18,
-                    height: 24 / 18,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
-                ),
-              ),
-            ),
-            if (!active)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-                child: Text(
-                  l.chooseLevel,
-                  style: SudokuTokens.caption.copyWith(color: t.inkMuted),
-                ),
-              ),
-            const SizedBox(height: SudokuTokens.space3),
-            _LevelList(
-              busy: _starting,
-              loading: _slow ? _startingLevel : null,
-              onSelect: _startLevel,
             ),
           ],
         ),

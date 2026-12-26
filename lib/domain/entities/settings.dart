@@ -13,6 +13,8 @@ final class Settings {
     this.language = AppLanguage.system,
     this.theme = AppTheme.light,
     this.highlightErrors = true,
+    this.highlightSameNumbers = true,
+    this.highlightUnits = true,
     this.showTimer = true,
     this.hideCompletedNumbers = true,
     this.vibration = true,
@@ -27,6 +29,12 @@ final class Settings {
   final AppLanguage language;
   final AppTheme theme;
   final bool highlightErrors;
+
+  /// Destaca as ocorrências do número selecionado (RF07a).
+  final bool highlightSameNumbers;
+
+  /// Destaca a linha, a coluna e o bloco da célula selecionada (RF07).
+  final bool highlightUnits;
   final bool showTimer;
   final bool hideCompletedNumbers;
   final bool vibration;
@@ -36,6 +44,8 @@ final class Settings {
     AppLanguage? language,
     AppTheme? theme,
     bool? highlightErrors,
+    bool? highlightSameNumbers,
+    bool? highlightUnits,
     bool? showTimer,
     bool? hideCompletedNumbers,
     bool? vibration,
@@ -44,6 +54,8 @@ final class Settings {
     language: language ?? this.language,
     theme: theme ?? this.theme,
     highlightErrors: highlightErrors ?? this.highlightErrors,
+    highlightSameNumbers: highlightSameNumbers ?? this.highlightSameNumbers,
+    highlightUnits: highlightUnits ?? this.highlightUnits,
     showTimer: showTimer ?? this.showTimer,
     hideCompletedNumbers: hideCompletedNumbers ?? this.hideCompletedNumbers,
     vibration: vibration ?? this.vibration,
@@ -56,6 +68,8 @@ final class Settings {
       other.language == language &&
       other.theme == theme &&
       other.highlightErrors == highlightErrors &&
+      other.highlightSameNumbers == highlightSameNumbers &&
+      other.highlightUnits == highlightUnits &&
       other.showTimer == showTimer &&
       other.hideCompletedNumbers == hideCompletedNumbers &&
       other.vibration == vibration &&
@@ -66,6 +80,8 @@ final class Settings {
     language,
     theme,
     highlightErrors,
+    highlightSameNumbers,
+    highlightUnits,
     showTimer,
     hideCompletedNumbers,
     vibration,

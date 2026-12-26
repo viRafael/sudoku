@@ -16,6 +16,7 @@ class BoardPainter extends CustomPainter {
     required this.selected,
     required this.highlightNumber,
     required this.showErrors,
+    required this.highlightUnits,
     required this.semanticLabelFor,
     required this.onCellTap,
     this.pulseCell,
@@ -30,6 +31,9 @@ class BoardPainter extends CustomPainter {
   final int? selected;
   final int? highlightNumber;
   final bool showErrors;
+
+  /// Destaca a linha, a coluna e o bloco da célula selecionada (RF07).
+  final bool highlightUnits;
   final String Function(int index) semanticLabelFor;
   final ValueChanged<int> onCellTap;
 
@@ -63,7 +67,7 @@ class BoardPainter extends CustomPainter {
 
     // Destaques de fundo.
     for (var i = 0; i < Board.cellCount; i++) {
-      final color = _backgroundFor(i);
+      final color = backgroundFor(i);
       if (color == null) continue;
       canvas.drawRect(_rect(i, cell), fill..color = color);
     }
@@ -103,13 +107,17 @@ class BoardPainter extends CustomPainter {
     }
   }
 
-  Color? _backgroundFor(int i) {
+  /// Cor de fundo da célula [i], ou `null` se ela não tem destaque.
+  @visibleForTesting
+  Color? backgroundFor(int i) {
     if (i == selected) return tokens.selectedCell;
     final value = session.board[i].value;
     final hl = highlightNumber;
     if (hl != null && value == hl) return tokens.sameNumber;
     final sel = selected;
-    if (sel != null && Board.sharesUnit(sel, i)) return tokens.highlight;
+    if (highlightUnits && sel != null && Board.sharesUnit(sel, i)) {
+      return tokens.highlight;
+    }
     return null;
   }
 
@@ -246,6 +254,7 @@ class BoardPainter extends CustomPainter {
       oldDelegate.fontFamily != fontFamily ||
       oldDelegate.selected != selected ||
       oldDelegate.highlightNumber != highlightNumber ||
+      oldDelegate.highlightUnits != highlightUnits ||
       oldDelegate.showErrors != showErrors ||
       oldDelegate.pulseCell != pulseCell ||
       oldDelegate.pulse != pulse;

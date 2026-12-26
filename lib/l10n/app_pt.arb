@@ -53,6 +53,8 @@
   "themeDark": "Escuro",
   "themeSystem": "Do sistema",
   "highlightErrors": "Destacar erros",
+  "highlightSameNumbers": "Destacar números iguais",
+  "highlightUnits": "Destacar linha, coluna e bloco",
   "showTimer": "Mostrar cronômetro",
   "hideCompletedNumbers": "Ocultar números completos no teclado",
   "vibration": "Vibração",

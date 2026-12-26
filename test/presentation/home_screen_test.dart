@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
@@ -70,6 +71,52 @@ void main() {
     expect(find.text("Couldn't create the game."), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(GameScreen), findsNothing);
+    // O aviso fica acima dos níveis, sem cobri-los.
+    final notice = tester.getRect(find.text('Try again'));
+    expect(
+      notice.bottom,
+      lessThan(tester.getRect(find.text('Difficulty')).top),
+    );
+  });
+
+  for (final saved in [null, newSession()]) {
+    final tag = saved == null ? 'sem' : 'com';
+    testWidgets('$tag partida salva: níveis no fundo, acima da barra', (
+      tester,
+    ) async {
+      await Harness(saved: saved).pump(tester);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      await tester.pumpAndSettle();
+      final last = tester.getRect(
+        find.byKey(HomeScreen.levelKey(Difficulty.expert)),
+      );
+      expect(last.bottom, 844 - 24 - 16);
+      expect(tester.getRect(find.text('Sudoku')).top, lessThan(60));
+      if (saved != null) {
+        expect(
+          tester.getRect(find.byKey(HomeScreen.continueKey)).bottom,
+          lessThan(200),
+        );
+      }
+    });
+  }
+
+  testWidgets('tela baixa com fonte 2×: rola até o último nível', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final h = Harness(saved: newSession());
+    await h.pump(tester);
+    tester.view.physicalSize = const Size(360, 480);
+    await tester.pumpAndSettle();
+    final expert = find.byKey(HomeScreen.levelKey(Difficulty.expert));
+    expect(tester.getRect(expert).bottom, greaterThan(480));
+    await tester.ensureVisible(expert);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(expert).bottom, lessThanOrEqualTo(480));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('em português quando configurado', (tester) async {

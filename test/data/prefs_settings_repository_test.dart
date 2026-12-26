@@ -20,6 +20,8 @@ void main() {
       language: AppLanguage.english,
       theme: AppTheme.system,
       highlightErrors: false,
+      highlightSameNumbers: false,
+      highlightUnits: false,
       showTimer: false,
       hideCompletedNumbers: false,
       vibration: false,

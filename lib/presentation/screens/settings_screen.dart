@@ -6,7 +6,7 @@ import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
-/// Configurações: idioma, tema, erros, cronômetro, teclado, vibração e som.
+/// Configurações: idioma, tema, destaques, cronômetro, teclado, vibração e som.
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -60,6 +60,19 @@ class SettingsScreen extends ConsumerWidget {
                   label: l.highlightErrors,
                   value: s.highlightErrors,
                   onChanged: (v) => set((x) => x.copyWith(highlightErrors: v)),
+                ),
+                _SwitchRow(
+                  name: 'highlightSameNumbers',
+                  label: l.highlightSameNumbers,
+                  value: s.highlightSameNumbers,
+                  onChanged: (v) =>
+                      set((x) => x.copyWith(highlightSameNumbers: v)),
+                ),
+                _SwitchRow(
+                  name: 'highlightUnits',
+                  label: l.highlightUnits,
+                  value: s.highlightUnits,
+                  onChanged: (v) => set((x) => x.copyWith(highlightUnits: v)),
                 ),
                 _SwitchRow(
                   name: 'showTimer',

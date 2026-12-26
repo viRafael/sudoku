@@ -145,6 +145,8 @@
   "themeDark": "Dark",
   "themeSystem": "System default",
   "highlightErrors": "Highlight mistakes",
+  "highlightSameNumbers": "Highlight matching numbers",
+  "highlightUnits": "Highlight row, column and box",
   "showTimer": "Show timer",
   "hideCompletedNumbers": "Hide completed numbers on the keypad",
   "vibration": "Vibration",
