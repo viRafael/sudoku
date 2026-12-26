@@ -22,6 +22,9 @@ class BoardPainter extends CustomPainter {
     required this.onCellTap,
     this.conflicts = const {},
     this.focusUnit,
+    this.enterCell,
+    this.enterScale = 1,
+    this.selectScale = 1,
     this.pulseCell,
     this.pulse = 0,
   });
@@ -45,6 +48,13 @@ class BoardPainter extends CustomPainter {
 
   /// Linha (0 a 8), coluna (9 a 17) ou bloco (18 a 26) contornado pela dica.
   final int? focusUnit;
+
+  /// Célula cujo número está entrando, e a escala (0,9 a 1) dele.
+  final int? enterCell;
+  final double enterScale;
+
+  /// Escala (0,9 a 1) do quadrado da seleção, ao mudar de célula.
+  final double selectScale;
 
   /// Célula que acabou de mudar por dica, desfazer ou refazer, e a
   /// intensidade (0 a 1) do anel que a marca por um instante (NU-12).
@@ -81,7 +91,8 @@ class BoardPainter extends CustomPainter {
     for (var i = 0; i < Board.cellCount; i++) {
       final color = backgroundFor(i);
       if (color == null) continue;
-      canvas.drawRect(_rect(i, cell), fill..color = color);
+      final rect = i == selected ? _selectedRect(i, cell) : _rect(i, cell);
+      canvas.drawRect(rect, fill..color = color);
     }
 
     _drawGrid(canvas, size, cell);
@@ -90,7 +101,7 @@ class BoardPainter extends CustomPainter {
     final sel = selected;
     if (sel != null) {
       canvas.drawRect(
-        _rect(sel, cell).deflate(1),
+        _selectedRect(sel, cell).deflate(1),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
@@ -197,7 +208,17 @@ class BoardPainter extends CustomPainter {
       decorationColor: color,
       decorationThickness: 2,
     );
-    _drawText(canvas, '${c.value}', style, _rect(i, cell).center);
+    final center = _rect(i, cell).center;
+    if (i != enterCell || enterScale == 1) {
+      _drawText(canvas, '${c.value}', style, center);
+      return;
+    }
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..scale(enterScale);
+    _drawText(canvas, '${c.value}', style, Offset.zero);
+    canvas.restore();
   }
 
   /// Triângulo no canto: o número repetido não depende só da cor de fundo.
@@ -264,6 +285,9 @@ class BoardPainter extends CustomPainter {
       ..dispose();
   }
 
+  Rect _selectedRect(int i, double cell) =>
+      _rect(i, cell).deflate(cell * (1 - selectScale) / 2);
+
   static Rect _unitRect(int unit, double cell) {
     final n = unit % 9;
     return switch (unit ~/ 9) {
@@ -311,6 +335,9 @@ class BoardPainter extends CustomPainter {
       oldDelegate.showErrors != showErrors ||
       !setEquals(oldDelegate.conflicts, conflicts) ||
       oldDelegate.focusUnit != focusUnit ||
+      oldDelegate.enterCell != enterCell ||
+      oldDelegate.enterScale != enterScale ||
+      oldDelegate.selectScale != selectScale ||
       oldDelegate.pulseCell != pulseCell ||
       oldDelegate.pulse != pulse;
 

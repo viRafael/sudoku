@@ -11,7 +11,8 @@ import 'package:sudoku/presentation/widgets/board_painter.dart';
 /// convertido em índice de célula pela posição.
 ///
 /// Depois de uma dica, desfazer ou refazer, um anel marca por um instante a
-/// célula que mudou (NU-12).
+/// célula que mudou (NU-12). O número que entra e o quadrado da seleção crescem
+/// de 90% a 100% em 120 ms. Nada disso anima se o sistema pede menos animação.
 class SudokuBoard extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -22,14 +23,37 @@ class SudokuBoard extends ConsumerStatefulWidget {
 }
 
 class _SudokuBoardState extends ConsumerState<SudokuBoard>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
   int? _pulseCell;
 
+  // Paradas no fim: escala 1.
+  late final AnimationController _enter = _quick();
+  late final AnimationController _select = _quick();
+  int? _enterCell;
+
+  AnimationController _quick() => AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+    value: 1,
+  );
+
+  static double _scale(AnimationController c) =>
+      0.9 + 0.1 * Curves.easeOut.transform(c.value);
+
   static const Set<GameEventKind> _pulsing = {
+    GameEventKind.hint,
+    GameEventKind.undone,
+    GameEventKind.redone,
+  };
+
+  /// Eventos que podem pôr um número na célula.
+  static const Set<GameEventKind> _entering = {
+    GameEventKind.placed,
+    GameEventKind.mistake,
     GameEventKind.hint,
     GameEventKind.undone,
     GameEventKind.redone,
@@ -38,17 +62,29 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
   @override
   void dispose() {
     _pulse.dispose();
+    _enter.dispose();
+    _select.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(gameControllerProvider.select((s) => s?.event), (_, event) {
-      if (event == null || !_pulsing.contains(event.kind)) return;
+      final cell = event?.cell;
+      if (event == null || cell == null) return;
       if (MediaQuery.disableAnimationsOf(context)) return;
-      if (event.cell == null) return;
-      setState(() => _pulseCell = event.cell);
-      _pulse.forward(from: 0);
+      if (_entering.contains(event.kind)) {
+        setState(() => _enterCell = cell);
+        _enter.forward(from: 0);
+      }
+      if (_pulsing.contains(event.kind)) {
+        setState(() => _pulseCell = cell);
+        _pulse.forward(from: 0);
+      }
+    });
+    ref.listen(gameControllerProvider.select((s) => s?.selected), (_, cell) {
+      if (cell == null || MediaQuery.disableAnimationsOf(context)) return;
+      _select.forward(from: 0);
     });
     final state = ref.watch(gameControllerProvider);
     if (state == null) return const SizedBox.shrink();
@@ -93,7 +129,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
               if (index != null) controller.selectCell(index);
             },
             child: AnimatedBuilder(
-              animation: _pulse,
+              animation: Listenable.merge([_pulse, _enter, _select]),
               builder: (context, _) => CustomPaint(
                 size: size,
                 painter: BoardPainter(
@@ -114,6 +150,9 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                   showErrors: showErrors,
                   semanticLabelFor: labelFor,
                   onCellTap: controller.selectCell,
+                  enterCell: _enterCell,
+                  enterScale: _scale(_enter),
+                  selectScale: _scale(_select),
                   pulseCell: _pulseCell,
                   pulse: _pulse.isAnimating
                       ? Curves.easeOut.transform(1 - _pulse.value)

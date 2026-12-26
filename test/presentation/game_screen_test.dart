@@ -379,6 +379,37 @@ void main() {
     expect(h.container(tester).read(gameControllerProvider)!.clue, isNull);
   });
 
+  testWidgets('número e seleção crescem de 90% a 100% em 120 ms', (
+    tester,
+  ) async {
+    await openGame(tester);
+    await tapCell(tester, 2);
+    expect(boardPainter(tester).selectScale, closeTo(0.9, 0.001));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(boardPainter(tester).selectScale, 1);
+
+    await press(tester, NumberPad.keyFor(4));
+    expect(boardPainter(tester).enterCell, 2);
+    expect(boardPainter(tester).enterScale, closeTo(0.9, 0.001));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(boardPainter(tester).enterScale, inExclusiveRange(0.9, 1));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(boardPainter(tester).enterScale, 1);
+  });
+
+  testWidgets('sem animação quando o sistema pede menos movimento', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await openGame(tester);
+    await tapCell(tester, 2);
+    expect(boardPainter(tester).selectScale, 1);
+    await press(tester, NumberPad.keyFor(4));
+    expect(boardPainter(tester).enterScale, 1);
+  });
+
   group('número primeiro', () {
     const mode = Settings(numberFirst: true);
     GameState read(WidgetTester tester, Harness h) =>

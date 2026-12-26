@@ -173,7 +173,6 @@ são bons pontos de partida.
 **Ideias**
 
 - [#12](https://github.com/viRafael/sudoku/issues/12) Mostrar o tabuleiro resolvido na tela de conclusão
-- [#14](https://github.com/viRafael/sudoku/issues/14) Animar a entrada do número
 - [#15](https://github.com/viRafael/sudoku/issues/15) Cores dinâmicas do Material You como opção
 - [#17](https://github.com/viRafael/sudoku/issues/17) Testes de integração num emulador no CI
 
