@@ -265,5 +265,48 @@
         "type": "int"
       }
     }
-  }
+  },
+  "twoStepHints": "Two-step hints",
+  "hintTechnique": "{technique, select, mistake{A wrong number} hiddenSingleBox{A number fits in only one cell} hiddenSingleLine{A number fits in only one cell} nakedSingle{A cell accepts only one number} pointing{Pointing} claiming{Claiming} nakedPair{Naked pair} xWing{X-Wing} hiddenPair{Hidden pair} nakedTriple{Naked triple} swordfish{Swordfish} hiddenTriple{Hidden triple} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} contradiction{Contradiction} other{}}",
+  "@hintTechnique": {
+    "placeholders": {
+      "technique": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAtRow": "{technique}: look at row {n}",
+  "@hintAtRow": {
+    "placeholders": {
+      "technique": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hintAtColumn": "{technique}: look at column {n}",
+  "@hintAtColumn": {
+    "placeholders": {
+      "technique": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hintAtBox": "{technique}: look at box {n}",
+  "@hintAtBox": {
+    "placeholders": {
+      "technique": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hintAgain": "Tap Hint again to see the number"
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:sudoku/data/services/engine_puzzle_generator.dart';
+import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
@@ -21,6 +22,7 @@ List<Override> appOverrides({
   gameRepositoryProvider.overrideWithValue(games),
   settingsRepositoryProvider.overrideWithValue(settingsRepository),
   puzzleGeneratorProvider.overrideWithValue(const EnginePuzzleGenerator()),
+  techniqueFinderProvider.overrideWithValue(const EngineTechniqueFinder()),
   initialSettingsProvider.overrideWithValue(settings),
   initialGameProvider.overrideWithValue(saved),
 ];

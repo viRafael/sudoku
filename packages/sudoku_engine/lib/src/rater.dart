@@ -99,6 +99,32 @@ final class Rating {
       '${isSolved ? 'resolvido' : 'travado'})';
 }
 
+/// Próximo passo de quem resolve o tabuleiro com a técnica mais simples.
+@immutable
+final class NextStep {
+  /// Cria um passo.
+  const new({
+    required this.technique,
+    required this.unit,
+    required this.cell,
+    required this.value,
+  });
+
+  /// Primeira técnica a aplicar.
+  final Technique technique;
+
+  /// Onde olhar: 0 a 8 são as linhas, 9 a 17 as colunas e 18 a 26 os blocos.
+  /// Em técnicas espalhadas pelo tabuleiro, é uma das unidades envolvidas.
+  final int unit;
+
+  /// Primeira célula que se resolve a partir de [technique]. Se ela só tira
+  /// candidatos, pode haver outros passos no meio.
+  final int cell;
+
+  /// Número de [cell].
+  final int value;
+}
+
 /// Avalia a dificuldade de um puzzle resolvendo-o como uma pessoa.
 ///
 /// Em cada passo aplica a técnica mais simples que faz progresso (coloca um
@@ -145,6 +171,40 @@ class Rater {
       isSolved: true,
       steps: Map.unmodifiable(steps),
     );
+  }
+
+  /// Próximo passo a partir de [cells], ou `null` se o tabuleiro estiver
+  /// completo, tiver conflito ou as técnicas conhecidas não bastarem.
+  NextStep? nextStep(List<int> cells) {
+    checkShape(cells);
+    final state = _State.fromGivens(cells);
+    if (state == null) return null;
+    Technique? first;
+    var unit = -1;
+    while (!state.isSolved && !state.isBroken) {
+      Technique? used;
+      for (final t in Technique.values) {
+        if (state.apply(t)) {
+          used = t;
+          break;
+        }
+      }
+      if (used == null) return null;
+      if (first == null) {
+        first = used;
+        unit = state.lastUnit;
+      }
+      final cell = state.lastPlaced;
+      if (cell >= 0) {
+        return NextStep(
+          technique: first,
+          unit: unit,
+          cell: cell,
+          value: state.values[cell],
+        );
+      }
+    }
+    return null;
   }
 
   /// Indica se [cells] pode ser resolvido apenas com singles. Tabuleiros com
@@ -197,6 +257,12 @@ final class _State {
   final Uint8List values;
   final Uint16List cand;
 
+  /// Unidade em que a última técnica foi aplicada (índice em [units]).
+  int lastUnit = -1;
+
+  /// Célula preenchida pela última técnica, ou -1 se ela só tirou candidatos.
+  int lastPlaced = -1;
+
   _State clone() =>
       _State._(Uint8List.fromList(values), Uint16List.fromList(cand));
 
@@ -243,7 +309,12 @@ final class _State {
     return true;
   }
 
-  bool apply(Technique t) => switch (t) {
+  bool apply(Technique t) {
+    lastPlaced = -1;
+    return _apply(t);
+  }
+
+  bool _apply(Technique t) => switch (t) {
     Technique.hiddenSingleBox => _hiddenSingle(18, 27),
     Technique.hiddenSingleLine => _hiddenSingle(0, 18),
     Technique.nakedSingle => _nakedSingle(),
@@ -281,6 +352,8 @@ final class _State {
         }
         if (hits == 1) {
           place(where, v);
+          lastUnit = u;
+          lastPlaced = where;
           return true;
         }
       }
@@ -292,6 +365,8 @@ final class _State {
     for (var i = 0; i < cellCount; i++) {
       if (values[i] == 0 && bitCount[cand[i]] == 1) {
         place(i, lowestValue(cand[i]));
+        lastUnit = 18 + boxOf[i];
+        lastPlaced = i;
         return true;
       }
     }
@@ -322,7 +397,10 @@ final class _State {
             if (boxOf[i] != b - 18) changed |= eliminate(i, bit);
           }
         }
-        if (changed) return true;
+        if (changed) {
+          lastUnit = b;
+          return true;
+        }
       }
     }
     return false;
@@ -341,14 +419,18 @@ final class _State {
           final inLine = u < 9 ? rowOf[i] == u : colOf[i] == u - 9;
           if (!inLine) changed |= eliminate(i, bit);
         }
-        if (changed) return true;
+        if (changed) {
+          lastUnit = u;
+          return true;
+        }
       }
     }
     return false;
   }
 
   bool _nakedSubset(int k) {
-    for (final unit in units) {
+    for (var u = 0; u < units.length; u++) {
+      final unit = units[u];
       final open = [
         for (final i in unit)
           if (values[i] == 0 && bitCount[cand[i]] <= k) i,
@@ -364,14 +446,18 @@ final class _State {
         for (final i in unit) {
           if (!combo.contains(i)) changed |= eliminate(i, union);
         }
-        if (changed) return true;
+        if (changed) {
+          lastUnit = u;
+          return true;
+        }
       }
     }
     return false;
   }
 
   bool _hiddenSubset(int k) {
-    for (final unit in units) {
+    for (var u = 0; u < units.length; u++) {
+      final unit = units[u];
       final placed = unit.fold(
         0,
         (m, i) => values[i] == 0 ? m : m | bitOf(values[i]),
@@ -393,7 +479,10 @@ final class _State {
         for (final i in cells) {
           changed |= eliminate(i, ~mask & allCandidates);
         }
-        if (changed) return true;
+        if (changed) {
+          lastUnit = u;
+          return true;
+        }
       }
     }
     return false;
@@ -439,7 +528,10 @@ final class _State {
               if (!lines.contains(line)) changed |= eliminate(i, bit);
             }
           }
-          if (changed) return true;
+          if (changed) {
+            lastUnit = byRow ? lines.first : 9 + lines.first;
+            return true;
+          }
         }
       }
     }
@@ -485,7 +577,10 @@ final class _State {
                     cross(roofA) == cross(roofB)) {
                   continue;
                 }
-                if (_eliminateSeenByBoth(roofA, roofB, bit)) return true;
+                if (_eliminateSeenByBoth(roofA, roofB, bit)) {
+                  lastUnit = byRow ? rowOf[baseA] : 9 + colOf[baseA];
+                  return true;
+                }
               }
             }
           }
@@ -511,7 +606,10 @@ final class _State {
               if (cells.length != 4 || boxOf[rowEnd] != boxOf[colEnd]) {
                 continue;
               }
-              if (_eliminateSeenByBoth(rowFar, colFar, bit)) return true;
+              if (_eliminateSeenByBoth(rowFar, colFar, bit)) {
+                lastUnit = rowOf[rowEnd];
+                return true;
+              }
             }
           }
         }
@@ -547,7 +645,10 @@ final class _State {
               changed |= eliminate(i, z);
             }
           }
-          if (changed) return true;
+          if (changed) {
+            lastUnit = 18 + boxOf[pivot];
+            return true;
+          }
         }
       }
     }
@@ -580,7 +681,10 @@ final class _State {
               changed |= eliminate(i, z);
             }
           }
-          if (changed) return true;
+          if (changed) {
+            lastUnit = 18 + boxOf[pivot];
+            return true;
+          }
         }
       }
     }
@@ -599,6 +703,7 @@ final class _State {
         final trial = clone()..place(i, v);
         if (trial._propagateSingles()) {
           eliminate(i, bitOf(v));
+          lastUnit = 18 + boxOf[i];
           return true;
         }
       }

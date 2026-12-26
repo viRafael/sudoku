@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/app/app.dart';
+import 'package:sudoku/domain/entities/hint_clue.dart';
+import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/board_painter.dart';
@@ -22,6 +24,23 @@ void main() {
     expect(BoardPainter.cellAt(const Offset(180, 180), size), 40);
     expect(BoardPainter.cellAt(const Offset(-1, 10), size), isNull);
     expect(BoardPainter.cellAt(const Offset(10, 360), size), isNull);
+  });
+
+  test('toda técnica da dica tem nome nos dois idiomas', () {
+    for (final locale in const [Locale('en'), Locale('pt', 'BR')]) {
+      final l = lookupAppLocalizations(locale);
+      for (final t in HintTechnique.values) {
+        expect(l.hintTechnique(t.name), isNotEmpty, reason: '$locale $t');
+      }
+    }
+    final l = lookupAppLocalizations(const Locale('pt', 'BR'));
+    String at(int unit) => describeClue(
+      l,
+      HintClue(technique: HintTechnique.pointing, unit: unit, cell: 0),
+    );
+    expect(at(2), 'Pointing: olhe a linha 3');
+    expect(at(13), 'Pointing: olhe a coluna 5');
+    expect(at(21), 'Pointing: olhe o bloco 4');
   });
 
   test('formatElapsed', () {

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/app/app.dart';
+import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/presentation/di.dart';
@@ -61,6 +62,9 @@ class Harness {
           gameRepositoryProvider.overrideWithValue(gameRepo),
           settingsRepositoryProvider.overrideWithValue(settingsRepo),
           puzzleGeneratorProvider.overrideWithValue(generator),
+          techniqueFinderProvider.overrideWithValue(
+            const EngineTechniqueFinder(),
+          ),
           clockProvider.overrideWithValue(clock),
           feedbackServiceProvider.overrideWithValue(feedback),
           initialSettingsProvider.overrideWithValue(settingsRepo.stored),

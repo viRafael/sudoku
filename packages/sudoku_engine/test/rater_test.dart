@@ -84,6 +84,38 @@ void main() {
       }
     });
 
+    test('nextStep resolve o puzzle inteiro, passo a passo', () {
+      final profile = GenerationProfile(minClues: 22, maxClues: 26);
+      for (var seed = 0; seed < 60; seed++) {
+        final p = const Generator().generate(profile, random: Random(seed));
+        if (!rater.rate(p.givens).isSolved) continue;
+        final cells = List<int>.of(p.givens);
+        while (cells.contains(0)) {
+          final step = rater.nextStep(cells)!;
+          expect(cells[step.cell], 0);
+          expect(step.value, p.solution[step.cell]);
+          expect(step.unit, inInclusiveRange(0, 26));
+          if (step.technique.index <= Technique.nakedSingle.index) {
+            final inUnit = switch (step.unit ~/ 9) {
+              0 => step.cell ~/ 9,
+              1 => step.cell % 9,
+              _ => (step.cell ~/ 27) * 3 + step.cell % 9 ~/ 3,
+            };
+            expect(inUnit, step.unit % 9, reason: 'a célula está na unidade');
+          }
+          cells[step.cell] = step.value;
+        }
+        expect(rater.nextStep(cells), isNull);
+      }
+    });
+
+    test('nextStep: tabuleiro com conflito não tem passo', () {
+      final cells = List<int>.filled(81, 0)
+        ..[0] = 5
+        ..[1] = 5;
+      expect(rater.nextStep(cells), isNull);
+    });
+
     test('nenhuma técnica elimina o valor certo, em 400 puzzles difíceis', () {
       // Puzzles com poucas pistas e sem limite de nota: exercitam todas
       // as técnicas, inclusive a contradição.

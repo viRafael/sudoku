@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
+import 'package:sudoku/domain/usecases/explain_hint.dart';
 import 'package:sudoku/domain/usecases/fill_notes.dart';
 import 'package:sudoku/domain/usecases/pause_game.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
@@ -30,6 +32,9 @@ enum GameEventKind {
   notesFilled,
   erased,
   hint,
+
+  /// Primeiro passo da dica: a técnica e onde olhar.
+  hintClue,
   undone,
   redone,
 
@@ -73,6 +78,7 @@ class GameState {
     this.pencil = false,
     this.keypadNumber,
     this.pinnedNumber,
+    this.clue,
     this.event,
   });
 
@@ -101,6 +107,10 @@ class GameState {
     return value == 0 ? null : value;
   }
 
+  /// Explicação à espera do segundo toque em Dica. Some quando o tabuleiro
+  /// muda.
+  final HintClue? clue;
+
   /// Último evento da partida.
   final GameEvent? event;
 
@@ -110,6 +120,7 @@ class GameState {
     bool? pencil,
     int? Function()? keypadNumber,
     int? Function()? pinnedNumber,
+    HintClue? Function()? clue,
     GameEvent? event,
     bool clearEvent = false,
   }) => GameState(
@@ -118,6 +129,7 @@ class GameState {
     pencil: pencil ?? this.pencil,
     keypadNumber: keypadNumber != null ? keypadNumber() : this.keypadNumber,
     pinnedNumber: pinnedNumber != null ? pinnedNumber() : this.pinnedNumber,
+    clue: clue != null ? clue() : this.clue,
     event: clearEvent ? null : event ?? this.event,
   );
 }
@@ -372,13 +384,30 @@ class GameController extends Notifier<GameState?> {
     _set(next, event: _event(GameEventKind.notesFilled, null));
   }
 
+  /// Revela um número. Com a dica em dois passos, o primeiro toque só diz a
+  /// técnica e onde olhar; o segundo revela o número a que ela leva.
   void hint() {
     final st = state;
     if (st == null) return;
-    final result = const RequestHint()(st.session, selected: st.selected);
+    final settings = ref.read(settingsControllerProvider);
+    if (settings.twoStepHints && st.clue == null) {
+      final clue = ExplainHint(ref.read(techniqueFinderProvider))(st.session);
+      if (clue != null) {
+        ref.read(feedbackServiceProvider).tap(settings);
+        state = st.copyWith(
+          clue: () => clue,
+          event: _event(GameEventKind.hintClue, null),
+        );
+        return;
+      }
+    }
+    final result = const RequestHint()(
+      st.session,
+      selected: st.clue?.cell ?? st.selected,
+    );
     final index = result.index;
     if (index == null) return;
-    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
+    ref.read(feedbackServiceProvider).tap(settings);
     state = st.copyWith(selected: () => index);
     _set(result.session, event: _event(GameEventKind.hint, index));
   }
@@ -444,6 +473,7 @@ class GameController extends Notifier<GameState?> {
     state = st.copyWith(
       session: next,
       event: event,
+      clue: () => null,
       // Os nove já estão no tabuleiro: não há mais onde colocar.
       pinnedNumber: done ? () => null : null,
     );
@@ -459,6 +489,7 @@ class GameController extends Notifier<GameState?> {
       selected: () => null,
       keypadNumber: () => null,
       pinnedNumber: () => null,
+      clue: () => null,
       pencil: false,
     );
     ref

@@ -10,6 +10,8 @@ Motor de Sudoku 9×9 em Dart puro, sem Flutter.
   usada. São 16 técnicas, de hidden single no bloco (1,2) a contradição de um
   nível (7,0), passando por pointing, pares e trios, X-Wing, Swordfish,
   Skyscraper, 2-String Kite, XY-Wing e XYZ-Wing. O que não resolve recebe 10.
+- `Rater.nextStep`: a próxima técnica a aplicar, a linha, coluna ou bloco onde
+  olhar e a primeira célula que se resolve a partir dela.
 - `Generator`: cria uma solução aleatória (com bandas, pilhas, linhas e colunas
   embaralhadas, para não haver viés de posição) e remove pistas em ordem
   aleatória mantendo a solução única. Ao chegar à meta de pistas sorteada, avalia

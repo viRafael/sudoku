@@ -342,6 +342,43 @@ void main() {
     expect(undone.session.canUndo, isFalse);
   });
 
+  testWidgets('dica em dois passos: técnica primeiro, valor depois', (
+    tester,
+  ) async {
+    final h = await openGame(
+      tester,
+      settings: const Settings(twoStepHints: true),
+    );
+    GameState read() => h.container(tester).read(gameControllerProvider)!;
+    await press(tester, GameToolbar.hintKey);
+    final clue = read().clue!;
+    expect(read().session.canUndo, isFalse, reason: 'nada revelado');
+    expect(read().session.hintsUsed, 0);
+    expect(boardPainter(tester).focusUnit, clue.unit);
+    expect(find.textContaining('Tap Hint again'), findsOneWidget);
+
+    await press(tester, GameToolbar.hintKey);
+    final s = read().session;
+    expect(s.board[clue.cell].value, s.solution[clue.cell]);
+    expect(s.hintsUsed, 1);
+    expect(read().clue, isNull);
+    expect(boardPainter(tester).focusUnit, isNull);
+  });
+
+  testWidgets('dica em dois passos: uma jogada descarta a explicação', (
+    tester,
+  ) async {
+    final h = await openGame(
+      tester,
+      settings: const Settings(twoStepHints: true),
+    );
+    await press(tester, GameToolbar.hintKey);
+    await tapCell(tester, 2);
+    expect(h.container(tester).read(gameControllerProvider)!.clue, isNotNull);
+    await press(tester, NumberPad.keyFor(4));
+    expect(h.container(tester).read(gameControllerProvider)!.clue, isNull);
+  });
+
   group('número primeiro', () {
     const mode = Settings(numberFirst: true);
     GameState read(WidgetTester tester, Harness h) =>

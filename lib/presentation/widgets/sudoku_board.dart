@@ -110,6 +110,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                       : state.highlightNumber,
                   highlightUnits: units,
                   conflicts: conflicts,
+                  focusUnit: session.isPaused ? null : state.clue?.unit,
                   showErrors: showErrors,
                   semanticLabelFor: labelFor,
                   onCellTap: controller.selectCell,

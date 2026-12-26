@@ -256,6 +256,8 @@ class _StatusLine extends ConsumerWidget {
       text = event.kind == GameEventKind.rejectedGiven
           ? l.givenCell
           : l.filledCell;
+    } else if (state.clue case final clue?) {
+      text = '${describeClue(l, clue)}\n${l.hintAgain}';
     } else if (state.pencil) {
       text = l.pencilOn;
       canFill = true;
@@ -277,7 +279,7 @@ class _StatusLine extends ConsumerWidget {
               child: Text(
                 text,
                 key: lineKey,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: caption,
@@ -323,6 +325,10 @@ class _Announcer extends ConsumerWidget {
         final text = switch (event.kind) {
           GameEventKind.undone => l.moveUndone,
           GameEventKind.redone => l.moveRedone,
+          GameEventKind.hintClue =>
+            st.clue == null
+                ? l.hint
+                : '${describeClue(l, st.clue!)}. ${l.hintAgain}',
           _ => l.notesFilled,
         };
         unawaited(
@@ -356,7 +362,9 @@ class _Announcer extends ConsumerWidget {
               ? l.moveWrong(value, row, col)
               : l.movePlaced(value, row, col),
         ),
-        GameEventKind.noted || GameEventKind.notesFilled => describe(),
+        GameEventKind.noted ||
+        GameEventKind.notesFilled ||
+        GameEventKind.hintClue => describe(),
         GameEventKind.erased => l.moveErased(row, col),
         GameEventKind.hint => l.hintPlaced(value, row, col),
         GameEventKind.undone => '${l.moveUndone}. ${describe()}',

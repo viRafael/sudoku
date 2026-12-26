@@ -100,6 +100,12 @@ class SettingsScreen extends ConsumerWidget {
                   value: s.numberFirst,
                   onChanged: (v) => set((x) => x.copyWith(numberFirst: v)),
                 ),
+                _SwitchRow(
+                  name: 'twoStepHints',
+                  label: l.twoStepHints,
+                  value: s.twoStepHints,
+                  onChanged: (v) => set((x) => x.copyWith(twoStepHints: v)),
+                ),
               ],
             ),
             const SizedBox(height: 20),

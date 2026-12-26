@@ -17,6 +17,7 @@ final class Settings {
     this.highlightUnits = true,
     this.showTimer = true,
     this.hideCompletedNumbers = true,
+    this.twoStepHints = false,
     this.numberFirst = false,
     this.highlightConflicts = false,
     this.vibration = true,
@@ -40,6 +41,9 @@ final class Settings {
   final bool showTimer;
   final bool hideCompletedNumbers;
 
+  /// Dica em dois passos: primeiro a técnica e onde olhar, depois o valor.
+  final bool twoStepHints;
+
   /// Modo "número primeiro": a tecla prende o número, e cada toque numa célula
   /// vazia o coloca ali.
   final bool numberFirst;
@@ -58,6 +62,7 @@ final class Settings {
     bool? highlightUnits,
     bool? showTimer,
     bool? hideCompletedNumbers,
+    bool? twoStepHints,
     bool? numberFirst,
     bool? highlightConflicts,
     bool? vibration,
@@ -70,6 +75,7 @@ final class Settings {
     highlightUnits: highlightUnits ?? this.highlightUnits,
     showTimer: showTimer ?? this.showTimer,
     hideCompletedNumbers: hideCompletedNumbers ?? this.hideCompletedNumbers,
+    twoStepHints: twoStepHints ?? this.twoStepHints,
     numberFirst: numberFirst ?? this.numberFirst,
     highlightConflicts: highlightConflicts ?? this.highlightConflicts,
     vibration: vibration ?? this.vibration,
@@ -86,6 +92,7 @@ final class Settings {
       other.highlightUnits == highlightUnits &&
       other.showTimer == showTimer &&
       other.hideCompletedNumbers == hideCompletedNumbers &&
+      other.twoStepHints == twoStepHints &&
       other.numberFirst == numberFirst &&
       other.highlightConflicts == highlightConflicts &&
       other.vibration == vibration &&
@@ -100,6 +107,7 @@ final class Settings {
     highlightUnits,
     showTimer,
     hideCompletedNumbers,
+    twoStepHints,
     numberFirst,
     highlightConflicts,
     vibration,

@@ -21,6 +21,7 @@ class BoardPainter extends CustomPainter {
     required this.semanticLabelFor,
     required this.onCellTap,
     this.conflicts = const {},
+    this.focusUnit,
     this.pulseCell,
     this.pulse = 0,
   });
@@ -41,6 +42,9 @@ class BoardPainter extends CustomPainter {
 
   /// Células com número repetido, a marcar.
   final Set<int> conflicts;
+
+  /// Linha (0 a 8), coluna (9 a 17) ou bloco (18 a 26) contornado pela dica.
+  final int? focusUnit;
 
   /// Célula que acabou de mudar por dica, desfazer ou refazer, e a
   /// intensidade (0 a 1) do anel que a marca por um instante (NU-12).
@@ -91,6 +95,17 @@ class BoardPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
           ..color = tokens.ink,
+      );
+    }
+
+    final unit = focusUnit;
+    if (unit != null) {
+      canvas.drawRect(
+        _unitRect(unit, cell).deflate(1.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = tokens.accent,
       );
     }
 
@@ -249,6 +264,20 @@ class BoardPainter extends CustomPainter {
       ..dispose();
   }
 
+  static Rect _unitRect(int unit, double cell) {
+    final n = unit % 9;
+    return switch (unit ~/ 9) {
+      0 => Rect.fromLTWH(0, n * cell, 9 * cell, cell),
+      1 => Rect.fromLTWH(n * cell, 0, cell, 9 * cell),
+      _ => Rect.fromLTWH(
+        n % 3 * 3 * cell,
+        n ~/ 3 * 3 * cell,
+        3 * cell,
+        3 * cell,
+      ),
+    };
+  }
+
   static Rect _rect(int i, double cell) =>
       Rect.fromLTWH((i % 9) * cell, (i ~/ 9) * cell, cell, cell);
 
@@ -281,6 +310,7 @@ class BoardPainter extends CustomPainter {
       oldDelegate.highlightUnits != highlightUnits ||
       oldDelegate.showErrors != showErrors ||
       !setEquals(oldDelegate.conflicts, conflicts) ||
+      oldDelegate.focusUnit != focusUnit ||
       oldDelegate.pulseCell != pulseCell ||
       oldDelegate.pulse != pulse;
 
