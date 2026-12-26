@@ -31,7 +31,8 @@ class PrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(SudokuTokens.radiusMd),
           ),
         ),
-        child: Text(label),
+        // Numa largura curta com fonte grande, encolhe em vez de quebrar.
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
       ),
     );
   }
@@ -66,7 +67,8 @@ class GhostButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(SudokuTokens.radiusMd),
           ),
         ),
-        child: Text(label),
+        // Numa largura curta com fonte grande, encolhe em vez de quebrar.
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
       ),
     );
   }
