@@ -23,22 +23,23 @@ Revisão de 26/12/2026. Nenhuma conta foi criada e nada foi publicado.
 | Licenças | Em Configurações > Sobre |
 | Ícone, destaque e capturas | Nos tamanhos pedidos, em português e inglês |
 | Textos | Escritos, para revisão |
+| Atualização da v1.0.1 | Testada no emulador (Android 14), com a mesma chave nas duas: partida, histórico e configurações mantidos, no Fácil e no Especialista. A partida antiga de Especialista foi resolvida até o fim com 55 dicas |
 
-As verificações novas dos workflows ainda não rodaram no GitHub: os commits são
-locais.
+As conferências do `release.yml` só rodam numa tag, então as novas (AAB sem chave
+de debug, `versionCode` e pacote oficial) ainda não foram executadas ali. O
+verificador do pacote já roda no CI, com o APK.
 
 ## Falta
 
-1. **Rodar no GitHub** as verificações novas e o teste de atualização da v1.0.1.
-2. **Privacidade dentro do app.** O Google exige o link na loja e também um link
+1. **Privacidade dentro do app.** O Google exige o link na loja e também um link
    ou texto no app, mesmo sem coletar dados. O texto depende da revisão e do
    contato. Sugestão: uma tela em Configurações > Sobre, que funcione sem
    internet.
-3. **Hospedar a política.** Precisa ser uma página pública, sem bloqueio por país
+2. **Hospedar a política.** Precisa ser uma página pública, sem bloqueio por país
    e que não seja PDF. Sugestão: GitHub Pages neste repositório, que é grátis.
-4. **Registro do app fora da loja** (veja abaixo). Exige um APK assinado com a
+3. **Registro do app fora da loja** (veja abaixo). Exige um APK assinado com a
    chave oficial e um arquivo que o Play Console fornece.
-5. **Telas grandes, em 2027.** A partir de abril, jogos novos e atualizações
+4. **Telas grandes, em 2027.** A partir de abril, jogos novos e atualizações
    precisam de 3 capturas em dobrável. A partir de agosto, precisam girar e
    redimensionar em telas grandes, e hoje o app só abre em pé. Não achei exceção
    para jogos só de celular.
