@@ -23,7 +23,8 @@ final class HintResult {
 ///    mostrar o próximo passo e não um valor do fim do jogo (JE-10);
 /// 4. senão, a primeira vazia na ordem de leitura.
 ///
-/// A dica conta em [GameSession.hintsUsed], não conta como erro, limpa o
+/// A dica conta uma vez por célula em [GameSession.hintsUsed], não conta como
+/// erro, limpa o
 /// número revelado do rascunho dos vizinhos e pode ser desfeita.
 class RequestHint {
   const new();
@@ -42,7 +43,7 @@ class RequestHint {
       index,
       session.solution[index],
     );
-    return HintResult(session.applyMove(next, hintsAdded: 1), index);
+    return HintResult(session.applyMove(next).countHint(index), index);
   }
 
   static bool _needsHelp(GameSession s, int i) =>

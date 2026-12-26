@@ -42,6 +42,14 @@ void main() {
     ) as Map<String, Object?>;
     expect(GameSessionCodec.decode(json).hintsUsed, 3);
     expect(GameSessionCodec.decode(json..remove('hints')).hintsUsed, 0);
+
+    final counted = played.countHint(40);
+    final saved = jsonDecode(jsonEncode(GameSessionCodec.encode(counted)));
+    expect(GameSessionCodec.decode(saved), counted);
+    expect(counted.hintedCells, {40});
+    // Partidas salvas antes desse campo abrem sem ele.
+    (saved as Map<String, Object?>).remove('hinted');
+    expect(GameSessionCodec.decode(saved).hintedCells, isEmpty);
   });
 
   test('grava a versão do esquema e um formato compacto', () {
@@ -126,6 +134,7 @@ void main() {
           valid()..['solution'] = '.${puzzleSolution.join().substring(1)}',
       'erros negativos': () => valid()..['mistakes'] = -1,
       'dicas negativas': () => valid()..['hints'] = -1,
+      'dica fora do tabuleiro': () => valid()..['hinted'] = [81],
       'pista diferente da solução': () {
         final v = valid();
         final solution = (v['solution']! as String).split('');

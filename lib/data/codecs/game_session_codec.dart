@@ -28,6 +28,7 @@ final class SaveFormatException implements Exception {
 ///   "isPaused": true,
 ///   "mistakes": 1,
 ///   "hints": 2,                           // opcional (0 se ausente)
+///   "hinted": [2, 40],                    // opcional (vazio se ausente)
 ///   "undo": [[2, 0, 4, 11, 32, 0], ...],
 ///   "redo": [...]
 /// }
@@ -53,6 +54,7 @@ abstract final class GameSessionCodec {
     'isPaused': s.isPaused,
     'mistakes': s.mistakes,
     'hints': s.hintsUsed,
+    'hinted': [...s.hintedCells],
     'undo': [for (final d in s.undoStack) _encodeDelta(d)],
     'redo': [for (final d in s.redoStack) _encodeDelta(d)],
   };
@@ -80,6 +82,9 @@ abstract final class GameSessionCodec {
         isPaused: map['isPaused']! as bool,
         mistakes: mistakes,
         hintsUsed: (map['hints'] ?? 0) as int,
+        hintedCells: {
+          ...((map['hinted'] ?? const <int>[]) as List).cast<int>(),
+        },
         undoStack: [for (final d in map['undo']! as List) _decodeDelta(d)],
         redoStack: [for (final d in map['redo']! as List) _decodeDelta(d)],
       );

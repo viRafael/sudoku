@@ -20,9 +20,11 @@ final class GameSession {
     this.isPaused = false,
     this.mistakes = 0,
     this.hintsUsed = 0,
+    Set<int> hintedCells = const {},
     List<BoardDelta> undoStack = const [],
     List<BoardDelta> redoStack = const [],
   }) : solution = List<int>.unmodifiable(solution),
+       hintedCells = Set<int>.unmodifiable(hintedCells),
        undoStack = List<BoardDelta>.unmodifiable(undoStack),
        redoStack = List<BoardDelta>.unmodifiable(redoStack) {
     if (this.solution.length != Board.cellCount) {
@@ -57,6 +59,10 @@ final class GameSession {
 
   /// Dicas usadas, inclusive as desfeitas. Apenas informativo, como os erros.
   final int hintsUsed;
+
+  /// Células cuja dica já contou em [hintsUsed]. Cada uma conta uma vez só:
+  /// fechar e reabrir a explicação, ver o número ou desfazer não conta de novo.
+  final Set<int> hintedCells;
 
   /// Jogadas feitas, a mais recente no fim.
   final List<BoardDelta> undoStack;
@@ -107,17 +113,20 @@ final class GameSession {
 
   /// Aplica um novo tabuleiro como jogada: a diferença para o atual vai para
   /// a pilha de desfazer e a pilha de refazer é descartada.
-  GameSession applyMove(
-    Board next, {
-    int mistakesAdded = 0,
-    int hintsAdded = 0,
-  }) => copyWith(
+  GameSession applyMove(Board next, {int mistakesAdded = 0}) => copyWith(
     board: next,
     undoStack: [...undoStack, BoardDelta.between(board, next)],
     redoStack: const [],
     mistakes: mistakes + mistakesAdded,
-    hintsUsed: hintsUsed + hintsAdded,
   );
+
+  /// Conta a dica da célula [index], se ela ainda não contou.
+  GameSession countHint(int index) => hintedCells.contains(index)
+      ? this
+      : copyWith(
+          hintsUsed: hintsUsed + 1,
+          hintedCells: {...hintedCells, index},
+        );
 
   /// Primeira regra violada pela sessão, ou `null` se estiver coerente.
   ///
@@ -141,6 +150,9 @@ final class GameSession {
     if (history != null) return history;
     if (mistakes < 0 || hintsUsed < 0 || elapsed.isNegative) {
       return 'contadores negativos';
+    }
+    if (hintedCells.any((i) => i < 0 || i >= Board.cellCount)) {
+      return 'dica fora do tabuleiro';
     }
     return null;
   }
@@ -195,6 +207,7 @@ final class GameSession {
     bool? isPaused,
     int? mistakes,
     int? hintsUsed,
+    Set<int>? hintedCells,
     List<BoardDelta>? undoStack,
     List<BoardDelta>? redoStack,
   }) => GameSession(
@@ -205,6 +218,7 @@ final class GameSession {
     isPaused: isPaused ?? this.isPaused,
     mistakes: mistakes ?? this.mistakes,
     hintsUsed: hintsUsed ?? this.hintsUsed,
+    hintedCells: hintedCells ?? this.hintedCells,
     undoStack: undoStack ?? this.undoStack,
     redoStack: redoStack ?? this.redoStack,
   );
@@ -219,6 +233,8 @@ final class GameSession {
       other.isPaused == isPaused &&
       other.mistakes == mistakes &&
       other.hintsUsed == hintsUsed &&
+      other.hintedCells.length == hintedCells.length &&
+      other.hintedCells.containsAll(hintedCells) &&
       _listEquals(other.undoStack, undoStack) &&
       _listEquals(other.redoStack, redoStack);
 
@@ -231,6 +247,7 @@ final class GameSession {
     isPaused,
     mistakes,
     hintsUsed,
+    Object.hashAllUnordered(hintedCells),
     undoStack.length,
     redoStack.length,
   );

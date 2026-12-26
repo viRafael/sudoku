@@ -310,6 +310,14 @@ void main() {
       expect(undone.hintsUsed, 1, reason: 'dica desfeita continua contando');
     });
 
+    test('a dica da mesma célula conta uma vez só', () {
+      final first = hint(newSession(), selected: empty).session;
+      final again = hint(const UndoMove()(first), selected: empty).session;
+      expect(again.board[empty].value, answer);
+      expect(again.hintsUsed, 1);
+      expect(hint(again).session.hintsUsed, 2, reason: 'outra célula');
+    });
+
     test('dicas sem limite concluem a partida', () {
       var s = newSession();
       while (!s.isCompleted) {
