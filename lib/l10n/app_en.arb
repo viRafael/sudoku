@@ -312,5 +312,6 @@
   "nextBox": "Next box",
   "previousBox": "Previous box",
   "nextRow": "Next row",
-  "previousRow": "Previous row"
+  "previousRow": "Previous row",
+  "solvedBoard": "Solved board"
 }

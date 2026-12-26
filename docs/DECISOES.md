@@ -154,6 +154,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D104 | Opção "Dica em dois passos", desligada por padrão: o primeiro toque diz a técnica e contorna a linha, coluna ou bloco; o segundo revela o número a que ela leva. Ignora a célula selecionada, porque explica o próximo passo lógico. Só o segundo passo conta como dica | Quem quer aprender recebe o raciocínio antes da resposta, e o RF08 continua valendo para os demais (#11) | `Rater.nextStep`, `ExplainHint`, `EngineTechniqueFinder` |
 | D105 | O número que entra e o quadrado da seleção crescem de 90% a 100% em 120 ms (desaceleração). Sem animação quando o sistema pede menos movimento | O número aparecia de uma vez (#14). Curta o bastante para não atrasar quem joga rápido; um toque novo recomeça a animação | `SudokuBoard`, `BoardPainter` |
 | D106 | Cada célula tem ações do leitor de tela para ir ao próximo bloco, bloco anterior, próxima linha e linha anterior, mantendo a posição. As células viraram widgets `Semantics` sobre o desenho | Andar célula a célula custava até 80 gestos (QA-13, #7). A semântica do `CustomPainter` não aceita ações personalizadas. **Falta testar com o TalkBack num aparelho** (#18) | `BoardSemantics` |
+| D107 | A conclusão mostra uma miniatura (216 px) do tabuleiro resolvido, sem efeito; o leitor de tela lê só "Tabuleiro resolvido" | Quem joga em revista gosta de olhar o jogo pronto (#12). Informa sem gamificar (RF14) | `CompletionScreen`, `BoardPainter` |
 
 ### Cobertura da PRD
 

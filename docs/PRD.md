@@ -114,7 +114,7 @@ Não existe número provisório: todo número inserido é definitivo, e o rascun
 ## Telas
 - **Tela inicial.** Logo discreto, os quatro níveis em botões grandes no fundo da tela e acesso às configurações. Se houver partida salva, a opção de continuar aparece em destaque.
 - **Tela de jogo.** Tabuleiro 9×9, teclado numérico, botões de lápis, borracha, dica, desfazer e refazer, e o cronômetro quando ativo.
-- **Tela de conclusão.** Tempo da partida e botões de nova partida e de voltar à tela inicial.
+- **Tela de conclusão.** Tempo da partida, uma miniatura do tabuleiro resolvido e botões de nova partida e de voltar à tela inicial.
 - **Configurações.** Idioma, tema, destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números completos, vibração e som.
 
 Sem menus laterais, abas ou telas intermediárias.

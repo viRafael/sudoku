@@ -89,5 +89,6 @@
   "nextBox": "Próximo bloco",
   "previousBox": "Bloco anterior",
   "nextRow": "Próxima linha",
-  "previousRow": "Linha anterior"
+  "previousRow": "Linha anterior",
+  "solvedBoard": "Tabuleiro resolvido"
 }

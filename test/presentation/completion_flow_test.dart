@@ -25,6 +25,13 @@ void main() {
     expect(find.text('04:12'), findsOneWidget);
     expect(find.text('Puzzle solved'), findsOneWidget);
     expect(find.text('Easy · 0 mistakes · no hints'), findsOneWidget);
+    expect(find.byKey(CompletionScreen.solvedBoardKey), findsOneWidget);
+    expect(find.bySemanticsLabel('Solved board'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('^Row ')),
+      findsNothing,
+      reason: 'o leitor de tela não lê as 81 células',
+    );
     expect(h.gameRepo.stored, isNull, reason: 'salvamento apagado');
     expect(h.feedback.completions, 1);
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
@@ -38,6 +39,12 @@ void main() {
       await tester.tap(find.byKey(NumberPad.keyFor(4)));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      // A miniatura empurra os botões, mas eles continuam alcançáveis.
+      await tester.ensureVisible(find.byKey(CompletionScreen.newGameKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CompletionScreen.newGameKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameScreen), findsOneWidget);
     });
 
     testWidgets('${language.name}: configurações', (tester) async {

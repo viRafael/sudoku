@@ -62,6 +62,11 @@ class BoardPainter extends CustomPainter {
   /// finas em 3:1, é a espessura que mantém os blocos em primeiro plano.
   static const double thickLine = 3;
 
+  /// Espessura para células de lado [cell]: numa miniatura, as linhas afinam
+  /// junto.
+  static double _scaled(double width, double cell) =>
+      width * math.min(1, cell / 32);
+
   /// Índice da célula sob [position], ou `null` fora do tabuleiro.
   static int? cellAt(Offset position, Size size) {
     if (position.dx < 0 ||
@@ -155,10 +160,10 @@ class BoardPainter extends CustomPainter {
   void _drawGrid(Canvas canvas, Size size, double cell) {
     final thin = Paint()
       ..color = tokens.gridLine
-      ..strokeWidth = thinLine;
+      ..strokeWidth = _scaled(thinLine, cell);
     final thick = Paint()
       ..color = tokens.ink
-      ..strokeWidth = thickLine;
+      ..strokeWidth = _scaled(thickLine, cell);
     for (var k = 1; k < 9; k++) {
       if (k % 3 == 0) continue;
       final p = k * cell;
@@ -173,10 +178,10 @@ class BoardPainter extends CustomPainter {
         ..drawLine(Offset(0, p), Offset(size.width, p), thick);
     }
     canvas.drawRect(
-      (Offset.zero & size).deflate(thickLine / 2),
+      (Offset.zero & size).deflate(_scaled(thickLine, cell) / 2),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = thickLine
+        ..strokeWidth = _scaled(thickLine, cell)
         ..color = tokens.ink,
     );
   }

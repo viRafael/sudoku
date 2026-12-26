@@ -4,11 +4,13 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
+import 'package:sudoku/presentation/widgets/board_painter.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
 /// Tela de conclusão: tempo da partida, nova partida no mesmo nível ou volta
@@ -16,6 +18,7 @@ import 'package:sudoku/presentation/widgets/buttons.dart';
 class CompletionScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
+  static const solvedBoardKey = Key('done-solved-board');
   static const newGameKey = Key('done-new-game');
 
   @override
@@ -123,7 +126,9 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                     textAlign: TextAlign.center,
                     style: SudokuTokens.caption.copyWith(color: t.inkMuted),
                   ),
-                  const SizedBox(height: SudokuTokens.space8),
+                  const SizedBox(height: SudokuTokens.space6),
+                  _SolvedBoard(session: session),
+                  const SizedBox(height: SudokuTokens.space6),
                   PrimaryButton(
                     key: CompletionScreen.newGameKey,
                     label: l.newGameLevel(level),
@@ -138,6 +143,37 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Miniatura do tabuleiro pronto, sem interação nem efeito. O leitor de tela
+/// lê só o nome, não as 81 células.
+class _SolvedBoard extends StatelessWidget {
+  const new({required this.session});
+
+  final GameSession session;
+
+  static const double side = 216;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      image: true,
+      label: AppLocalizations.of(context).solvedBoard,
+      child: CustomPaint(
+        key: CompletionScreen.solvedBoardKey,
+        size: const Size.square(side),
+        painter: BoardPainter(
+          session: session,
+          tokens: SudokuTokens.of(context),
+          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+          selected: null,
+          highlightNumber: null,
+          highlightUnits: false,
+          showErrors: false,
         ),
       ),
     );
