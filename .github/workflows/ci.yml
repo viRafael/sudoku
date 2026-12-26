@@ -108,6 +108,16 @@ jobs:
             exit 1
           fi
 
+      - name: Sem as partidas de teste no APK oficial (tool/hint_lab)
+        run: |
+          unzip -p build/app/outputs/flutter-apk/app-release.apk \
+            lib/arm64-v8a/libapp.so > libapp.so
+          test -s libapp.so
+          if grep -aq 'Partidas de teste' libapp.so; then
+            echo '::error::O APK oficial contém as partidas de teste'
+            exit 1
+          fi
+
       - name: Tamanho do APK
         run: |
           SIZE=$(du -h build/app/outputs/flutter-apk/app-release.apk | cut -f1)

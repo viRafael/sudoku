@@ -1,11 +1,11 @@
 name: Emulador
 
 # O app de verdade num emulador Android: fluxos completos e morte do processo.
-# Leva vários minutos, então roda só na main e sob demanda, e não segura o
-# release.
+# Leva vários minutos, então roda só na main, nos branches teste/… e sob
+# demanda, e não segura o release.
 on:
   push:
-    branches: [main]
+    branches: [main, 'teste/**']
   workflow_dispatch:
 
 permissions:
