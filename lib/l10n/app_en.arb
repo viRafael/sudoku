@@ -314,5 +314,294 @@
   "nextRow": "Next row",
   "previousRow": "Previous row",
   "solvedBoard": "Solved board",
-  "dynamicColors": "Wallpaper colors"
+  "dynamicColors": "Wallpaper colors",
+  "unitThe": "{kind, select, row{row {n}} column{column {n}} box{box {n}} rows{rows {n}} columns{columns {n}} other{boxes {n}}}",
+  "@unitThe": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitIn": "{kind, select, row{in row {n}} column{in column {n}} box{in box {n}} rows{in rows {n}} columns{in columns {n}} other{in boxes {n}}}",
+  "@unitIn": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOf": "{kind, select, row{of row {n}} column{of column {n}} box{of box {n}} rows{of rows {n}} columns{of columns {n}} other{of boxes {n}}}",
+  "@unitOf": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "listAnd": "{first} and {last}",
+  "@listAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCell": "row {row}, column {col}",
+  "@hintCell": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "hintLook": "Look at {units}.",
+  "@hintLook": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "hintTeaser": "{technique, select, hiddenSingleBox{A number missing there has only one place left.} hiddenSingleLine{A number missing there has only one place left.} nakedSingle{One empty cell there can take only one number.} pointing{A number missing there fits only in cells that share one row or column.} claiming{A number missing there fits only in cells that share one box.} nakedPair{Two cells there can take only the same two numbers.} nakedTriple{Three cells there share only three possible numbers.} hiddenPair{Two numbers missing there fit only in the same two cells.} hiddenTriple{Three numbers missing there fit only in the same three cells.} xWing{One number has only two places in each of them, and those places line up.} swordfish{One number has only two or three places in each of them, and those places line up.} skyscraper{One number has only two places in each of them, and two of those places line up.} twoStringKite{One number has only two places in each of them, and they meet in the same box.} xyWing{A cell there has only two possible numbers and links two other cells like it.} xyzWing{A cell there has three possible numbers and links two cells that have two.} wWing{One number has only two places there. They link two cells that can take the same two numbers.} uniqueRectangle{Four cells form a rectangle, and three of them can take only the same two numbers.} xyChain{A trail of cells with only two possible numbers each links one end to the other.} contradiction{This one is a “what if” test, not a common technique: suppose a number and see if it fails.} other{}}",
+  "@hintTeaser": {
+    "placeholders": {
+      "technique": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyHiddenSingle": "The {n} {unitOf} fits in only one cell: {cell}. In the other empty cells, it is blocked by another {n} in the same row, column or box{after, select, yes{ or was ruled out in the earlier steps} other{}}.",
+  "@hintWhyHiddenSingle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "unitOf": {
+        "type": "String"
+      },
+      "cell": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyNakedSingle": "The marked cell ({cell}) can only be {n}. Every other number already appears in the same row, column or box{after, select, yes{ or was ruled out in the earlier steps} other{}}.",
+  "@hintWhyNakedSingle": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyLocked": "The {n} {unitOf} fits only in the marked cells, all of them {otherIn}. One of them will be {n}, so no other cell {otherOf} can be.",
+  "@hintWhyLocked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "unitOf": {
+        "type": "String"
+      },
+      "otherIn": {
+        "type": "String"
+      },
+      "otherOf": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyNakedSet": "The {count} marked cells can only take {numbers}. Those numbers will all be used there, so they leave the other cells {unitOf}.",
+  "@hintWhyNakedSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      },
+      "unitOf": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyHiddenSet": "The numbers {numbers} {unitOf} fit only in the {count} marked cells. They will fill those cells, so every other number leaves them.",
+  "@hintWhyHiddenSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      },
+      "unitOf": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyFish": "The {n} {linesOf} fits only in the marked cells, all of them {crossIn}. {kind, select, rows{Each row will use a different column} other{Each column will use a different row}}, so no other cell {crossOf} can be {n}.",
+  "@hintWhyFish": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "linesOf": {
+        "type": "String"
+      },
+      "crossIn": {
+        "type": "String"
+      },
+      "crossOf": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyTwoLinks": "The {n} fits only in A or B {firstIn}, and only in C or D {secondIn}. B and C are both {sharedIn}, so they can’t both be {n}: A or D has to be. That rules {n} out of the cells that share a row, column or box with both A and D.",
+  "@hintWhyTwoLinks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "firstIn": {
+        "type": "String"
+      },
+      "secondIn": {
+        "type": "String"
+      },
+      "sharedIn": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyXyWing": "If A is {a}, B has to be {z}; if A is {b}, C has to be {z}. Either way, {z} leaves the cells that share a row, column or box with both B and C.",
+  "@hintWhyXyWing": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      },
+      "z": {
+        "type": "int"
+      }
+    }
+  },
+  "hintWhyXyzWing": "If A is {a}, B has to be {z}; if A is {b}, C has to be {z}; and A itself can be {z}. In every case, {z} leaves the cells that share a row, column or box with all three.",
+  "@hintWhyXyzWing": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      },
+      "z": {
+        "type": "int"
+      }
+    }
+  },
+  "hintWhyWWing": "The {x} {unitOf} fits only in B or C. If it is in B, A has to be {y}; if it is in C, D has to be {y}. Either way, {y} leaves the cells that share a row, column or box with both A and D.",
+  "@hintWhyWWing": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      },
+      "unitOf": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyUniqueRectangle": "Three corners of the rectangle can only be {a} or {b}. If the fourth were {a} or {b} too, you could swap the two numbers and get a second solution. This reasoning depends on the puzzle having a single solution, as every puzzle here does; so {a} and {b} leave the fourth corner.",
+  "@hintWhyUniqueRectangle": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
+  "hintWhyXyChain": "Follow the letters. If A is not {z}, each cell forces the next: {chain}. So A or {last} is {z}, and {z} leaves the cells that share a row, column or box with both.",
+  "@hintWhyXyChain": {
+    "placeholders": {
+      "z": {
+        "type": "int"
+      },
+      "chain": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "hintWhyContradiction": "This game needs a “what if” test, which is not a common technique. If the marked cell ({cell}) were {n}, following the rules would leave some cell or number with no option. So it is not {n}.",
+  "@hintWhyContradiction": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hintLegend": "Letters: {list}.",
+  "@hintLegend": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCrossedOut": "Crossed out: {list}.",
+  "@hintCrossedOut": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "hintNumberAt": "{n} at {cell}",
+  "@hintNumberAt": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  }
 }

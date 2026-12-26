@@ -1,3 +1,4 @@
+import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
 import 'package:sudoku_engine/sudoku_engine.dart' as engine;
@@ -17,6 +18,23 @@ class EngineTechniqueFinder implements TechniqueFinder {
       unit: step.unit,
       cell: step.cell,
     );
+  }
+
+  @override
+  LogicHint? explain(List<int> values) {
+    final steps = const engine.Rater().explain(values);
+    if (steps == null) return null;
+    return LogicHint([
+      for (final s in steps)
+        HintStep(
+          technique: techniqueFor(s.technique),
+          units: s.units,
+          pattern: s.pattern,
+          used: s.used,
+          eliminated: s.eliminated,
+          placement: s.placement,
+        ),
+    ]);
   }
 
   /// Os nomes são os mesmos nos dois enums; um teste confere.

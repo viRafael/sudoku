@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
@@ -11,6 +12,7 @@ import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
 import 'package:sudoku/domain/usecases/explain_hint.dart';
 import 'package:sudoku/domain/usecases/fill_notes.dart';
+import 'package:sudoku/domain/usecases/find_hint.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
 import 'package:sudoku/domain/usecases/pause_game.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
@@ -66,6 +68,9 @@ class _FixedFinder implements TechniqueFinder {
 
   @override
   HintClue? next(List<int> values) => clue;
+
+  @override
+  LogicHint? explain(List<int> values) => null;
 }
 
 void main() {
@@ -358,6 +363,53 @@ void main() {
       final paused = pause(newSession(), Duration.zero);
       expect(const ExplainHint(_FixedFinder(clue))(paused), isNull);
       expect(const ExplainHint(_FixedFinder(null))(newSession()), isNull);
+    });
+  });
+
+  group('FindHint', () {
+    const step = HintStep(
+      technique: HintTechnique.nakedSingle,
+      units: [18],
+      pattern: [empty],
+      used: [(cell: empty, value: answer)],
+      eliminated: [],
+      placement: (cell: empty, value: answer),
+    );
+
+    test('um número errado vem antes de qualquer técnica', () {
+      final s = place(newSession(), 40, wrongValueAt(newSession(), 40));
+      final r = const FindHint(_FixedFinder(null))(s);
+      expect(r, isA<MistakeHint>().having((h) => h.cell, 'cell', 40));
+    });
+
+    test('pausada ou sem técnica: nada a explicar', () {
+      final paused = pause(newSession(), Duration.zero);
+      expect(const FindHint(_FixedFinder(null))(paused), isNull);
+      expect(const FindHint(_FixedFinder(null))(newSession()), isNull);
+    });
+
+    test('os passos precisam acabar num número', () {
+      expect(() => LogicHint(const []), throwsArgumentError);
+      expect(LogicHint(const [step]).cell, empty);
+    });
+
+    test('candidatos: as regras menos o que já foi descartado', () {
+      const drop = HintStep(
+        technique: HintTechnique.pointing,
+        units: [18],
+        pattern: [11],
+        used: [(cell: 11, value: 2)],
+        eliminated: [(cell: empty, value: 1), (cell: empty, value: 2)],
+      );
+      final h = LogicHint(const [drop, step]);
+      final board = newSession().board;
+      expect(h.candidatesAt(0, board), {
+        11: [2, 4, 7],
+        empty: [1, 2, 4],
+      });
+      expect(h.candidatesAt(1, board), {
+        empty: [4],
+      });
     });
   });
 
