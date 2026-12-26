@@ -180,12 +180,6 @@ especialista no motor e QA) e cada uma diz onde mexer no código. As marcadas co
 [`good first issue`](https://github.com/viRafael/sudoku/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 são bons pontos de partida.
 
-**Adiadas**
-
-
-**Ideias**
-
-
 **Ainda não medido num aparelho:** [#18](https://github.com/viRafael/sudoku/issues/18) reúne o que falta conferir num
 celular de verdade (tempo de geração, abertura, TalkBack). Relatos com o modelo
 do celular ajudam muito.

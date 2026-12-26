@@ -154,6 +154,54 @@ void main() {
     }
   });
 
+  testWidgets('pt opções do jogo', (tester) async {
+    const pt = Settings(language: AppLanguage.portugueseBrazil);
+    Future<void> open(Settings settings, {Color? wallpaper}) async {
+      await tester.pumpWidget(const SizedBox());
+      await Harness(
+        saved: _midGame(),
+        settings: settings,
+        wallpaperColor: wallpaper,
+      ).pump(tester);
+      await _openGame(tester);
+    }
+
+    await open(pt.copyWith(highlightErrors: false, highlightConflicts: true));
+    await tapCell(tester, 40);
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_16_repetidos');
+
+    await open(pt.copyWith(twoStepHints: true));
+    await tapCell(tester, 3);
+    await tester.tap(find.byKey(NumberPad.eraseKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(GameToolbar.hintKey));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_17_dica_primeiro_passo');
+
+    await open(pt.copyWith(numberFirst: true));
+    await tester.tap(find.byKey(NumberPad.keyFor(4)));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_18_numero_primeiro');
+
+    await open(pt);
+    await tester.tap(find.byKey(GameToolbar.pencilKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(GameScreen.fillNotesKey));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_19_anotacoes_preenchidas');
+
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      await open(
+        pt.copyWith(dynamicColors: true, theme: theme),
+        wallpaper: const Color(0xFF2E7D32),
+      );
+      await tapCell(tester, 0);
+      await tester.pumpAndSettle();
+      await _shot(tester, 'pt_${theme.name}_20_papel_de_parede');
+    }
+  });
+
   testWidgets('pt fonte 2x', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

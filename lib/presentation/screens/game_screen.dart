@@ -294,7 +294,8 @@ class _StatusLine extends ConsumerWidget {
                   foregroundColor: t.ink,
                   minimumSize: const Size(0, SudokuTokens.minTouch),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  textStyle: caption.copyWith(fontWeight: FontWeight.w600),
+                  textStyle: Theme.of(context).textTheme.labelLarge
+                      ?.merge(caption.copyWith(fontWeight: FontWeight.w600)),
                 ),
                 icon: const Icon(Icons.apps, size: 16),
                 label: Text(l.fillNotes),

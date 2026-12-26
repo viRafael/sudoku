@@ -236,8 +236,9 @@ class BoardPainter extends CustomPainter {
   }
 
   void _drawNotes(Canvas canvas, int i, double cell) {
-    final rect = _rect(i, cell);
-    final mini = cell / 3;
+    // Folga para os números não encostarem nas linhas dos blocos.
+    final rect = _rect(i, cell).deflate(1.5);
+    final mini = rect.width / 3;
     final onSelected = i == selected;
     final base = SudokuTokens.boardPencil.copyWith(
       fontFamily: fontFamily,

@@ -11,6 +11,8 @@ analytics, sem compras e sem rede: o app nem pede a permissão de internet.
   única. O nível vem das técnicas que o puzzle exige, não só do número de pistas.
 - Anotações a lápis, borracha, dicas e desfazer/refazer sem limite.
 - Colocar um número limpa as anotações dele na linha, na coluna e no bloco.
+- Ajudas opcionais: destacar números iguais ou repetidos, dica em dois passos
+  (primeiro a técnica) e escolher o número antes das casas.
 - A partida é salva sozinha. Tema claro e escuro, português e inglês.
 - Pensado para leitor de tela (TalkBack) e fonte grande.
 
