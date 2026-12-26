@@ -46,6 +46,7 @@ test/             testes do app, espelhando lib/
 integration_test/ fluxos completos num aparelho ou emulador
 tool/e2e/         mata o processo ou atualiza o app e confere que a partida volta
 tool/release/     confere que o pacote é o oficial, sem nada dos apps de teste
+tool/store/       gera as imagens da Play Store (docs/loja/imagens)
 tool/screenshots/ gera capturas de todas as telas (não roda no CI)
 docs/             requisitos (PRD), decisões e as capturas usadas no README
 ```

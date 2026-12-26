@@ -176,6 +176,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D126 | O AAB leva o mesmo `versionCode` do APK arm64 da release (2000 + número da execução), e o release confere que ele passou de 2003, o da v1.0.1. Revê D68 | Com o número puro (4, 5…), a versão da Play Store seria menor que a do APK do GitHub (2003), e o Android recusaria a atualização | `release.yml` |
 | D127 | O workflow "Emulador" atualiza a v1.0.1 (compilada da tag) para a versão atual, com a mesma chave: compara a partida casa por casa e as configurações, e resolve só com dicas uma partida de Especialista criada na versão antiga | Quem já joga não pode perder a partida; no Especialista antigo a dica pode precisar da contradição (D114) | `tool/e2e/upgrade.py` |
 | D128 | Grupo "Sobre" no fim das configurações, com as licenças das bibliotecas na página pronta do Flutter (`showLicensePage`) | As licenças BSD e MIT pedem o aviso junto do app; a lista do Flutter se atualiza sozinha com as dependências | `SettingsScreen` |
+| D129 | Material da Play Store em `docs/loja`: textos, política de privacidade, imagens, regras do Google com links e lista do que falta. As imagens saem de `tool/store/build.sh`, com as telas de verdade. O ícone de 512 usa a Roboto do Flutter; o do app usa a Noto Sans | Revisar tudo antes de criar a conta, e regerar quando uma tela mudar | `docs/loja`, `tool/store` |
 
 ### Cobertura da PRD
 

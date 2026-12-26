@@ -1,0 +1,54 @@
+# Sudoku privacy policy
+
+Effective from: **[PUBLICATION DATE]**
+
+This policy covers the Sudoku app for Android (`io.github.virafael.sudoku`),
+made by Rafael Vieira.
+
+## Summary
+
+The app does not collect, send or share any of your data. It does not request
+the internet permission, so it has no way to send anything out of your phone.
+
+## What is stored on your phone
+
+To work, the app keeps the following in its private storage on your device:
+
+- the game in progress: board, notes, moves to undo, time, mistakes and hints
+  used;
+- your settings: language, theme, highlights, timer, keypad, hints, vibration
+  and sound.
+
+The developer has no access to this data. The app also asks Android to leave it
+out of cloud backups and transfers to another device.
+
+## What the app does not do
+
+- It does not ask for a name, an email, an account or any sign-up.
+- It has no ads, purchases, trackers or analytics tools.
+- It does not access your location, contacts, photos, camera, microphone or
+  advertising ID.
+
+## Retention and deletion
+
+A game is deleted when you finish it or start another one. To delete everything,
+clear the app's data in Android settings or uninstall the app.
+
+## Children
+
+The app does not collect data from anyone, including children.
+
+## Third-party stores and sites
+
+If you download the app from Google Play or GitHub, those companies may record
+information about the download, the installation and crashes under their own
+policies. This happens outside the app.
+
+## Changes
+
+If the app ever handles data differently, this page will be updated first, with
+a new date.
+
+## Contact
+
+Privacy questions: **[CONTACT TO BE DEFINED]**
