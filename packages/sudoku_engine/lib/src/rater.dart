@@ -125,6 +125,48 @@ final class NextStep {
   final int value;
 }
 
+/// Um candidato: um número numa célula.
+typedef Candidate = ({int cell, int value});
+
+/// Um passo lógico completo, com o que é preciso para explicá-lo.
+@immutable
+final class LogicStep {
+  /// Cria um passo.
+  const new({
+    required this.technique,
+    required this.units,
+    required this.pattern,
+    required this.used,
+    required this.eliminated,
+    this.placement,
+  });
+
+  /// Técnica aplicada.
+  final Technique technique;
+
+  /// Linhas (0 a 8), colunas (9 a 17) e blocos (18 a 26) onde olhar; a
+  /// principal vem primeiro.
+  final List<int> units;
+
+  /// Células que formam o padrão. Numa cadeia, na ordem dela.
+  final List<int> pattern;
+
+  /// Candidatos em que o raciocínio se apoia, todos em `pattern`. Na
+  /// contradição, é a hipótese testada.
+  final List<Candidate> used;
+
+  /// Candidatos que saem. Vazio quando o passo coloca um número.
+  final List<Candidate> eliminated;
+
+  /// Número colocado, ou `null` se o passo só elimina candidatos.
+  final Candidate? placement;
+
+  @override
+  String toString() =>
+      '${technique.name} em $units: padrão $pattern, usa $used, '
+      '${placement == null ? 'tira $eliminated' : 'coloca $placement'}';
+}
+
 /// Avalia a dificuldade de um puzzle resolvendo-o como uma pessoa.
 ///
 /// Em cada passo aplica a técnica mais simples que faz progresso (coloca um
@@ -207,6 +249,76 @@ class Rater {
     return null;
   }
 
+  /// Passos que levam de [cells] ao próximo número: eliminações, se forem
+  /// necessárias, e por fim um passo com [LogicStep.placement]. `null` nos
+  /// mesmos casos de [nextStep].
+  ///
+  /// O avaliador também faz eliminações que não ajudam a chegar àquele número;
+  /// elas ficam de fora.
+  List<LogicStep>? explain(List<int> cells) {
+    checkShape(cells);
+    final state = _State.fromGivens(cells)?..recording = true;
+    if (state == null) return null;
+    final steps = <LogicStep>[];
+    final needs = <List<Candidate>?>[];
+    // Passo que tirou cada candidato. O que falta aqui já não cabia de início.
+    final removedBy = <Candidate, int>{};
+    while (!state.isSolved && !state.isBroken) {
+      Technique? used;
+      for (final t in Technique.values) {
+        if (state.apply(t)) {
+          used = t;
+          break;
+        }
+      }
+      if (used == null) return null;
+      for (final c in state.eliminated) {
+        removedBy[c] = steps.length;
+      }
+      steps.add(state.describe(used));
+      needs.add(state.needs);
+      if (state.lastPlaced >= 0) return _relevant(steps, needs, removedBy);
+    }
+    return null;
+  }
+
+  /// Só os passos de que o último depende, direta ou indiretamente.
+  static List<LogicStep> _relevant(
+    List<LogicStep> steps,
+    List<List<Candidate>?> needs,
+    Map<Candidate, int> removedBy,
+  ) {
+    final keep = {steps.length - 1};
+    for (var i = steps.length - 1; i >= 0; i--) {
+      if (!keep.contains(i)) continue;
+      final absent = needs[i];
+      if (absent == null) {
+        keep.addAll([for (var j = 0; j < i; j++) j]);
+        break;
+      }
+      for (final c in absent) {
+        final by = removedBy[c];
+        if (by != null && by < i) keep.add(by);
+      }
+    }
+    return List.unmodifiable([
+      for (var i = 0; i < steps.length; i++)
+        if (keep.contains(i)) steps[i],
+    ]);
+  }
+
+  /// Aplica só a técnica [t] a um estado montado à mão: [values] são os 81
+  /// números e [candidates], as máscaras das células vazias. `null` se ela não
+  /// avança.
+  @visibleForTesting
+  LogicStep? tryTechnique(List<int> values, List<int> candidates, Technique t) {
+    final state = _State._(
+      Uint8List.fromList(values),
+      Uint16List.fromList(candidates),
+    )..recording = true;
+    return state.apply(t) ? state.describe(t) : null;
+  }
+
   /// Indica se [cells] pode ser resolvido apenas com singles. Tabuleiros com
   /// conflito devolvem `false`.
   bool solvableWithSingles(List<int> cells) =>
@@ -263,6 +375,62 @@ final class _State {
   /// Célula preenchida pela última técnica, ou -1 se ela só tirou candidatos.
   int lastPlaced = -1;
 
+  /// Guarda os detalhes de cada passo. Só para explicar: a geração avalia
+  /// milhares de tabuleiros e não precisa deles.
+  bool recording = false;
+  List<int> _units = const [];
+  List<int> _pattern = const [];
+  List<Candidate> _used = const [];
+
+  /// Candidatos que a última técnica tirou.
+  final List<Candidate> eliminated = [];
+
+  /// Candidatos cuja ausência a última técnica exige. `null`: depende de tudo.
+  List<Candidate>? needs = const [];
+
+  LogicStep describe(Technique t) => LogicStep(
+    technique: t,
+    units: List.unmodifiable(_units),
+    pattern: List.unmodifiable(_pattern),
+    used: List.unmodifiable(_used),
+    eliminated: List.unmodifiable(eliminated),
+    placement: lastPlaced < 0
+        ? null
+        : (cell: lastPlaced, value: values[lastPlaced]),
+  );
+
+  /// Registra o passo. [naked] são as células cujo conjunto de candidatos
+  /// importa; [links], os números cujas posições numa unidade importam.
+  void _record({
+    required List<int> units,
+    required List<int> pattern,
+    required List<Candidate> used,
+    List<int> naked = const [],
+    List<({int unit, int bit})> links = const [],
+  }) {
+    _units = units;
+    _pattern = pattern;
+    _used = used;
+    needs = [
+      for (final i in naked)
+        for (var v = 1; v <= size; v++)
+          if (cand[i] & bitOf(v) == 0) (cell: i, value: v),
+      for (final (:unit, :bit) in links)
+        for (final i in _unitCells(unit))
+          if (values[i] == 0 && cand[i] & bit == 0)
+            (cell: i, value: lowestValue(bit)),
+    ];
+  }
+
+  static List<int> _unitCells(int unit) => units[unit];
+
+  /// Todos os candidatos de [mask] nas células [cells].
+  List<Candidate> _all(Iterable<int> cells, [int mask = allCandidates]) => [
+    for (final i in cells)
+      for (var v = 1; v <= size; v++)
+        if (cand[i] & mask & bitOf(v) != 0) (cell: i, value: v),
+  ];
+
   _State clone() =>
       _State._(Uint8List.fromList(values), Uint16List.fromList(cand));
 
@@ -305,12 +473,14 @@ final class _State {
   /// Tira [mask] dos candidatos de [i]. Devolve se mudou algo.
   bool eliminate(int i, int mask) {
     if (values[i] != 0 || cand[i] & mask == 0) return false;
+    if (recording) eliminated.addAll(_all([i], mask));
     cand[i] &= ~mask;
     return true;
   }
 
   bool apply(Technique t) {
     lastPlaced = -1;
+    eliminated.clear();
     return _apply(t);
   }
 
@@ -351,6 +521,14 @@ final class _State {
           }
         }
         if (hits == 1) {
+          if (recording) {
+            _record(
+              units: [u],
+              pattern: [where],
+              used: [(cell: where, value: v)],
+              links: [(unit: u, bit: bit)],
+            );
+          }
           place(where, v);
           lastUnit = u;
           lastPlaced = where;
@@ -364,6 +542,14 @@ final class _State {
   bool _nakedSingle() {
     for (var i = 0; i < cellCount; i++) {
       if (values[i] == 0 && bitCount[cand[i]] == 1) {
+        if (recording) {
+          _record(
+            units: [18 + boxOf[i]],
+            pattern: [i],
+            used: _all([i]),
+            naked: [i],
+          );
+        }
         place(i, lowestValue(cand[i]));
         lastUnit = 18 + boxOf[i];
         lastPlaced = i;
@@ -398,6 +584,14 @@ final class _State {
           }
         }
         if (changed) {
+          if (recording) {
+            _record(
+              units: [b],
+              pattern: spots,
+              used: _all(spots, bit),
+              links: [(unit: b, bit: bit)],
+            );
+          }
           lastUnit = b;
           return true;
         }
@@ -420,6 +614,14 @@ final class _State {
           if (!inLine) changed |= eliminate(i, bit);
         }
         if (changed) {
+          if (recording) {
+            _record(
+              units: [u],
+              pattern: spots,
+              used: _all(spots, bit),
+              links: [(unit: u, bit: bit)],
+            );
+          }
           lastUnit = u;
           return true;
         }
@@ -447,6 +649,14 @@ final class _State {
           if (!combo.contains(i)) changed |= eliminate(i, union);
         }
         if (changed) {
+          if (recording) {
+            _record(
+              units: [u],
+              pattern: combo,
+              used: _all(combo),
+              naked: combo,
+            );
+          }
           lastUnit = u;
           return true;
         }
@@ -480,6 +690,14 @@ final class _State {
           changed |= eliminate(i, ~mask & allCandidates);
         }
         if (changed) {
+          if (recording) {
+            _record(
+              units: [u],
+              pattern: [...cells]..sort(),
+              used: _all([...cells]..sort()),
+              links: [for (final v in combo) (unit: u, bit: bitOf(v))],
+            );
+          }
           lastUnit = u;
           return true;
         }
@@ -529,6 +747,19 @@ final class _State {
             }
           }
           if (changed) {
+            if (recording) {
+              final base = [
+                for (final n in lines)
+                  if (byRow) n else 9 + n,
+              ];
+              final spots = [for (final u in base) ..._spots(units[u], bit)];
+              _record(
+                units: base,
+                pattern: spots,
+                used: _all(spots, bit),
+                links: [for (final u in base) (unit: u, bit: bit)],
+              );
+            }
             lastUnit = byRow ? lines.first : 9 + lines.first;
             return true;
           }
@@ -578,6 +809,19 @@ final class _State {
                   continue;
                 }
                 if (_eliminateSeenByBoth(roofA, roofB, bit)) {
+                  if (recording) {
+                    final lines = [
+                      for (final i in [baseA, baseB])
+                        if (byRow) rowOf[i] else 9 + colOf[i],
+                    ];
+                    final cells = [roofA, baseA, baseB, roofB];
+                    _record(
+                      units: lines,
+                      pattern: cells,
+                      used: _all(cells, bit),
+                      links: [for (final u in lines) (unit: u, bit: bit)],
+                    );
+                  }
                   lastUnit = byRow ? rowOf[baseA] : 9 + colOf[baseA];
                   return true;
                 }
@@ -607,6 +851,16 @@ final class _State {
                 continue;
               }
               if (_eliminateSeenByBoth(rowFar, colFar, bit)) {
+                if (recording) {
+                  final lines = [rowOf[rowEnd], 9 + colOf[colEnd]];
+                  final cells = [rowFar, rowEnd, colEnd, colFar];
+                  _record(
+                    units: lines,
+                    pattern: cells,
+                    used: _all(cells, bit),
+                    links: [for (final u in lines) (unit: u, bit: bit)],
+                  );
+                }
                 lastUnit = rowOf[rowEnd];
                 return true;
               }
@@ -646,6 +900,7 @@ final class _State {
             }
           }
           if (changed) {
+            if (recording) _recordWing(pivot, x, y);
             lastUnit = 18 + boxOf[pivot];
             return true;
           }
@@ -654,6 +909,13 @@ final class _State {
     }
     return false;
   }
+
+  void _recordWing(int pivot, int x, int y) => _record(
+    units: [18 + boxOf[pivot]],
+    pattern: [pivot, x, y],
+    used: _all([pivot, x, y]),
+    naked: [pivot, x, y],
+  );
 
   bool _xyzWing() {
     for (var pivot = 0; pivot < cellCount; pivot++) {
@@ -682,6 +944,7 @@ final class _State {
             }
           }
           if (changed) {
+            if (recording) _recordWing(pivot, x, y);
             lastUnit = 18 + boxOf[pivot];
             return true;
           }
@@ -703,6 +966,14 @@ final class _State {
         final trial = clone()..place(i, v);
         if (trial._propagateSingles()) {
           eliminate(i, bitOf(v));
+          if (recording) {
+            _record(
+              units: [18 + boxOf[i]],
+              pattern: [i],
+              used: [(cell: i, value: v)],
+            );
+            needs = null;
+          }
           lastUnit = 18 + boxOf[i];
           return true;
         }

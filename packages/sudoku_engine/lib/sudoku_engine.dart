@@ -5,6 +5,7 @@ library;
 export 'src/generator.dart'
     show GenerationException, GenerationProfile, Generator, Puzzle;
 export 'src/grid.dart' show cellCount, size;
-export 'src/rater.dart' show NextStep, Rater, Rating, Technique;
+export 'src/rater.dart'
+    show Candidate, LogicStep, NextStep, Rater, Rating, Technique;
 export 'src/solver.dart' show Solver;
 export 'src/validator.dart' show Validator;

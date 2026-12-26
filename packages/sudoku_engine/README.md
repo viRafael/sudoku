@@ -12,6 +12,9 @@ Motor de Sudoku 9×9 em Dart puro, sem Flutter.
   Skyscraper, 2-String Kite, XY-Wing e XYZ-Wing. O que não resolve recebe 10.
 - `Rater.nextStep`: a próxima técnica a aplicar, a linha, coluna ou bloco onde
   olhar e a primeira célula que se resolve a partir dela.
+- `Rater.explain`: todos os passos até o próximo número (`LogicStep`), cada um
+  com as células do padrão, os candidatos usados e os eliminados. Só entram os
+  passos de que o número depende.
 - `Generator`: cria uma solução aleatória (com bandas, pilhas, linhas e colunas
   embaralhadas, para não haver viés de posição) e remove pistas em ordem
   aleatória mantendo a solução única. Ao chegar à meta de pistas sorteada, avalia
