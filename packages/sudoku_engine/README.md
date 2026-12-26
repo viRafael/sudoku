@@ -29,6 +29,7 @@ Tabuleiros são `List<int>` de 81 valores, linha a linha; 0 é célula vazia.
 dart test
 dart run coverage:test_with_coverage
 dart run tool/measure.dart 500   # tempo e distribuição de notas por nível
+dart run tool/check_eliminations.dart  # eliminações × solução, em 1000 puzzles
 ```
 
 Medição em código compilado (AOT) num PC (i7-13620H), 1000 puzzles por nível, com
@@ -44,3 +45,15 @@ cinco medições em paralelo. Nenhuma geração falhou em 200 tentativas:
 O Médio também pede dois passos de nota 2,3 ou mais, e o Difícil, três de 2,6 ou
 mais (`GenerationProfile.minSteps`). A `contradiction` continua no avaliador só
 para explicar partidas salvas antes dessas faixas.
+
+`tool/check_eliminations.dart` compara com a solução tudo o que o avaliador
+elimina. Em 1000 puzzles de Especialista, nenhum erro:
+
+| Técnica | Usos na resolução | Eliminações | Usos em cada posição | Eliminações | Erros |
+|---|---|---|---|---|---|
+| W-Wing | 406 | 589 | 10.781 | 16.200 | 0 |
+| Unique Rectangle | 105 | 210 | 5.820 | 11.640 | 0 |
+| XY-Chain | 796 | 1.123 | 24.157 | 34.347 | 0 |
+
+"Em cada posição" aplica a técnica mesmo quando havia uma mais simples; a mesma
+eliminação pode aparecer em posições seguidas.
