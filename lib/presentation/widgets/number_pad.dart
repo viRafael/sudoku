@@ -11,6 +11,8 @@ class NumberPad extends StatelessWidget {
     required this.remaining,
     this.hideCompleted = true,
     this.pencil = false,
+    this.numberFirst = false,
+    this.pinned,
     super.key,
   });
 
@@ -27,6 +29,12 @@ class NumberPad extends StatelessWidget {
   /// Lápis ligado: as teclas mostram o número pequeno, como uma anotação,
   /// e um lápis no canto (NU-05).
   final bool pencil;
+
+  /// Modo "número primeiro": as teclas são alternâncias.
+  final bool numberFirst;
+
+  /// Número preso, com a tecla em cores invertidas.
+  final int? pinned;
 
   static Key keyFor(int n) => Key('key-$n');
 
@@ -48,11 +56,14 @@ class NumberPad extends StatelessWidget {
     Widget key(int n) {
       final left = remaining(n);
       if (hideCompleted && left == 0) return slot(const SizedBox.shrink());
+      final active = n == pinned;
+      final muted = active ? t.surface : t.inkMuted;
       return slot(
         _Key(
           key: keyFor(n),
           label: l.keyRemaining(pencil ? l.noteKey(n) : l.numberKey(n), left),
-          background: t.surface,
+          background: active ? t.ink : t.surface,
+          toggled: numberFirst ? active : null,
           onTap: () => onNumber(n),
           child: Stack(
             children: [
@@ -62,7 +73,7 @@ class NumberPad extends StatelessWidget {
                   style: TextStyle(
                     fontSize: pencil ? 18 : 24,
                     fontWeight: FontWeight.w500,
-                    color: pencil ? t.inkMuted : t.ink,
+                    color: active ? t.surface : (pencil ? t.inkMuted : t.ink),
                   ),
                 ),
               ),
@@ -70,7 +81,7 @@ class NumberPad extends StatelessWidget {
                 Positioned(
                   top: 6,
                   right: 6,
-                  child: Icon(Icons.edit_outlined, size: 12, color: t.inkMuted),
+                  child: Icon(Icons.edit_outlined, size: 12, color: muted),
                 ),
               Positioned(
                 right: 7,
@@ -81,7 +92,7 @@ class NumberPad extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: t.inkMuted,
+                    color: muted,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -151,11 +162,16 @@ class _Key extends StatelessWidget {
     required this.background,
     required this.onTap,
     required this.child,
+    this.toggled,
     super.key,
   });
 
   final String label;
   final Color background;
+
+  /// Estado de alternância para o leitor de tela, ou `null` se for uma tecla
+  /// comum.
+  final bool? toggled;
   final VoidCallback onTap;
   final Widget child;
 
@@ -163,6 +179,7 @@ class _Key extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      toggled: toggled,
       label: label,
       excludeSemantics: true,
       child: Material(

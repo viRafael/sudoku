@@ -174,7 +174,6 @@ são bons pontos de partida.
 
 - [#11](https://github.com/viRafael/sudoku/issues/11) Dica em dois passos: técnica primeiro, valor depois
 - [#12](https://github.com/viRafael/sudoku/issues/12) Mostrar o tabuleiro resolvido na tela de conclusão
-- [#13](https://github.com/viRafael/sudoku/issues/13) Modo "número primeiro"
 - [#14](https://github.com/viRafael/sudoku/issues/14) Animar a entrada do número
 - [#15](https://github.com/viRafael/sudoku/issues/15) Cores dinâmicas do Material You como opção
 - [#17](https://github.com/viRafael/sudoku/issues/17) Testes de integração num emulador no CI

@@ -210,6 +210,8 @@ class GameScreen extends ConsumerWidget {
                       remaining: remaining,
                       hideCompleted: settings.hideCompletedNumbers,
                       pencil: state.pencil,
+                      numberFirst: settings.numberFirst,
+                      pinned: state.pinnedNumber,
                       onNumber: controller.inputNumber,
                       onErase: controller.erase,
                     ),
@@ -243,6 +245,9 @@ class _StatusLine extends ConsumerWidget {
     if (state == null) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);
+    final numberFirst = ref.watch(
+      settingsControllerProvider.select((s) => s.numberFirst),
+    );
     final event = state.event;
     final caption = SudokuTokens.caption.copyWith(color: t.inkMuted);
     final String text;
@@ -254,8 +259,10 @@ class _StatusLine extends ConsumerWidget {
     } else if (state.pencil) {
       text = l.pencilOn;
       canFill = true;
+    } else if (state.pinnedNumber case final n?) {
+      text = l.numberPinned(n);
     } else if (!state.session.canUndo && state.selected == null) {
-      text = l.boardHelp;
+      text = numberFirst ? l.numberFirstHelp : l.boardHelp;
     } else {
       text = '';
     }

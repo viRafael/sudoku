@@ -17,6 +17,7 @@ final class Settings {
     this.highlightUnits = true,
     this.showTimer = true,
     this.hideCompletedNumbers = true,
+    this.numberFirst = false,
     this.highlightConflicts = false,
     this.vibration = true,
     this.sound = false,
@@ -39,6 +40,10 @@ final class Settings {
   final bool showTimer;
   final bool hideCompletedNumbers;
 
+  /// Modo "número primeiro": a tecla prende o número, e cada toque numa célula
+  /// vazia o coloca ali.
+  final bool numberFirst;
+
   /// Marca números repetidos na mesma linha, coluna ou bloco, sem olhar a
   /// solução.
   final bool highlightConflicts;
@@ -53,6 +58,7 @@ final class Settings {
     bool? highlightUnits,
     bool? showTimer,
     bool? hideCompletedNumbers,
+    bool? numberFirst,
     bool? highlightConflicts,
     bool? vibration,
     bool? sound,
@@ -64,6 +70,7 @@ final class Settings {
     highlightUnits: highlightUnits ?? this.highlightUnits,
     showTimer: showTimer ?? this.showTimer,
     hideCompletedNumbers: hideCompletedNumbers ?? this.hideCompletedNumbers,
+    numberFirst: numberFirst ?? this.numberFirst,
     highlightConflicts: highlightConflicts ?? this.highlightConflicts,
     vibration: vibration ?? this.vibration,
     sound: sound ?? this.sound,
@@ -79,6 +86,7 @@ final class Settings {
       other.highlightUnits == highlightUnits &&
       other.showTimer == showTimer &&
       other.hideCompletedNumbers == hideCompletedNumbers &&
+      other.numberFirst == numberFirst &&
       other.highlightConflicts == highlightConflicts &&
       other.vibration == vibration &&
       other.sound == sound;
@@ -92,6 +100,7 @@ final class Settings {
     highlightUnits,
     showTimer,
     hideCompletedNumbers,
+    numberFirst,
     highlightConflicts,
     vibration,
     sound,

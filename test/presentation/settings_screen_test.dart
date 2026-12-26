@@ -28,6 +28,7 @@ void main() {
       'Show timer',
       'Hide completed numbers on the keypad',
       'Highlight repeated numbers',
+      'Pick the number first, then the cells',
       'Vibration',
       'Sound',
     ]) {
@@ -41,6 +42,7 @@ void main() {
     expect(sw('highlightSameNumbers').value, isTrue);
     expect(sw('highlightUnits').value, isTrue);
     expect(sw('highlightConflicts').value, isFalse);
+    expect(sw('numberFirst').value, isFalse);
     expect(sw('sound').value, isFalse);
   });
 

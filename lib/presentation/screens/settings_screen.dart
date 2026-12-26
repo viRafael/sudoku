@@ -94,6 +94,12 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       set((x) => x.copyWith(hideCompletedNumbers: v)),
                 ),
+                _SwitchRow(
+                  name: 'numberFirst',
+                  label: l.numberFirst,
+                  value: s.numberFirst,
+                  onChanged: (v) => set((x) => x.copyWith(numberFirst: v)),
+                ),
               ],
             ),
             const SizedBox(height: 20),

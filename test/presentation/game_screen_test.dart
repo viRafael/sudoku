@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
+import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
@@ -339,6 +340,95 @@ void main() {
     final undone = h.container(tester).read(gameControllerProvider)!;
     expect(undone.selected, 2, reason: 'a seleção não pula');
     expect(undone.session.canUndo, isFalse);
+  });
+
+  group('número primeiro', () {
+    const mode = Settings(numberFirst: true);
+    GameState read(WidgetTester tester, Harness h) =>
+        h.container(tester).read(gameControllerProvider)!;
+
+    testWidgets('a tecla prende o número e cada casa vazia o recebe', (
+      tester,
+    ) async {
+      final h = await openGame(tester, settings: mode);
+      expect(find.text('Pick a number, then tap the cells'), findsOneWidget);
+      await press(tester, NumberPad.keyFor(4));
+      expect(find.text('Number 4: tap the empty cells'), findsOneWidget);
+      expect(highlighted(tester, h), 4);
+      await tapCell(tester, 2);
+      await tapCell(tester, 3);
+      expect(read(tester, h).session.board[2].value, 4);
+      expect(read(tester, h).session.board[3].value, 4);
+      // Casa com número: só seleciona.
+      await tapCell(tester, 0);
+      expect(cellLabel('Row 1, column 1: 5, fixed'), findsOne);
+      expect(h.feedback.rejections, 0);
+      expect(read(tester, h).selected, 0);
+    });
+
+    testWidgets('tocar de novo solta; as casas voltam a só selecionar', (
+      tester,
+    ) async {
+      final h = await openGame(tester, settings: mode);
+      await press(tester, NumberPad.keyFor(4));
+      await press(tester, NumberPad.keyFor(4));
+      await tapCell(tester, 2);
+      expect(read(tester, h).session.board[2].isEmpty, isTrue);
+      expect(highlighted(tester, h), isNull);
+    });
+
+    testWidgets('trocar de número não mexe na casa selecionada', (
+      tester,
+    ) async {
+      final h = await openGame(tester, settings: mode);
+      await tapCell(tester, 2);
+      await press(tester, NumberPad.keyFor(4));
+      expect(read(tester, h).session.canUndo, isFalse);
+    });
+
+    testWidgets('funciona com o lápis e a borracha', (tester) async {
+      final h = await openGame(tester, settings: mode);
+      await press(tester, GameToolbar.pencilKey);
+      await press(tester, NumberPad.keyFor(7));
+      await tapCell(tester, 2);
+      expect(cellLabel('$r1c3: notes 7'), findsOne);
+      await press(tester, GameToolbar.pencilKey);
+      await tapCell(tester, 2);
+      expect(cellLabel('$r1c3: 7, wrong'), findsOne);
+      await press(tester, NumberPad.eraseKey);
+      expect(read(tester, h).session.board[2].isEmpty, isTrue);
+    });
+
+    testWidgets('o número solta quando os nove estão colocados', (
+      tester,
+    ) async {
+      final givens = List<int>.of(puzzleSolution)
+        ..[2] = 0
+        ..[3] = 0;
+      final h = await openGame(
+        tester,
+        settings: mode,
+        session: GameSession.start(
+          difficulty: Difficulty.easy,
+          givens: givens,
+          solution: puzzleSolution,
+        ),
+      );
+      await press(tester, NumberPad.keyFor(4));
+      await tapCell(tester, 2);
+      expect(read(tester, h).pinnedNumber, isNull);
+    });
+
+    testWidgets('desligar o modo solta o número', (tester) async {
+      final h = await openGame(tester, settings: mode);
+      await press(tester, NumberPad.keyFor(4));
+      await h
+          .container(tester)
+          .read(settingsControllerProvider.notifier)
+          .update((s) => s.copyWith(numberFirst: false));
+      await tester.pump();
+      expect(read(tester, h).pinnedNumber, isNull);
+    });
   });
 
   testWidgets('desfazer e refazer', (tester) async {

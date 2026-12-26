@@ -72,6 +72,7 @@ class GameState {
     this.selected,
     this.pencil = false,
     this.keypadNumber,
+    this.pinnedNumber,
     this.event,
   });
 
@@ -86,10 +87,14 @@ class GameState {
   /// Última tecla numérica tocada sem nenhuma célula selecionada.
   final int? keypadNumber;
 
-  /// Número cujas ocorrências ficam destacadas (RF07a): o da célula
+  /// Número preso no modo "número primeiro".
+  final int? pinnedNumber;
+
+  /// Número cujas ocorrências ficam destacadas (RF07a): o preso, o da célula
   /// selecionada ou, sem seleção, o da tecla tocada. Uma célula vazia não
   /// destaca número nenhum.
   int? get highlightNumber {
+    if (pinnedNumber != null) return pinnedNumber;
     final index = selected;
     if (index == null) return keypadNumber;
     final value = session.board[index].value;
@@ -104,6 +109,7 @@ class GameState {
     int? Function()? selected,
     bool? pencil,
     int? Function()? keypadNumber,
+    int? Function()? pinnedNumber,
     GameEvent? event,
     bool clearEvent = false,
   }) => GameState(
@@ -111,6 +117,7 @@ class GameState {
     selected: selected != null ? selected() : this.selected,
     pencil: pencil ?? this.pencil,
     keypadNumber: keypadNumber != null ? keypadNumber() : this.keypadNumber,
+    pinnedNumber: pinnedNumber != null ? pinnedNumber() : this.pinnedNumber,
     event: clearEvent ? null : event ?? this.event,
   );
 }
@@ -141,6 +148,16 @@ class GameController extends Notifier<GameState?> {
       _saveTimer?.cancel();
       _lifecycle?.dispose();
       _runningSince = null;
+    });
+    // Sair do modo "número primeiro" solta o número preso.
+    ref.listen(settingsControllerProvider.select((s) => s.numberFirst), (
+      _,
+      numberFirst,
+    ) {
+      final st = state;
+      if (st != null && !numberFirst) {
+        state = st.copyWith(pinnedNumber: () => null);
+      }
     });
     final saved = ref.read(initialGameProvider);
     if (saved == null || saved.isCompleted) return null;
@@ -237,25 +254,47 @@ class GameController extends Notifier<GameState?> {
   }
 
   /// Seleciona a célula. O destaque passa a ser o do número dela, se houver.
+  /// Com um número preso, uma célula vazia também o recebe (caneta ou lápis).
   void selectCell(int index) {
     final st = state;
     if (st == null || st.session.isPaused) return;
     state = st.copyWith(selected: () => index, clearEvent: true);
+    final pinned = st.pinnedNumber;
+    if (pinned != null && st.session.board[index].isEmpty) {
+      _enter(index, pinned);
+    }
   }
 
   /// Tecla numérica: insere (caneta) ou anota (lápis) na célula selecionada.
-  /// Sem seleção, só destaca o número.
+  /// Sem seleção, só destaca o número. No modo "número primeiro", prende o
+  /// número, ou o solta se ele já estava preso.
   void inputNumber(int n) {
     final st = state;
     if (st == null || st.session.isPaused) return;
     final settings = ref.read(settingsControllerProvider);
     final feedback = ref.read(feedbackServiceProvider);
+    if (settings.numberFirst) {
+      state = st.copyWith(
+        pinnedNumber: () => st.pinnedNumber == n ? null : n,
+        clearEvent: true,
+      );
+      feedback.tap(settings);
+      return;
+    }
     final index = st.selected;
     if (index == null) {
       state = st.copyWith(keypadNumber: () => n);
       feedback.tap(settings);
       return;
     }
+    _enter(index, n);
+  }
+
+  /// Insere ou anota [n] na célula [index].
+  void _enter(int index, int n) {
+    final st = state!;
+    final settings = ref.read(settingsControllerProvider);
+    final feedback = ref.read(feedbackServiceProvider);
     final before = st.session;
     final after = st.pencil
         ? const ToggleNote()(before, index, n)
@@ -392,7 +431,22 @@ class GameController extends Notifier<GameState?> {
         return;
       }
     }
-    state = st.copyWith(session: next, event: event);
+    final pinned = st.pinnedNumber;
+    final done =
+        pinned != null &&
+        next.remaining(
+              pinned,
+              countMistakes: !ref
+                  .read(settingsControllerProvider)
+                  .highlightErrors,
+            ) ==
+            0;
+    state = st.copyWith(
+      session: next,
+      event: event,
+      // Os nove já estão no tabuleiro: não há mais onde colocar.
+      pinnedNumber: done ? () => null : null,
+    );
     if (save) _scheduleSave();
   }
 
@@ -404,6 +458,7 @@ class GameController extends Notifier<GameState?> {
       session: done.session,
       selected: () => null,
       keypadNumber: () => null,
+      pinnedNumber: () => null,
       pencil: false,
     );
     ref

@@ -255,5 +255,15 @@
     }
   },
   "fillNotes": "Fill in notes",
-  "notesFilled": "Notes filled in"
+  "notesFilled": "Notes filled in",
+  "numberFirst": "Pick the number first, then the cells",
+  "numberFirstHelp": "Pick a number, then tap the cells",
+  "numberPinned": "Number {n}: tap the empty cells",
+  "@numberPinned": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }
