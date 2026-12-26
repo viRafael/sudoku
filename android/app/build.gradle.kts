@@ -34,6 +34,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "Sudoku"
+        // App de medição (tool/bench): outro ID, para instalar ao lado do
+        // Sudoku sem tocar na partida salva.
+        if (project.hasProperty("medicao")) {
+            applicationIdSuffix = ".medicao"
+            manifestPlaceholders["appLabel"] = "Sudoku Medição"
+        }
     }
 
     signingConfigs {

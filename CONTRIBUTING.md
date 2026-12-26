@@ -128,6 +128,17 @@ Os testes de tela usam o `test/support/app_harness.dart`, que monta o app com
 repositórios falsos (`test/support/fakes.dart`) e um gerador determinístico.
 Toda correção de bug deve vir com um teste que falhava antes dela.
 
+### Medição num celular
+
+`tool/bench` é um app à parte que mede a geração por nível: mediana, p95, máximo
+e falhas. Instala ao lado do Sudoku, com outro ID.
+
+```bash
+ORG_GRADLE_PROJECT_medicao=true flutter build apk --release -t tool/bench/main.dart
+```
+
+O workflow "APK de medição" gera o mesmo APK, sob demanda.
+
 ### Testes no emulador
 
 ```bash

@@ -8,7 +8,7 @@
         tools:node="remove" />
 
     <application
-        android:label="Sudoku"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"

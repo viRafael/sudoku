@@ -1,0 +1,55 @@
+name: APK de medição
+
+# APK que mede a geração de tabuleiros num celular (tool/bench). Roda só
+# sob demanda ou num push para um branch medicao/…; não publica nada.
+on:
+  push:
+    branches: ['medicao/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  apk:
+    name: APK de medição
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Sem android/key.properties: assinado com a chave de debug do runner.
+      - name: APK de release
+        env:
+          ORG_GRADLE_PROJECT_medicao: 'true'
+        run: |
+          flutter build apk --release -t tool/bench/main.dart
+          cp build/app/outputs/flutter-apk/app-release.apk sudoku-medicao.apk
+
+      - name: Conferir o ID do app
+        run: |
+          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
+          "$AAPT" dump badging sudoku-medicao.apk | grep "^package: name='io.github.virafael.sudoku.medicao'"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sudoku-medicao
+          path: sudoku-medicao.apk
+          if-no-files-found: error
+          retention-days: 14

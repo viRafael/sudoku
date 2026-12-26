@@ -162,6 +162,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D112 | Técnica Unique Rectangle no `Rater`, só o tipo 1, nota 4,6 | É o tipo mais fácil de explicar. Depende de a solução ser única, o que o gerador garante; a explicação ao jogador precisa dizer isso | `Technique.uniqueRectangle` |
 | D113 | Técnica XY-Chain no `Rater`, nota 6,0: a cadeia mais curta, de 4 a 8 células | Cadeias longas são difíceis de acompanhar numa dica; três células já é o XY-Wing | `Technique.xyChain` |
 | D114 | Faixas de nível: Fácil até 1,5; Médio 2,3–2,8 com pelo menos 2 passos além de achar o único lugar; Difícil 3,0–4,1 com pelo menos 3 eliminações; Especialista 4,2–6,0, sem contradição. A contradição continua no avaliador, para as dicas de partidas já salvas | O Especialista exigia tentativa e erro em 75% dos puzzles, e o Médio quase só pedia o básico. Em 1000 puzzles por nível, nenhuma falha de geração; o Médio e o Difícil ficaram mais lentos de gerar | `Difficulty`, `GenerationProfile.minSteps` |
+| D115 | App de medição em `tool/bench`, com ID próprio (`.medicao`) pela propriedade Gradle `medicao`. Usa as mesmas sementes de `measure.dart` | Medir no celular sem instalar por cima do Sudoku nem perder a partida salva, e comparar com o PC | `tool/bench`, `bench.yml` |
 
 ### Cobertura da PRD
 
