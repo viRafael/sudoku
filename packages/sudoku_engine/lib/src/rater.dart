@@ -56,6 +56,10 @@ enum Technique {
   /// Pivô {a,b,c} com pinças {a,c} e {b,c}: c sai de quem vê os três.
   xyzWing(4.4),
 
+  /// Duas células iguais {a,b} que não se veem, ligadas por um par conjugado
+  /// de a: b sai de quem vê as duas.
+  wWing(4.5),
+
   /// Supor um dos dois candidatos de uma célula leva, só com singles, a um
   /// absurdo: o candidato sai. É tentativa e erro de um nível.
   contradiction(7);
@@ -307,6 +311,24 @@ class Rater {
     ]);
   }
 
+  /// Todos os passos, com detalhes, até resolver [cells] ou travar.
+  @visibleForTesting
+  List<LogicStep> trace(List<int> cells) {
+    final state = _State.fromGivens(cells)?..recording = true;
+    final steps = <LogicStep>[];
+    while (state != null && !state.isSolved && !state.isBroken) {
+      final before = steps.length;
+      for (final t in Technique.values) {
+        if (state.apply(t)) {
+          steps.add(state.describe(t));
+          break;
+        }
+      }
+      if (steps.length == before) break;
+    }
+    return steps;
+  }
+
   /// Aplica só a técnica [t] a um estado montado à mão: [values] são os 81
   /// números e [candidates], as máscaras das células vazias. `null` se ela não
   /// avança.
@@ -500,6 +522,7 @@ final class _State {
     Technique.twoStringKite => _twoStringKite(),
     Technique.xyWing => _xyWing(),
     Technique.xyzWing => _xyzWing(),
+    Technique.wWing => _wWing(),
     Technique.contradiction => _contradiction(),
   };
 
@@ -946,6 +969,61 @@ final class _State {
           if (changed) {
             if (recording) _recordWing(pivot, x, y);
             lastUnit = 18 + boxOf[pivot];
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Células vazias com exatamente dois candidatos.
+  List<int> _bivalues() => [
+    for (var i = 0; i < cellCount; i++)
+      if (values[i] == 0 && bitCount[cand[i]] == 2) i,
+  ];
+
+  /// Algum candidato [bit] está numa célula que vê [a] e [b].
+  bool _seenByBoth(int a, int b, int bit) {
+    for (final i in _peers[a]) {
+      if (i != b && cand[i] & bit != 0 && _sees(i, b)) return true;
+    }
+    return false;
+  }
+
+  bool _wWing() {
+    final pairs = _bivalues();
+    for (var j = 0; j < pairs.length; j++) {
+      for (var k = j + 1; k < pairs.length; k++) {
+        final a = pairs[j];
+        final b = pairs[k];
+        if (cand[a] != cand[b] || _sees(a, b)) continue;
+        for (var v = 1; v <= size; v++) {
+          final link = bitOf(v);
+          final out = cand[a] & ~link;
+          if (cand[a] & link == 0 || !_seenByBoth(a, b, out)) continue;
+          for (var u = 0; u < units.length; u++) {
+            final spots = _spots(units[u], link);
+            if (spots.length != 2 || spots.contains(a) || spots.contains(b)) {
+              continue;
+            }
+            // Um dos dois lugares é do número: ele tira o número de a ou de b,
+            // que então fica com o outro.
+            final [p, q] = spots;
+            final straight = _sees(p, a) && _sees(q, b);
+            if (!straight && !(_sees(q, a) && _sees(p, b))) continue;
+            _eliminateSeenByBoth(a, b, out);
+            if (recording) {
+              final ends = straight ? [p, q] : [q, p];
+              _record(
+                units: [u],
+                pattern: [a, ...ends, b],
+                used: _all([a]) + _all(ends, link) + _all([b]),
+                naked: [a, b],
+                links: [(unit: u, bit: link)],
+              );
+            }
+            lastUnit = u;
             return true;
           }
         }

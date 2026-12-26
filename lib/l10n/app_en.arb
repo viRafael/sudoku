@@ -267,7 +267,7 @@
     }
   },
   "twoStepHints": "Two-step hints",
-  "hintTechnique": "{technique, select, mistake{A wrong number} hiddenSingleBox{A number fits in only one cell} hiddenSingleLine{A number fits in only one cell} nakedSingle{A cell accepts only one number} pointing{Pointing} claiming{Claiming} nakedPair{Naked pair} xWing{X-Wing} hiddenPair{Hidden pair} nakedTriple{Naked triple} swordfish{Swordfish} hiddenTriple{Hidden triple} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} contradiction{Contradiction} other{}}",
+  "hintTechnique": "{technique, select, mistake{A wrong number} hiddenSingleBox{A number fits in only one cell} hiddenSingleLine{A number fits in only one cell} nakedSingle{A cell accepts only one number} pointing{Pointing} claiming{Claiming} nakedPair{Naked pair} xWing{X-Wing} hiddenPair{Hidden pair} nakedTriple{Naked triple} swordfish{Swordfish} hiddenTriple{Hidden triple} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} wWing{W-Wing} contradiction{Contradiction} other{}}",
   "@hintTechnique": {
     "placeholders": {
       "technique": {

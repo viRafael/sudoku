@@ -19,6 +19,7 @@ enum HintTechnique {
   twoStringKite,
   xyWing,
   xyzWing,
+  wWing,
   contradiction,
 }
 

@@ -81,7 +81,7 @@
   "numberFirstHelp": "Escolha um número e toque nas casas",
   "numberPinned": "Número {n}: toque nas casas vazias",
   "twoStepHints": "Dica em dois passos",
-  "hintTechnique": "{technique, select, mistake{Um número errado} hiddenSingleBox{Um número só cabe numa casa} hiddenSingleLine{Um número só cabe numa casa} nakedSingle{Uma casa só aceita um número} pointing{Pointing} claiming{Claiming} nakedPair{Par nu} xWing{X-Wing} hiddenPair{Par escondido} nakedTriple{Trio nu} swordfish{Swordfish} hiddenTriple{Trio escondido} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} contradiction{Contradição} other{}}",
+  "hintTechnique": "{technique, select, mistake{Um número errado} hiddenSingleBox{Um número só cabe numa casa} hiddenSingleLine{Um número só cabe numa casa} nakedSingle{Uma casa só aceita um número} pointing{Pointing} claiming{Claiming} nakedPair{Par nu} xWing{X-Wing} hiddenPair{Par escondido} nakedTriple{Trio nu} swordfish{Swordfish} hiddenTriple{Trio escondido} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} wWing{W-Wing} contradiction{Contradição} other{}}",
   "hintAtRow": "{technique}: olhe a linha {n}",
   "hintAtColumn": "{technique}: olhe a coluna {n}",
   "hintAtBox": "{technique}: olhe o bloco {n}",
