@@ -42,10 +42,12 @@ jobs:
           flutter build apk --release -t tool/bench/main.dart
           cp build/app/outputs/flutter-apk/app-release.apk sudoku-medicao.apk
 
-      - name: Conferir o ID do app
+      - name: Conferir o ID e a assinatura (tem que ser a chave de debug)
         run: |
-          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
-          "$AAPT" dump badging sudoku-medicao.apk | grep "^package: name='io.github.virafael.sudoku.medicao'"
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$TOOLS/aapt" dump badging sudoku-medicao.apk | grep "^package: name='io.github.virafael.sudoku.medicao'"
+          "$TOOLS/apksigner" verify --print-certs sudoku-medicao.apk | tee certs.txt
+          grep -q 'CN=Android Debug' certs.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
