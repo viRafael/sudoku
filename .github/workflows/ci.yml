@@ -94,10 +94,24 @@ jobs:
 
       - run: flutter pub get
 
-      # Sem android/key.properties, o release usa a chave de debug: serve
-      # para validar o build, não para distribuir.
+      # Com a chave de debug, pedida às claras: serve para validar o build,
+      # não para distribuir.
       - name: APK de release (assinatura de teste)
+        env:
+          ORG_GRADLE_PROJECT_chaveDebug: 'true'
         run: flutter build apk --release
+
+      - name: Sem a chave oficial, o release falha
+        working-directory: android
+        run: |
+          for task in assembleRelease bundleRelease; do
+            ./gradlew ":app:$task" --dry-run | grep ':app:exigirChaveOficial'
+          done
+          if ./gradlew :app:preReleaseBuild > sem-chave.txt 2>&1; then
+            echo '::error::O build de release passou sem a chave oficial'
+            exit 1
+          fi
+          grep 'Falta a chave oficial' sem-chave.txt
 
       - name: Sem permissão de internet no APK (RNF07)
         run: |

@@ -171,6 +171,7 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D121 | Com um número errado no tabuleiro, a dica trata só dele. Se o destaque de erros está desligado, diz apenas que há um erro e pergunta se a pessoa quer ver onde; ver onde conta como dica | Quem desligou o destaque não quer descobrir o erro sem pedir, e nenhuma dedução vale com um número errado | `MistakeHint`, `HintPanel` |
 | D122 | A dica direta também pergunta antes de mostrar ou corrigir um número errado quando o destaque de erros está desligado, com qualquer célula selecionada. Com o destaque ligado, corrige na hora, como antes | O erro não pode se denunciar sem a pessoa pedir, em nenhum dos dois modos | `GameController.hint` |
 | D123 | App "Sudoku Teste" em `tool/hint_lab`: o app completo mais uma lista com uma partida pronta por técnica. ID `.teste` pela propriedade Gradle `teste`. O oficial parte de `lib/main.dart` e não importa nada de `tool/`; o CI confere que o texto da lista não está no APK oficial | Ver as 19 explicações no celular sem depender da sorte, ao lado do Sudoku e sem tocar na partida salva | `tool/hint_lab`, `teste.yml`, `hint_lab_test` |
+| D124 | O build de release falha sem `android/key.properties`. A chave de debug só entra a pedido, por propriedade do Gradle: `chaveDebug` (CI), `medicao` e `teste`. Revê D09 | Antes, faltar a chave gerava em silêncio um APK que não atualiza o app instalado | `android/app/build.gradle.kts`, `ci.yml` |
 
 ### Cobertura da PRD
 

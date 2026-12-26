@@ -9,13 +9,20 @@ plugins {
 
 // Assinatura de release: lida de android/key.properties, que nunca vai para o
 // repositório. No CI esse arquivo é escrito a partir dos GitHub Secrets.
-// Sem ele, o build de release usa a chave de debug (só serve para testes).
+// Sem ele, o build de release falha: um APK oficial com a chave de debug não
+// instala por cima do que já está no celular de quem joga.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKey = keystorePropertiesFile.exists()
 if (hasReleaseKey) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
+
+// Só estes builds de release saem com a chave de debug, e sempre a pedido: os
+// apps à parte (medicao e teste) e a validação do CI (chaveDebug). Para pedir,
+// ORG_GRADLE_PROJECT_<nome>=true no ambiente.
+val useDebugKey =
+    listOf("medicao", "teste", "chaveDebug").any { project.hasProperty(it) }
 
 android {
     namespace = "io.github.virafael.sudoku"
@@ -49,7 +56,7 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseKey) {
+        if (hasReleaseKey && !useDebugKey) {
             create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
@@ -61,13 +68,32 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Sem nenhuma das duas fica nulo, e exigirChaveOficial falha antes.
+            signingConfig = when {
+                useDebugKey -> signingConfigs.getByName("debug")
+                hasReleaseKey -> signingConfigs.getByName("release")
+                else -> null
             }
         }
     }
+}
+
+// Falha no começo de qualquer build de release (APK ou AAB) sem a chave. Os
+// builds de debug e profile não passam por aqui.
+val exigirChaveOficial = tasks.register("exigirChaveOficial") {
+    val missing = !hasReleaseKey && !useDebugKey
+    doLast {
+        if (missing) {
+            throw GradleException(
+                "Falta a chave oficial: android/key.properties não existe. " +
+                    "Para um APK só de teste, com a chave de debug, defina " +
+                    "ORG_GRADLE_PROJECT_chaveDebug=true (veja o CONTRIBUTING.md).",
+            )
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(exigirChaveOficial)
 }
 
 kotlin {

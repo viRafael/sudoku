@@ -267,4 +267,11 @@ para publicar uma atualização que instale por cima da versão atual.
 
 Para assinar localmente, crie `android/key.properties` (fora do Git) com
 `storeFile` (caminho relativo a `android/app`), `storePassword`, `keyAlias` e
-`keyPassword`. Sem esse arquivo, o build de release usa a chave de debug.
+`keyPassword`. Sem esse arquivo, o build de release falha.
+
+Para um APK de release só de teste, peça a chave de debug. Ele não instala por
+cima do Sudoku oficial:
+
+```bash
+ORG_GRADLE_PROJECT_chaveDebug=true flutter build apk --release
+```
