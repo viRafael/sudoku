@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../tool/hint_lab/hint_lab.dart';
+
 /// Importações proibidas por camada (tabela de camadas da PRD, AR-06).
 const _forbidden = {
   'lib/domain': [
@@ -36,4 +38,34 @@ void main() {
       expect(offenders, isEmpty);
     });
   }
+
+  // Os apps à parte (tool/hint_lab, tool/bench) não podem entrar no oficial. O
+  // CI confere o mesmo no pacote pronto, com tool/release/check_official.py.
+  test('lib não usa nada dos apps de teste', () {
+    final offenders = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && file.path.endsWith('.dart'))
+          for (final line in file.readAsLinesSync())
+            if (line.contains(RegExp('hint_lab|/tool/|Partidas de teste')))
+              '${file.path}: $line',
+    ];
+    expect(offenders, isEmpty);
+  });
+
+  test('o verificador do pacote procura os textos dos apps de teste', () {
+    final checker = File('tool/release/check_official.py').readAsStringSync();
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final names = RegExp(r'\["appLabel"\] = "(.+)"')
+        .allMatches(gradle)
+        .map((m) => m[1]!)
+        .where((name) => name != 'Sudoku');
+    final suffixes = RegExp('applicationIdSuffix = "(.+)"')
+        .allMatches(gradle)
+        .map((m) => '{ID}${m[1]}');
+    expect(names, hasLength(2));
+    expect(suffixes, hasLength(2));
+    for (final text in [...names, ...suffixes, HintLabHome.title]) {
+      expect(checker, contains('"$text"'), reason: text);
+    }
+  });
 }

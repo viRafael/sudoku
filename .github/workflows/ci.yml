@@ -113,24 +113,18 @@ jobs:
           fi
           grep 'Falta a chave oficial' sem-chave.txt
 
-      - name: Sem permissão de internet no APK (RNF07)
+      # ID, nome, permissões (RNF07), partidas de teste e páginas de 16 KB.
+      - name: O APK é o oficial, sem nada dos apps de teste
+        run: python3 tool/release/check_official.py build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Nome e SDK de destino
         run: |
           AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
-          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-release.apk | tee permissions.txt
-          if grep -q 'android.permission.INTERNET' permissions.txt; then
-            echo '::error::O APK de release declara a permissão INTERNET'
-            exit 1
-          fi
-
-      - name: Sem as partidas de teste no APK oficial (tool/hint_lab)
-        run: |
-          unzip -p build/app/outputs/flutter-apk/app-release.apk \
-            lib/arm64-v8a/libapp.so > libapp.so
-          test -s libapp.so
-          if grep -aq 'Partidas de teste' libapp.so; then
-            echo '::error::O APK oficial contém as partidas de teste'
-            exit 1
-          fi
+          "$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk > badging.txt
+          grep -x "application-label:'Sudoku'" badging.txt
+          TARGET="$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'/\1/p" badging.txt)"
+          echo "targetSdk $TARGET" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$TARGET" -ge 36
 
       - name: Tamanho do APK
         run: |

@@ -102,6 +102,19 @@ jobs:
               exit 1
             fi
           done
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab > certs.txt
+          grep -q 'SHA256:' certs.txt
+          if grep -q 'CN=Android Debug' certs.txt; then
+            echo '::error::O AAB saiu assinado com a chave de debug'
+            exit 1
+          fi
+
+      # Antes de publicar: sem ID, nome ou partidas dos apps de teste.
+      - name: Conferir que os pacotes são os oficiais
+        run: |
+          python3 tool/release/check_official.py \
+            build/app/outputs/flutter-apk/app-*-release.apk \
+            build/app/outputs/bundle/release/app-release.aab
 
       - name: Remover a chave do runner
         if: always()
