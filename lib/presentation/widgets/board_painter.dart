@@ -1,10 +1,47 @@
 import 'dart:math' as math;
+import 'dart:ui' show ClipOp;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
+
+/// O que a dica marca no tabuleiro. Nada depende só da cor: a região tem
+/// contorno grosso, as casas do raciocínio têm borda e, em algumas técnicas,
+/// letra, e os números descartados ficam riscados.
+@immutable
+class HintMarks {
+  const new({
+    this.units = const [],
+    this.pattern = const [],
+    this.candidates = const {},
+    this.used = const {},
+    this.crossedOut = const {},
+    this.lettered = false,
+    this.linked = false,
+  });
+
+  /// Linhas (0 a 8), colunas (9 a 17) e blocos (18 a 26) contornados.
+  final List<int> units;
+
+  /// Células do raciocínio, na ordem das letras.
+  final List<int> pattern;
+
+  /// Números possíveis a mostrar em cada célula, no lugar das anotações do
+  /// jogador.
+  final Map<int, List<int>> candidates;
+  final Set<HintCandidate> used;
+  final Set<HintCandidate> crossedOut;
+
+  /// Escreve A, B, C… nas células de [pattern].
+  final bool lettered;
+
+  /// Liga as células de [pattern] por uma linha, na ordem.
+  final bool linked;
+}
 
 /// Desenha o tabuleiro 9×9: destaques, linhas finas e grossas, números,
 /// rascunho e a seleção.
@@ -18,7 +55,7 @@ class BoardPainter extends CustomPainter {
     required this.showErrors,
     required this.highlightUnits,
     this.conflicts = const {},
-    this.focusUnit,
+    this.hint,
     this.enterCell,
     this.enterScale = 1,
     this.selectScale = 1,
@@ -41,8 +78,8 @@ class BoardPainter extends CustomPainter {
   /// Células com número repetido, a marcar.
   final Set<int> conflicts;
 
-  /// Linha (0 a 8), coluna (9 a 17) ou bloco (18 a 26) contornado pela dica.
-  final int? focusUnit;
+  /// Marcas da dica aberta.
+  final HintMarks? hint;
 
   /// Célula cujo número está entrando, e a escala (0,9 a 1) dele.
   final int? enterCell;
@@ -109,16 +146,7 @@ class BoardPainter extends CustomPainter {
       );
     }
 
-    final unit = focusUnit;
-    if (unit != null) {
-      canvas.drawRect(
-        _unitRect(unit, cell).deflate(1.5),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..color = tokens.accent,
-      );
-    }
+    if (hint case final hint?) _drawHintFrames(canvas, hint, cell);
 
     final pc = pulseCell;
     if (pc != null && pulse > 0) {
@@ -136,16 +164,146 @@ class BoardPainter extends CustomPainter {
       if (!c.isEmpty) {
         _drawNumber(canvas, i, cell);
         if (conflicts.contains(i)) _drawConflictMark(canvas, i, cell);
+      } else if (hint?.candidates[i] case final candidates?) {
+        _drawCandidates(canvas, i, cell, candidates);
       } else if (c.hasNotes) {
         _drawNotes(canvas, i, cell);
       }
     }
   }
 
+  /// Contorno das regiões, linha da cadeia e borda das casas do raciocínio.
+  void _drawHintFrames(Canvas canvas, HintMarks hint, double cell) {
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = tokens.accent;
+    for (final unit in hint.units) {
+      canvas.drawRect(_unitRect(unit, cell).deflate(1.5), stroke);
+    }
+    if (hint.linked) {
+      // Só entre as casas: dentro delas, a linha cobriria a letra.
+      canvas.save();
+      for (final i in hint.pattern) {
+        canvas.clipRect(_rect(i, cell).deflate(2.5), clipOp: ClipOp.difference);
+      }
+      canvas
+        ..drawPath(
+          Path()..addPolygon([
+            for (final i in hint.pattern) _rect(i, cell).center,
+          ], false),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..strokeJoin = StrokeJoin.round
+            ..color = tokens.accent,
+        )
+        ..restore();
+    }
+    final border = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = tokens.ink;
+    for (final i in hint.pattern) {
+      canvas.drawRect(_rect(i, cell).deflate(2.5), border);
+    }
+  }
+
+  /// Números possíveis numa casa da dica: em negrito num círculo os que
+  /// sustentam o raciocínio, riscados os que saem. A letra, se houver, vem
+  /// antes deles.
+  void _drawCandidates(Canvas canvas, int i, double cell, List<int> numbers) {
+    final marks = hint!;
+    final order = marks.lettered ? marks.pattern.indexOf(i) : -1;
+    final count = numbers.length + (order < 0 ? 0 : 1);
+    final (side, centers) = _hintSlots(_rect(i, cell), count);
+    final base = SudokuTokens.boardPencil.copyWith(
+      fontFamily: fontFamily,
+      fontSize: side * 0.86,
+      color: tokens.ink,
+    );
+    final bold = base.copyWith(fontWeight: FontWeight.w700);
+    if (order >= 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCircle(center: centers.first, radius: side * 0.47),
+          const Radius.circular(3),
+        ),
+        Paint()..color = tokens.ink,
+      );
+      _drawText(
+        canvas,
+        patternLetter(order),
+        bold.copyWith(color: tokens.surface),
+        centers.first,
+      );
+    }
+    for (final (k, n) in numbers.indexed) {
+      final center = centers[order < 0 ? k : k + 1];
+      final candidate = (cell: i, value: n);
+      final isUsed = marks.used.contains(candidate);
+      if (isUsed) {
+        canvas.drawCircle(
+          center,
+          side * 0.5,
+          Paint()..color = tokens.sameNumber,
+        );
+      }
+      _drawText(canvas, '$n', isUsed ? bold : base, center);
+      if (marks.crossedOut.contains(candidate)) {
+        final arm = Offset(side * 0.42, -side * 0.42);
+        canvas.drawLine(
+          center - arm,
+          center + arm,
+          Paint()
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round
+            ..color = tokens.error,
+        );
+      }
+    }
+  }
+
+  /// Lado e centros de [count] marcas em fileiras centradas na célula, sem
+  /// encostar na borda. Até quatro ficam maiores, em fileiras de duas.
+  static (double, List<Offset>) _hintSlots(Rect rect, int count) {
+    final perRow = count <= 4 ? 2 : 3;
+    final side = rect.width * (count <= 4 ? 0.41 : 0.28);
+    final rows = (count / perRow).ceil();
+    // A fileira incompleta é a primeira.
+    final first = count - (rows - 1) * perRow;
+    return (
+      side,
+      [
+        for (var r = 0; r < rows; r++)
+          for (var k = 0, inRow = r == 0 ? first : perRow; k < inRow; k++)
+            rect.center +
+                Offset(
+                  (k - (inRow - 1) / 2) * side,
+                  (r - (rows - 1) / 2) * side,
+                ),
+      ],
+    );
+  }
+
+  static double _miniSide(double cell) => (cell - 3) / 3;
+
+  /// Centro do lugar [k] (0 a 8) da grade 3×3 de anotações da célula. A folga
+  /// é para os números não encostarem nas linhas dos blocos.
+  static Offset _miniCenter(int i, int k, double cell) {
+    final rect = _rect(i, cell).deflate(1.5);
+    final mini = _miniSide(cell);
+    return Offset(
+      rect.left + mini * (k % 3 + 0.5),
+      rect.top + mini * (k ~/ 3 + 0.5),
+    );
+  }
+
   /// Cor de fundo da célula [i], ou `null` se ela não tem destaque.
   @visibleForTesting
   Color? backgroundFor(int i) {
     if (i == selected) return tokens.selectedCell;
+    if (hint?.pattern.contains(i) ?? false) return tokens.accentSoft;
     if (conflicts.contains(i)) return tokens.conflict;
     final value = session.board[i].value;
     final hl = highlightNumber;
@@ -236,9 +394,7 @@ class BoardPainter extends CustomPainter {
   }
 
   void _drawNotes(Canvas canvas, int i, double cell) {
-    // Folga para os números não encostarem nas linhas dos blocos.
-    final rect = _rect(i, cell).deflate(1.5);
-    final mini = rect.width / 3;
+    final mini = _miniSide(cell);
     final onSelected = i == selected;
     final base = SudokuTokens.boardPencil.copyWith(
       fontFamily: fontFamily,
@@ -246,12 +402,7 @@ class BoardPainter extends CustomPainter {
       color: onSelected ? tokens.onSelectedCell : tokens.inkMuted,
     );
     for (final n in session.board[i].noteList) {
-      final r = (n - 1) ~/ 3;
-      final col = (n - 1) % 3;
-      final center = Offset(
-        rect.left + mini * col + mini / 2,
-        rect.top + mini * r + mini / 2,
-      );
+      final center = _miniCenter(i, n - 1, cell);
       // O candidato do número destacado também acende (JE-06).
       final lit = n == highlightNumber;
       if (lit && !onSelected) {
@@ -316,7 +467,7 @@ class BoardPainter extends CustomPainter {
       oldDelegate.highlightUnits != highlightUnits ||
       oldDelegate.showErrors != showErrors ||
       !setEquals(oldDelegate.conflicts, conflicts) ||
-      oldDelegate.focusUnit != focusUnit ||
+      oldDelegate.hint != hint ||
       oldDelegate.enterCell != enterCell ||
       oldDelegate.enterScale != enterScale ||
       oldDelegate.selectScale != selectScale ||

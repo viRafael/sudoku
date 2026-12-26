@@ -1,6 +1,5 @@
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/hint.dart';
-import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 
 /// Técnicas cujas células o texto cita por letra (A, B, C…), na ordem de
@@ -12,6 +11,12 @@ const Set<HintTechnique> letteredTechniques = {
   HintTechnique.xyzWing,
   HintTechnique.wWing,
   HintTechnique.xyChain,
+};
+
+/// Técnicas em que ver os outros números iguais no tabuleiro explica o passo.
+const Set<HintTechnique> sameNumberTechniques = {
+  HintTechnique.hiddenSingleBox,
+  HintTechnique.hiddenSingleLine,
 };
 
 /// Letra da célula na posição [index] do padrão.
@@ -39,8 +44,6 @@ String hintWhyText(
   final distinct = {for (final c in step.used) c.value}.toList()..sort();
 
   switch (step.technique) {
-    case HintTechnique.mistake:
-      return '';
     case HintTechnique.hiddenSingleBox || HintTechnique.hiddenSingleLine:
       return l.hintWhyHiddenSingle(n, where, cellName(l, p.first), after);
     case HintTechnique.nakedSingle:
@@ -54,9 +57,9 @@ String hintWhyText(
         _units(l, shared, l.unitOf),
       );
     case HintTechnique.nakedPair || HintTechnique.nakedTriple:
-      return l.hintWhyNakedSet(p.length, _join(l, distinct), where);
+      return l.hintWhyNakedSet(p.length, joinNumbers(l, distinct), where);
     case HintTechnique.hiddenPair || HintTechnique.hiddenTriple:
-      return l.hintWhyHiddenSet(p.length, _join(l, distinct), where);
+      return l.hintWhyHiddenSet(p.length, joinNumbers(l, distinct), where);
     case HintTechnique.xWing || HintTechnique.swordfish:
       final byRow = step.units.first < 9;
       final cross = {
@@ -96,7 +99,8 @@ String hintWhyText(
       var last = z;
       for (var k = 0; k < p.length; k++) {
         last = other(k, last);
-        links.add('${patternLetter(k)} = $last');
+        // Espaços fixos: a igualdade não quebra no fim da linha.
+        links.add('${patternLetter(k)}\u00a0=\u00a0$last');
       }
       return l.hintWhyXyChain(z, links.join(', '), patternLetter(p.length - 1));
     case HintTechnique.contradiction:
@@ -119,7 +123,7 @@ String hintBoardText(AppLocalizations l, HintStep step) => [
       [
         for (final i in {for (final c in step.eliminated) c.cell})
           l.hintNumberAt(
-            _join(l, [
+            joinNumbers(l, [
               for (final c in step.eliminated)
                 if (c.cell == i) c.value,
             ]),
@@ -161,7 +165,10 @@ String _units(
               if (u ~/ 9 == k) u % 9 + 1,
           }.toList()
           case final list when list.isNotEmpty)
-        form(list.length == 1 ? kinds[k] : plurals[k], _join(l, list..sort())),
+        form(
+          list.length == 1 ? kinds[k] : plurals[k],
+          joinNumbers(l, list..sort()),
+        ),
   ];
   return parts.length == 1
       ? parts.single
@@ -169,7 +176,7 @@ String _units(
 }
 
 /// "2", "2 e 7", "2, 5 e 7".
-String _join(AppLocalizations l, List<int> numbers) => numbers.length == 1
+String joinNumbers(AppLocalizations l, List<int> numbers) => numbers.length == 1
     ? '${numbers.single}'
     : l.listAnd(
         numbers.sublist(0, numbers.length - 1).join(', '),

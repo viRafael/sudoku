@@ -21,7 +21,12 @@ Future<Harness> openGame(
   GameSession? session,
   Settings settings = Settings.defaults,
 }) async {
-  final h = Harness(saved: session ?? newSession(), settings: settings);
+  // Aqui interessa a jogada: a dica direta. A explicada fica em
+  // hint_panel_test.dart.
+  final h = Harness(
+    saved: session ?? newSession(),
+    settings: settings.copyWith(explainHints: false),
+  );
   await h.pump(tester);
   await tester.tap(find.byKey(HomeScreen.continueKey));
   await tester.pumpAndSettle();
@@ -340,43 +345,6 @@ void main() {
     final undone = h.container(tester).read(gameControllerProvider)!;
     expect(undone.selected, 2, reason: 'a seleção não pula');
     expect(undone.session.canUndo, isFalse);
-  });
-
-  testWidgets('dica em dois passos: técnica primeiro, valor depois', (
-    tester,
-  ) async {
-    final h = await openGame(
-      tester,
-      settings: const Settings(twoStepHints: true),
-    );
-    GameState read() => h.container(tester).read(gameControllerProvider)!;
-    await press(tester, GameToolbar.hintKey);
-    final clue = read().clue!;
-    expect(read().session.canUndo, isFalse, reason: 'nada revelado');
-    expect(read().session.hintsUsed, 0);
-    expect(boardPainter(tester).focusUnit, clue.unit);
-    expect(find.textContaining('Tap Hint again'), findsOneWidget);
-
-    await press(tester, GameToolbar.hintKey);
-    final s = read().session;
-    expect(s.board[clue.cell].value, s.solution[clue.cell]);
-    expect(s.hintsUsed, 1);
-    expect(read().clue, isNull);
-    expect(boardPainter(tester).focusUnit, isNull);
-  });
-
-  testWidgets('dica em dois passos: uma jogada descarta a explicação', (
-    tester,
-  ) async {
-    final h = await openGame(
-      tester,
-      settings: const Settings(twoStepHints: true),
-    );
-    await press(tester, GameToolbar.hintKey);
-    await tapCell(tester, 2);
-    expect(h.container(tester).read(gameControllerProvider)!.clue, isNotNull);
-    await press(tester, NumberPad.keyFor(4));
-    expect(h.container(tester).read(gameControllerProvider)!.clue, isNull);
   });
 
   testWidgets('número e seleção crescem de 90% a 100% em 120 ms', (

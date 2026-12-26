@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
+import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/board_painter.dart';
 import 'package:sudoku/presentation/widgets/board_semantics.dart';
@@ -106,13 +109,25 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
 
     final conflicts = showConflicts ? session.board.conflicts : const <int>{};
 
-    String labelFor(int i) => describeCell(
-      l,
-      session,
-      i,
-      showErrors: showErrors,
-      showConflicts: showConflicts,
-    );
+    // Com a dica aberta, o tabuleiro mostra só o que ela explica: a seleção e
+    // o destaque de números voltam quando ela fecha.
+    final open = session.isPaused ? null : state.hint;
+    final marks = open == null
+        ? null
+        : _marksFor(open, session, showErrors: showErrors);
+    final idle = session.isPaused || open != null;
+    final selected = idle ? null : state.selected;
+
+    String labelFor(int i) {
+      final cell = describeCell(
+        l,
+        session,
+        i,
+        showErrors: showErrors,
+        showConflicts: showConflicts,
+      );
+      return marks == null ? cell : _hintLabel(l, marks, i, cell);
+    }
 
     return AspectRatio(
       aspectRatio: 1,
@@ -143,13 +158,15 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                           .bodyMedium
                           ?.fontFamily,
                       // Pausado, sem seleção nem destaque (DS-08).
-                      selected: session.isPaused ? null : state.selected,
-                      highlightNumber: session.isPaused || !sameNumbers
-                          ? null
-                          : state.highlightNumber,
+                      selected: selected,
+                      highlightNumber: idle
+                          ? _hintNumber(open)
+                          : sameNumbers
+                          ? state.highlightNumber
+                          : null,
                       highlightUnits: units,
                       conflicts: conflicts,
-                      focusUnit: session.isPaused ? null : state.clue?.unit,
+                      hint: marks,
                       showErrors: showErrors,
                       enterCell: _enterCell,
                       enterScale: _scale(_enter),
@@ -163,7 +180,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                 ),
                 Positioned.fill(
                   child: BoardSemantics(
-                    selected: session.isPaused ? null : state.selected,
+                    selected: selected,
                     labelFor: labelFor,
                     onTap: controller.selectCell,
                   ),
@@ -175,4 +192,61 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
       ),
     );
   }
+}
+
+HintMarks _marksFor(
+  OpenHint open,
+  GameSession session, {
+  required bool showErrors,
+}) {
+  switch (open.hint) {
+    case MistakeHint(:final cell):
+      // Com o destaque de erros desligado, só depois de a pessoa pedir.
+      return HintMarks(pattern: [if (open.step != null || showErrors) cell]);
+    case final LogicHint hint:
+      final index = open.step;
+      final step = hint.steps[index ?? 0];
+      if (index == null) return HintMarks(units: step.units);
+      return HintMarks(
+        units: step.units,
+        pattern: step.pattern,
+        candidates: hint.candidatesAt(index, session.board),
+        used: step.used.toSet(),
+        crossedOut: step.eliminated.toSet(),
+        lettered: letteredTechniques.contains(step.technique),
+        linked: step.technique == HintTechnique.xyChain,
+      );
+  }
+}
+
+/// Número a destacar no tabuleiro: ver os iguais explica por que ele só cabe
+/// num lugar.
+int? _hintNumber(OpenHint? open) {
+  final index = open?.step;
+  final hint = open?.hint;
+  if (index == null || hint is! LogicHint) return null;
+  final step = hint.steps[index];
+  return sameNumberTechniques.contains(step.technique)
+      ? step.placement?.value
+      : null;
+}
+
+/// O que as marcas da dica dizem da célula [i], para o leitor de tela.
+String _hintLabel(AppLocalizations l, HintMarks marks, int i, String cell) {
+  final candidates = marks.candidates[i];
+  if (candidates == null) return cell;
+  final order = marks.pattern.indexOf(i);
+  final numbers = joinNumbers(l, candidates);
+  final label = order < 0
+      ? cell
+      : marks.lettered
+      ? l.hintCellLetter(cell, patternLetter(order), numbers)
+      : l.hintCellMarked(cell, numbers);
+  final crossed = [
+    for (final c in marks.crossedOut)
+      if (c.cell == i) c.value,
+  ];
+  return crossed.isEmpty
+      ? label
+      : l.hintCellCrossed(label, joinNumbers(l, crossed));
 }

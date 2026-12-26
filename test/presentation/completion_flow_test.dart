@@ -3,6 +3,7 @@ import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/hint_panel.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
 
 import '../support/app_harness.dart';
@@ -64,6 +65,8 @@ void main() {
     final empties = puzzleGivens.where((v) => v == 0).length;
     for (var i = 0; i < empties; i++) {
       await tester.tap(find.byKey(GameToolbar.hintKey));
+      await tester.pump();
+      await tester.tap(find.byKey(HintPanel.showKey));
       await tester.pump();
     }
     await tester.pumpAndSettle();

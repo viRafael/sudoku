@@ -5,12 +5,10 @@ import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
-import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
-import 'package:sudoku/domain/usecases/explain_hint.dart';
 import 'package:sudoku/domain/usecases/fill_notes.dart';
 import 'package:sudoku/domain/usecases/find_hint.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
@@ -61,13 +59,8 @@ bool isDeducible(GameSession s, int i) {
   return false;
 }
 
-class _FixedFinder implements TechniqueFinder {
-  const new(this.clue);
-
-  final HintClue? clue;
-
-  @override
-  HintClue? next(List<int> values) => clue;
+class _NoFinder implements TechniqueFinder {
+  const new();
 
   @override
   LogicHint? explain(List<int> values) => null;
@@ -340,32 +333,6 @@ void main() {
     });
   });
 
-  group('ExplainHint', () {
-    const clue = HintClue(
-      technique: HintTechnique.pointing,
-      unit: 21,
-      cell: empty,
-    );
-
-    test('devolve o próximo passo sem mudar a partida', () {
-      expect(const ExplainHint(_FixedFinder(clue))(newSession()), clue);
-    });
-
-    test('um número errado vem antes de qualquer técnica', () {
-      final s = place(newSession(), 40, wrongValueAt(newSession(), 40));
-      final r = const ExplainHint(_FixedFinder(clue))(s)!;
-      expect(r.technique, HintTechnique.mistake);
-      expect(r.cell, 40);
-      expect(r.unit, 22, reason: 'bloco do meio');
-    });
-
-    test('pausada ou sem técnica: nada a explicar', () {
-      final paused = pause(newSession(), Duration.zero);
-      expect(const ExplainHint(_FixedFinder(clue))(paused), isNull);
-      expect(const ExplainHint(_FixedFinder(null))(newSession()), isNull);
-    });
-  });
-
   group('FindHint', () {
     const step = HintStep(
       technique: HintTechnique.nakedSingle,
@@ -378,14 +345,14 @@ void main() {
 
     test('um número errado vem antes de qualquer técnica', () {
       final s = place(newSession(), 40, wrongValueAt(newSession(), 40));
-      final r = const FindHint(_FixedFinder(null))(s);
+      final r = const FindHint(_NoFinder())(s);
       expect(r, isA<MistakeHint>().having((h) => h.cell, 'cell', 40));
     });
 
     test('pausada ou sem técnica: nada a explicar', () {
       final paused = pause(newSession(), Duration.zero);
-      expect(const FindHint(_FixedFinder(null))(paused), isNull);
-      expect(const FindHint(_FixedFinder(null))(newSession()), isNull);
+      expect(const FindHint(_NoFinder())(paused), isNull);
+      expect(const FindHint(_NoFinder())(newSession()), isNull);
     });
 
     test('os passos precisam acabar num número', () {

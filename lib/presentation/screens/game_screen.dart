@@ -15,6 +15,7 @@ import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 import 'package:sudoku/presentation/widgets/elapsed_text.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/hint_panel.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
 import 'package:sudoku/presentation/widgets/sudoku_board.dart';
 
@@ -50,6 +51,7 @@ class GameScreen extends ConsumerWidget {
     }
     final session = state.session;
     final paused = session.isPaused;
+    final explaining = !paused && state.hint != null;
 
     void leave() {
       controller.pause();
@@ -74,7 +76,9 @@ class GameScreen extends ConsumerWidget {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) leave();
+        if (didPop) return;
+        // Voltar fecha a dica antes de sair da partida.
+        explaining ? controller.closeHint() : leave();
       },
       child: _Announcer(
         child: Scaffold(
@@ -166,56 +170,72 @@ class GameScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: SudokuTokens.space3),
-                  // O tabuleiro fica centrado no espaço que sobra; ações e
-                  // teclado ficam juntos embaixo, na zona do polegar (DS-07).
                   Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        final side = math
-                            .max(0, math.min(c.maxWidth, c.maxHeight))
-                            .toDouble();
-                        return Center(
-                          child: SizedBox.square(
-                            dimension: side,
-                            child: paused
-                                ? _PausedBoard(label: l.gamePaused)
-                                : const SudokuBoard(),
+                    child: CustomMultiChildLayout(
+                      delegate: _BoardAndControls(),
+                      children: [
+                        LayoutId(
+                          id: _Slot.board,
+                          child: paused
+                              ? _PausedBoard(label: l.gamePaused)
+                              : const SudokuBoard(),
+                        ),
+                        LayoutId(
+                          id: _Slot.controls,
+                          // Com a dica aberta, os controles somem mas guardam o
+                          // lugar: o tabuleiro não muda de tamanho.
+                          child: Visibility(
+                            visible: !explaining,
+                            maintainState: true,
+                            maintainAnimation: true,
+                            maintainSize: true,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (paused) ...[
+                                  const SizedBox(height: SudokuTokens.space6),
+                                  PrimaryButton(
+                                    key: resumeKey,
+                                    label: l.resume,
+                                    onPressed: controller.resume,
+                                  ),
+                                  const SizedBox(height: SudokuTokens.space2),
+                                  GhostButton(
+                                    label: l.backToHome,
+                                    onPressed: leave,
+                                  ),
+                                ] else ...[
+                                  const _StatusLine(),
+                                  GameToolbar(
+                                    pencil: state.pencil,
+                                    canUndo: session.canUndo,
+                                    canRedo: session.canRedo,
+                                    onUndo: controller.undo,
+                                    onRedo: controller.redo,
+                                    onPencil: controller.togglePencil,
+                                    onHint: controller.hint,
+                                  ),
+                                  const SizedBox(height: SudokuTokens.space3),
+                                  NumberPad(
+                                    remaining: remaining,
+                                    hideCompleted:
+                                        settings.hideCompletedNumbers,
+                                    pencil: state.pencil,
+                                    numberFirst: settings.numberFirst,
+                                    pinned: state.pinnedNumber,
+                                    onNumber: controller.inputNumber,
+                                    onErase: controller.erase,
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
-                        );
-                      },
+                        ),
+                        if (explaining)
+                          LayoutId(id: _Slot.panel, child: const HintPanel()),
+                      ],
                     ),
                   ),
-                  if (paused) ...[
-                    const SizedBox(height: SudokuTokens.space6),
-                    PrimaryButton(
-                      key: resumeKey,
-                      label: l.resume,
-                      onPressed: controller.resume,
-                    ),
-                    const SizedBox(height: SudokuTokens.space2),
-                    GhostButton(label: l.backToHome, onPressed: leave),
-                  ] else ...[
-                    const _StatusLine(),
-                    GameToolbar(
-                      pencil: state.pencil,
-                      canUndo: session.canUndo,
-                      canRedo: session.canRedo,
-                      onUndo: controller.undo,
-                      onRedo: controller.redo,
-                      onPencil: controller.togglePencil,
-                      onHint: controller.hint,
-                    ),
-                    const SizedBox(height: SudokuTokens.space3),
-                    NumberPad(
-                      remaining: remaining,
-                      hideCompleted: settings.hideCompletedNumbers,
-                      pencil: state.pencil,
-                      numberFirst: settings.numberFirst,
-                      pinned: state.pinnedNumber,
-                      onNumber: controller.inputNumber,
-                      onErase: controller.erase,
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -224,6 +244,41 @@ class GameScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+enum _Slot { board, controls, panel }
+
+/// Controles embaixo, na zona do polegar, e o tabuleiro centrado no espaço que
+/// sobra (DS-07). O painel da dica cobre os controles e aproveita a folga
+/// abaixo do tabuleiro, sem mexer nele.
+class _BoardAndControls extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final controls = layoutChild(
+      _Slot.controls,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: size.height,
+      ),
+    );
+    positionChild(_Slot.controls, Offset(0, size.height - controls.height));
+    final room = size.height - controls.height;
+    final side = math.min(size.width, room);
+    final top = (room - side) / 2;
+    layoutChild(_Slot.board, BoxConstraints.tight(Size.square(side)));
+    positionChild(_Slot.board, Offset((size.width - side) / 2, top));
+    if (!hasChild(_Slot.panel)) return;
+    final panelTop = top + side + SudokuTokens.space3;
+    layoutChild(
+      _Slot.panel,
+      BoxConstraints.tight(Size(size.width, size.height - panelTop)),
+    );
+    positionChild(_Slot.panel, Offset(0, panelTop));
+  }
+
+  @override
+  bool shouldRelayout(_BoardAndControls oldDelegate) => false;
 }
 
 /// Linha curta entre o tabuleiro e as ações: diz o que fazer na primeira
@@ -256,8 +311,14 @@ class _StatusLine extends ConsumerWidget {
       text = event.kind == GameEventKind.rejectedGiven
           ? l.givenCell
           : l.filledCell;
-    } else if (state.clue case final clue?) {
-      text = '${describeClue(l, clue)}\n${l.hintAgain}';
+    } else if (event?.kind == GameEventKind.hint) {
+      // A dica pode não ser a da célula que estava selecionada.
+      final i = event!.cell!;
+      text = l.hintPlaced(
+        state.session.board[i].value,
+        Board.rowOf(i) + 1,
+        Board.colOf(i) + 1,
+      );
     } else if (state.pencil) {
       text = l.pencilOn;
       canFill = true;
@@ -326,10 +387,6 @@ class _Announcer extends ConsumerWidget {
         final text = switch (event.kind) {
           GameEventKind.undone => l.moveUndone,
           GameEventKind.redone => l.moveRedone,
-          GameEventKind.hintClue =>
-            st.clue == null
-                ? l.hint
-                : '${describeClue(l, st.clue!)}. ${l.hintAgain}',
           _ => l.notesFilled,
         };
         unawaited(
@@ -363,9 +420,7 @@ class _Announcer extends ConsumerWidget {
               ? l.moveWrong(value, row, col)
               : l.movePlaced(value, row, col),
         ),
-        GameEventKind.noted ||
-        GameEventKind.notesFilled ||
-        GameEventKind.hintClue => describe(),
+        GameEventKind.noted || GameEventKind.notesFilled => describe(),
         GameEventKind.erased => l.moveErased(row, col),
         GameEventKind.hint => l.hintPlaced(value, row, col),
         GameEventKind.undone => '${l.moveUndone}. ${describe()}',

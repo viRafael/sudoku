@@ -18,7 +18,7 @@ final class Settings {
     this.showTimer = true,
     this.hideCompletedNumbers = true,
     this.dynamicColors = false,
-    this.twoStepHints = false,
+    this.explainHints = true,
     this.numberFirst = false,
     this.highlightConflicts = false,
     this.vibration = true,
@@ -26,8 +26,8 @@ final class Settings {
   });
 
   /// Valores padrão: idioma do celular, tema claro (sistema de design),
-  /// destaques e cronômetro ligados, vibração ligada e som desligado, como
-  /// nas telas de referência.
+  /// destaques, cronômetro e explicação da dica ligados, vibração ligada e som
+  /// desligado.
   static const defaults = Settings();
 
   final AppLanguage language;
@@ -45,8 +45,9 @@ final class Settings {
   /// Usa as cores do papel de parede (Material You), se o celular oferecer.
   final bool dynamicColors;
 
-  /// Dica em dois passos: primeiro a técnica e onde olhar, depois o valor.
-  final bool twoStepHints;
+  /// A dica explica o raciocínio antes de mostrar o número. Desligada, coloca
+  /// o número direto.
+  final bool explainHints;
 
   /// Modo "número primeiro": a tecla prende o número, e cada toque numa célula
   /// vazia o coloca ali.
@@ -67,7 +68,7 @@ final class Settings {
     bool? showTimer,
     bool? hideCompletedNumbers,
     bool? dynamicColors,
-    bool? twoStepHints,
+    bool? explainHints,
     bool? numberFirst,
     bool? highlightConflicts,
     bool? vibration,
@@ -81,7 +82,7 @@ final class Settings {
     showTimer: showTimer ?? this.showTimer,
     hideCompletedNumbers: hideCompletedNumbers ?? this.hideCompletedNumbers,
     dynamicColors: dynamicColors ?? this.dynamicColors,
-    twoStepHints: twoStepHints ?? this.twoStepHints,
+    explainHints: explainHints ?? this.explainHints,
     numberFirst: numberFirst ?? this.numberFirst,
     highlightConflicts: highlightConflicts ?? this.highlightConflicts,
     vibration: vibration ?? this.vibration,
@@ -99,7 +100,7 @@ final class Settings {
       other.showTimer == showTimer &&
       other.hideCompletedNumbers == hideCompletedNumbers &&
       other.dynamicColors == dynamicColors &&
-      other.twoStepHints == twoStepHints &&
+      other.explainHints == explainHints &&
       other.numberFirst == numberFirst &&
       other.highlightConflicts == highlightConflicts &&
       other.vibration == vibration &&
@@ -115,7 +116,7 @@ final class Settings {
     showTimer,
     hideCompletedNumbers,
     dynamicColors,
-    twoStepHints,
+    explainHints,
     numberFirst,
     highlightConflicts,
     vibration,

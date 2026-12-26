@@ -21,7 +21,7 @@ class PrefsSettingsRepository implements SettingsRepository {
   static const kShowTimer = '${_prefix}showTimer';
   static const kHideCompleted = '${_prefix}hideCompletedNumbers';
   static const kDynamicColors = '${_prefix}dynamicColors';
-  static const kTwoStepHints = '${_prefix}twoStepHints';
+  static const kExplainHints = '${_prefix}explainHints';
   static const kNumberFirst = '${_prefix}numberFirst';
   static const kHighlightConflicts = '${_prefix}highlightConflicts';
   static const kVibration = '${_prefix}vibration';
@@ -45,7 +45,7 @@ class PrefsSettingsRepository implements SettingsRepository {
         showTimer: _bool(kShowTimer, d.showTimer),
         hideCompletedNumbers: _bool(kHideCompleted, d.hideCompletedNumbers),
         dynamicColors: _bool(kDynamicColors, d.dynamicColors),
-        twoStepHints: _bool(kTwoStepHints, d.twoStepHints),
+        explainHints: _bool(kExplainHints, d.explainHints),
         numberFirst: _bool(kNumberFirst, d.numberFirst),
         highlightConflicts: _bool(kHighlightConflicts, d.highlightConflicts),
         vibration: _bool(kVibration, d.vibration),
@@ -74,7 +74,7 @@ class PrefsSettingsRepository implements SettingsRepository {
         _prefs.setBool(kShowTimer, s.showTimer),
         _prefs.setBool(kHideCompleted, s.hideCompletedNumbers),
         _prefs.setBool(kDynamicColors, s.dynamicColors),
-        _prefs.setBool(kTwoStepHints, s.twoStepHints),
+        _prefs.setBool(kExplainHints, s.explainHints),
         _prefs.setBool(kNumberFirst, s.numberFirst),
         _prefs.setBool(kHighlightConflicts, s.highlightConflicts),
         _prefs.setBool(kVibration, s.vibration),

@@ -33,7 +33,7 @@ void main() {
       'Hide completed numbers on the keypad',
       'Highlight repeated numbers',
       'Pick the number first, then the cells',
-      'Two-step hints',
+      'Explain hints before the number',
       'Vibration',
       'Sound',
     ]) {
@@ -48,7 +48,7 @@ void main() {
     expect(sw('highlightUnits').value, isTrue);
     expect(sw('highlightConflicts').value, isFalse);
     expect(sw('numberFirst').value, isFalse);
-    expect(sw('twoStepHints').value, isFalse);
+    expect(sw('explainHints').value, isTrue);
     expect(sw('sound').value, isFalse);
   });
 

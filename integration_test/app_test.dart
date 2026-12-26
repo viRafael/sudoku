@@ -18,6 +18,7 @@ import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/hint_panel.dart';
 
 Future<File> _savedGame() async {
   final dir = await getApplicationDocumentsDirectory();
@@ -43,6 +44,14 @@ Future<void> _waitFor(WidgetTester tester, Finder finder) async {
   fail('não apareceu em 10 s: $finder');
 }
 
+/// Pede uma dica e coloca o número.
+Future<void> _hint(WidgetTester tester) async {
+  await tester.tap(find.byKey(GameToolbar.hintKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(HintPanel.showKey));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _start(WidgetTester tester) async {
   await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.easy)));
   await _waitFor(tester, find.byType(GameScreen));
@@ -60,8 +69,7 @@ void main() {
     await _open(tester);
     expect(find.byKey(HomeScreen.continueKey), findsNothing);
     await _start(tester);
-    await tester.tap(find.byKey(GameToolbar.hintKey));
-    await tester.pumpAndSettle();
+    await _hint(tester);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await _waitFor(tester, find.byKey(HomeScreen.continueKey));
     await tester.tap(find.byKey(HomeScreen.continueKey));
@@ -71,8 +79,7 @@ void main() {
   testWidgets('reabrir o app lê a partida do disco', (tester) async {
     await _open(tester);
     await _start(tester);
-    await tester.tap(find.byKey(GameToolbar.hintKey));
-    await tester.pumpAndSettle();
+    await _hint(tester);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await _waitFor(tester, find.byKey(HomeScreen.continueKey));
     await tester.pump(const Duration(seconds: 1));
@@ -92,8 +99,7 @@ void main() {
     // No Fácil há no máximo 45 casas vazias.
     for (var i = 0; i < 50; i++) {
       if (find.byKey(GameToolbar.hintKey).evaluate().isEmpty) break;
-      await tester.tap(find.byKey(GameToolbar.hintKey));
-      await tester.pumpAndSettle();
+      await _hint(tester);
     }
     await _waitFor(tester, find.byType(CompletionScreen));
     await tester.pump(const Duration(seconds: 1));

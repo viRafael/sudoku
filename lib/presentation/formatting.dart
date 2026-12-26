@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
-import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 
 /// Tempo de jogo como `mm:ss`, ou `h:mm:ss` a partir de uma hora.
@@ -21,17 +20,6 @@ String difficultyLabel(BuildContext context, Difficulty d) {
     Difficulty.medium => l.levelMedium,
     Difficulty.hard => l.levelHard,
     Difficulty.expert => l.levelExpert,
-  };
-}
-
-/// Primeiro passo da dica: "Pointing: olhe o bloco 4".
-String describeClue(AppLocalizations l, HintClue clue) {
-  final technique = l.hintTechnique(clue.technique.name);
-  final n = clue.unit % 9 + 1;
-  return switch (clue.unit ~/ 9) {
-    0 => l.hintAtRow(technique, n),
-    1 => l.hintAtColumn(technique, n),
-    _ => l.hintAtBox(technique, n),
   };
 }
 

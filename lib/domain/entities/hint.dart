@@ -1,6 +1,28 @@
 import 'package:meta/meta.dart';
 import 'package:sudoku/domain/entities/board.dart';
-import 'package:sudoku/domain/entities/hint_clue.dart';
+
+/// Raciocínio que leva ao próximo número.
+enum HintTechnique {
+  hiddenSingleBox,
+  hiddenSingleLine,
+  nakedSingle,
+  pointing,
+  claiming,
+  nakedPair,
+  xWing,
+  hiddenPair,
+  nakedTriple,
+  swordfish,
+  hiddenTriple,
+  skyscraper,
+  twoStringKite,
+  xyWing,
+  xyzWing,
+  wWing,
+  uniqueRectangle,
+  xyChain,
+  contradiction,
+}
 
 /// Um candidato: um número que ainda pode ficar numa célula.
 typedef HintCandidate = ({int cell, int value});

@@ -19,10 +19,12 @@ import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/hint_panel.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
 
 import '../../test/support/app_harness.dart';
 import '../../test/support/fakes.dart';
+import '../../test/support/hint_boards.dart';
 
 Future<void> _loadFonts() async {
   final flutterRoot =
@@ -171,14 +173,6 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, 'pt_light_16_repetidos');
 
-    await open(pt.copyWith(twoStepHints: true));
-    await tapCell(tester, 3);
-    await tester.tap(find.byKey(NumberPad.eraseKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(GameToolbar.hintKey));
-    await tester.pumpAndSettle();
-    await _shot(tester, 'pt_light_17_dica_primeiro_passo');
-
     await open(pt.copyWith(numberFirst: true));
     await tester.tap(find.byKey(NumberPad.keyFor(4)));
     await tester.pumpAndSettle();
@@ -200,6 +194,72 @@ void main() {
       await tester.pumpAndSettle();
       await _shot(tester, 'pt_${theme.name}_20_papel_de_parede');
     }
+  });
+
+  // As três camadas da dica: uma técnica fácil e uma difícil.
+  for (final lang in [AppLanguage.portugueseBrazil, AppLanguage.english]) {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      for (final (name, game) in [
+        ('pointing', pointingGame()),
+        ('xy_chain', xyChainGame()),
+      ]) {
+        final tag =
+            '${lang == AppLanguage.english ? 'en' : 'pt'}_${theme.name}_17_'
+            'dica_$name';
+        testWidgets(tag, (tester) async {
+          await Harness(
+            saved: game,
+            settings: Settings(language: lang, theme: theme),
+          ).pump(tester);
+          await _openGame(tester);
+          await tester.tap(find.byKey(GameToolbar.hintKey));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_1_onde');
+          await tester.tap(find.byKey(HintPanel.nextKey));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_2_por_que');
+          await tester.tap(find.byKey(HintPanel.nextKey));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_2b_passo_2');
+          await tester.tap(find.byKey(HintPanel.showKey));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_3_numero');
+        });
+      }
+    }
+  }
+
+  testWidgets('pt dica com número errado', (tester) async {
+    await Harness(
+      saved: const PlaceNumber()(pointingGame(), 23, 8),
+      settings: const Settings(
+        language: AppLanguage.portugueseBrazil,
+        highlightErrors: false,
+      ),
+    ).pump(tester);
+    await _openGame(tester);
+    await tester.tap(find.byKey(GameToolbar.hintKey));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_21_numero_errado');
+    await tester.tap(find.byKey(HintPanel.nextKey));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_21_numero_errado_onde');
+  });
+
+  testWidgets('pt dica com fonte 2x', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await Harness(
+      saved: xyChainGame(),
+      settings: const Settings(language: AppLanguage.portugueseBrazil),
+    ).pump(tester);
+    await _openGame(tester);
+    await tester.tap(find.byKey(GameToolbar.hintKey));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_22_dica_fonte_2x_1');
+    await tester.tap(find.byKey(HintPanel.nextKey));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'pt_light_22_dica_fonte_2x_2');
   });
 
   testWidgets('pt fonte 2x', (tester) async {

@@ -6,7 +6,8 @@ import 'package:sudoku/data/codecs/game_session_codec.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
-import 'package:sudoku/domain/usecases/explain_hint.dart';
+import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/domain/usecases/find_hint.dart';
 import 'package:sudoku/domain/usecases/request_hint.dart';
 import 'package:sudoku_engine/sudoku_engine.dart';
 
@@ -20,10 +21,10 @@ void main() {
   });
 
   test('aponta uma célula vazia; tabuleiro completo não tem passo', () {
-    final clue = const EngineTechniqueFinder().next(puzzleGivens)!;
-    expect(puzzleGivens[clue.cell], 0);
-    expect(clue.unit, inInclusiveRange(0, 26));
-    expect(const EngineTechniqueFinder().next(puzzleSolution), isNull);
+    final hint = const EngineTechniqueFinder().explain(puzzleGivens)!;
+    expect(puzzleGivens[hint.cell], 0);
+    expect(hint.steps.last.placement!.value, puzzleSolution[hint.cell]);
+    expect(const EngineTechniqueFinder().explain(puzzleSolution), isNull);
   });
 
   test('Especialista salvo antes das faixas novas: a dica vai até o fim', () {
@@ -48,12 +49,12 @@ void main() {
     expect(p.rating!.hardest, Technique.contradiction);
     var needsHypothesis = false;
     while (!session.isCompleted) {
-      final clue = const ExplainHint(EngineTechniqueFinder())(session)!;
-      final steps = const Rater().explain(session.board.values)!;
-      needsHypothesis |= steps.any(
-        (s) => s.technique == Technique.contradiction,
+      final hint =
+          const FindHint(EngineTechniqueFinder())(session)! as LogicHint;
+      needsHypothesis |= hint.steps.any(
+        (s) => s.technique == HintTechnique.contradiction,
       );
-      session = const RequestHint()(session, selected: clue.cell).session;
+      session = const RequestHint()(session, selected: hint.cell).session;
     }
     expect(needsHypothesis, isTrue);
   });

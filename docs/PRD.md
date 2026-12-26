@@ -59,7 +59,7 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF07 | Destacar linha, coluna e bloco 3×3 da célula selecionada, mesmo vazia (configurável) | Essencial |
 | RF07a | Ao selecionar um número, destacar todas as suas ocorrências no tabuleiro (configurável) | Essencial |
 | RF07b | Ocultar a tecla de um número quando os nove já estiverem corretamente colocados (configurável) | Importante |
-| RF08 | Dica que revela o valor de uma célula, sem limite de uso. Opcionalmente em dois passos: a técnica e onde olhar, depois o valor | Essencial |
+| RF08 | Dica sem limite de uso, em três camadas: onde olhar, por que funciona e o número, que pode ser visto desde o início. Nas configurações, a dica pode ser direta e só colocar o número | Essencial |
 | RF09 | Modo rascunho: adicionar e remover candidatos, até os nove números, em cada célula | Essencial |
 | RF09b | Preencher de uma vez as anotações de todas as células vazias, com os números que ainda não aparecem na linha, coluna ou bloco. É um passo só de desfazer | Importante |
 | RF09a | Borracha: apagar o número ou o rascunho de uma célula | Essencial |

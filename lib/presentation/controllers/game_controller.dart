@@ -6,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
-import 'package:sudoku/domain/entities/hint_clue.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
-import 'package:sudoku/domain/usecases/explain_hint.dart';
 import 'package:sudoku/domain/usecases/fill_notes.dart';
+import 'package:sudoku/domain/usecases/find_hint.dart';
 import 'package:sudoku/domain/usecases/pause_game.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/redo_move.dart';
@@ -33,8 +33,6 @@ enum GameEventKind {
   erased,
   hint,
 
-  /// Primeiro passo da dica: a técnica e onde olhar.
-  hintClue,
   undone,
   redone,
 
@@ -69,6 +67,24 @@ class GameEvent {
   int get hashCode => serial;
 }
 
+/// A dica explicada na tela, e até onde ela já foi aberta.
+@immutable
+class OpenHint {
+  const new(this.hint, [this.step]);
+
+  final Hint hint;
+
+  /// Passo cuja explicação está aberta. `null` na primeira camada, que só diz
+  /// onde olhar (ou, com um número errado, só que ele existe).
+  final int? step;
+
+  /// Há outro passo depois do que está aberto.
+  bool get hasNext => switch (hint) {
+    LogicHint(:final steps) => step == null || step! < steps.length - 1,
+    MistakeHint() => step == null,
+  };
+}
+
 /// Estado da tela de jogo: a partida e o que é só da interface.
 @immutable
 class GameState {
@@ -78,7 +94,7 @@ class GameState {
     this.pencil = false,
     this.keypadNumber,
     this.pinnedNumber,
-    this.clue,
+    this.hint,
     this.event,
   });
 
@@ -107,9 +123,8 @@ class GameState {
     return value == 0 ? null : value;
   }
 
-  /// Explicação à espera do segundo toque em Dica. Some quando o tabuleiro
-  /// muda.
-  final HintClue? clue;
+  /// Dica explicada que está aberta. Some quando o tabuleiro muda.
+  final OpenHint? hint;
 
   /// Último evento da partida.
   final GameEvent? event;
@@ -120,7 +135,7 @@ class GameState {
     bool? pencil,
     int? Function()? keypadNumber,
     int? Function()? pinnedNumber,
-    HintClue? Function()? clue,
+    OpenHint? Function()? hint,
     GameEvent? event,
     bool clearEvent = false,
   }) => GameState(
@@ -129,7 +144,7 @@ class GameState {
     pencil: pencil ?? this.pencil,
     keypadNumber: keypadNumber != null ? keypadNumber() : this.keypadNumber,
     pinnedNumber: pinnedNumber != null ? pinnedNumber() : this.pinnedNumber,
-    clue: clue != null ? clue() : this.clue,
+    hint: hint != null ? hint() : this.hint,
     event: clearEvent ? null : event ?? this.event,
   );
 }
@@ -267,9 +282,10 @@ class GameController extends Notifier<GameState?> {
 
   /// Seleciona a célula. O destaque passa a ser o do número dela, se houver.
   /// Com um número preso, uma célula vazia também o recebe (caneta ou lápis).
+  /// Com a dica aberta, o tabuleiro não responde: ela explica outra célula.
   void selectCell(int index) {
     final st = state;
-    if (st == null || st.session.isPaused) return;
+    if (st == null || st.session.isPaused || st.hint != null) return;
     state = st.copyWith(selected: () => index, clearEvent: true);
     final pinned = st.pinnedNumber;
     if (pinned != null && st.session.board[index].isEmpty) {
@@ -384,30 +400,64 @@ class GameController extends Notifier<GameState?> {
     _set(next, event: _event(GameEventKind.notesFilled, null));
   }
 
-  /// Revela um número. Com a dica em dois passos, o primeiro toque só diz a
-  /// técnica e onde olhar; o segundo revela o número a que ela leva.
+  /// Abre a explicação do próximo passo ou, com ela desligada nas
+  /// configurações, coloca o número direto. Abrir não conta como dica usada.
   void hint() {
     final st = state;
-    if (st == null) return;
+    if (st == null || st.hint != null) return;
     final settings = ref.read(settingsControllerProvider);
-    if (settings.twoStepHints && st.clue == null) {
-      final clue = ExplainHint(ref.read(techniqueFinderProvider))(st.session);
-      if (clue != null) {
+    if (settings.explainHints) {
+      final found = FindHint(ref.read(techniqueFinderProvider))(st.session);
+      if (found != null) {
         ref.read(feedbackServiceProvider).tap(settings);
-        state = st.copyWith(
-          clue: () => clue,
-          event: _event(GameEventKind.hintClue, null),
-        );
+        state = st.copyWith(hint: () => OpenHint(found), clearEvent: true);
         return;
       }
     }
-    final result = const RequestHint()(
-      st.session,
-      selected: st.clue?.cell ?? st.selected,
+    _reveal(st.selected);
+  }
+
+  /// Abre a explicação ou passa ao próximo passo dela. É aqui que a dica
+  /// conta, uma vez só.
+  void nextHintStep() {
+    final st = state;
+    final open = st?.hint;
+    if (st == null || open == null || !open.hasNext) return;
+    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
+    final step = open.step == null ? 0 : open.step! + 1;
+    state = st.copyWith(hint: () => OpenHint(open.hint, step));
+    _set(st.session.countHint(open.hint.cell));
+  }
+
+  /// Coloca o número da dica aberta.
+  void showHintNumber() {
+    final open = state?.hint;
+    if (open != null) _reveal(open.hint.cell);
+  }
+
+  /// Fecha a explicação sem mexer no tabuleiro. Se ela mostrou um número
+  /// errado, ele fica selecionado, para ser corrigido.
+  void closeHint() {
+    final st = state;
+    final open = st?.hint;
+    if (st == null || open == null) return;
+    final located =
+        open.step != null ||
+        ref.read(settingsControllerProvider).highlightErrors;
+    state = st.copyWith(
+      hint: () => null,
+      selected: open.hint is MistakeHint && located
+          ? () => open.hint.cell
+          : null,
     );
+  }
+
+  void _reveal(int? cell) {
+    final st = state!;
+    final result = const RequestHint()(st.session, selected: cell);
     final index = result.index;
     if (index == null) return;
-    ref.read(feedbackServiceProvider).tap(settings);
+    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
     state = st.copyWith(selected: () => index);
     _set(result.session, event: _event(GameEventKind.hint, index));
   }
@@ -473,7 +523,7 @@ class GameController extends Notifier<GameState?> {
     state = st.copyWith(
       session: next,
       event: event,
-      clue: () => null,
+      hint: next.board == st.session.board ? null : () => null,
       // Os nove já estão no tabuleiro: não há mais onde colocar.
       pinnedNumber: done ? () => null : null,
     );
@@ -489,7 +539,7 @@ class GameController extends Notifier<GameState?> {
       selected: () => null,
       keypadNumber: () => null,
       pinnedNumber: () => null,
-      clue: () => null,
+      hint: () => null,
       pencil: false,
     );
     ref

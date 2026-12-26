@@ -266,8 +266,7 @@
       }
     }
   },
-  "twoStepHints": "Two-step hints",
-  "hintTechnique": "{technique, select, mistake{A wrong number} hiddenSingleBox{A number fits in only one cell} hiddenSingleLine{A number fits in only one cell} nakedSingle{A cell accepts only one number} pointing{Pointing} claiming{Claiming} nakedPair{Naked pair} xWing{X-Wing} hiddenPair{Hidden pair} nakedTriple{Naked triple} swordfish{Swordfish} hiddenTriple{Hidden triple} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} wWing{W-Wing} uniqueRectangle{Unique Rectangle} xyChain{XY-Chain} contradiction{Contradiction} other{}}",
+  "hintTechnique": "{technique, select, hiddenSingleBox{A number fits in only one cell} hiddenSingleLine{A number fits in only one cell} nakedSingle{A cell accepts only one number} pointing{Pointing} claiming{Claiming} nakedPair{Naked pair} xWing{X-Wing} hiddenPair{Hidden pair} nakedTriple{Naked triple} swordfish{Swordfish} hiddenTriple{Hidden triple} skyscraper{Skyscraper} twoStringKite{2-String Kite} xyWing{XY-Wing} xyzWing{XYZ-Wing} wWing{W-Wing} uniqueRectangle{Unique Rectangle} xyChain{XY-Chain} contradiction{Contradiction} other{}}",
   "@hintTechnique": {
     "placeholders": {
       "technique": {
@@ -275,40 +274,6 @@
       }
     }
   },
-  "hintAtRow": "{technique}: look at row {n}",
-  "@hintAtRow": {
-    "placeholders": {
-      "technique": {
-        "type": "String"
-      },
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "hintAtColumn": "{technique}: look at column {n}",
-  "@hintAtColumn": {
-    "placeholders": {
-      "technique": {
-        "type": "String"
-      },
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "hintAtBox": "{technique}: look at box {n}",
-  "@hintAtBox": {
-    "placeholders": {
-      "technique": {
-        "type": "String"
-      },
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "hintAgain": "Tap Hint again to see the number",
   "nextBox": "Next box",
   "previousBox": "Previous box",
   "nextRow": "Next row",
@@ -386,7 +351,7 @@
       }
     }
   },
-  "hintWhyHiddenSingle": "The {n} {unitOf} fits in only one cell: {cell}. In the other empty cells, it is blocked by another {n} in the same row, column or box{after, select, yes{ or was ruled out in the earlier steps} other{}}.",
+  "hintWhyHiddenSingle": "The {n} {unitOf} fits in only one cell: {cell}. In the other empty cells, it is blocked by another {n} in the same row, column or box{after, select, yes{, or was ruled out in the earlier steps} other{}}.",
   "@hintWhyHiddenSingle": {
     "placeholders": {
       "n": {
@@ -403,7 +368,7 @@
       }
     }
   },
-  "hintWhyNakedSingle": "The marked cell ({cell}) can only be {n}. Every other number already appears in the same row, column or box{after, select, yes{ or was ruled out in the earlier steps} other{}}.",
+  "hintWhyNakedSingle": "The marked cell ({cell}) can only be {n}. Every other number already appears in the same row, column or box{after, select, yes{, or was ruled out in the earlier steps} other{}}.",
   "@hintWhyNakedSingle": {
     "placeholders": {
       "cell": {
@@ -600,6 +565,73 @@
         "type": "String"
       },
       "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "explainHints": "Explain hints before the number",
+  "hintWhyButton": "Why?",
+  "hintNext": "Next step",
+  "hintShowNumber": "Show the number",
+  "hintClose": "Close hint",
+  "hintStepOf": "Step {n} of {total}",
+  "@hintStepOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hintMistakeTitle": "There’s a wrong number on the board",
+  "hintMistakeAsk": "Hints can’t help while it’s there. Do you want to see where it is?",
+  "hintMistakeAt": "The {n} at {cell} is wrong. Fix it before going on: a mistake throws off everything that comes after.",
+  "@hintMistakeAt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "hintShowWhere": "Show me where",
+  "hintNotNow": "Not now",
+  "hintCellMarked": "{cell}, marked in the hint, can be {numbers}",
+  "@hintCellMarked": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCellLetter": "{cell}, marked {letter} in the hint, can be {numbers}",
+  "@hintCellLetter": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "letter": {
+        "type": "String"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "hintCellCrossed": "{cell}, crossed out: {numbers}",
+  "@hintCellCrossed": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "numbers": {
         "type": "String"
       }
     }

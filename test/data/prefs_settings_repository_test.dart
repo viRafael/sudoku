@@ -25,7 +25,7 @@ void main() {
       showTimer: false,
       hideCompletedNumbers: false,
       dynamicColors: true,
-      twoStepHints: true,
+      explainHints: false,
       numberFirst: true,
       highlightConflicts: true,
       vibration: false,

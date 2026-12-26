@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/hint.dart';
-import 'package:sudoku/domain/entities/hint_clue.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku_engine/sudoku_engine.dart' as engine;
@@ -18,10 +17,7 @@ typedef Sample = ({HintStep step, Map<int, List<int>> candidates, int index});
 /// Passos de verdade, tirados de partidas geradas, até ter [perTechnique] de
 /// cada técnica.
 Map<HintTechnique, List<Sample>> collect(int perTechnique) {
-  final found = {
-    for (final t in HintTechnique.values)
-      if (t != HintTechnique.mistake) t: <Sample>[],
-  };
+  final found = {for (final t in HintTechnique.values) t: <Sample>[]};
   final hard = engine.GenerationProfile(
     minClues: 22,
     maxClues: 28,
@@ -118,7 +114,7 @@ void main() {
           final z = gone.first.value;
           expect(
             why(pt, s),
-            contains('${patternLetter(p.length - 1)} = $z.'),
+            contains('${patternLetter(p.length - 1)}\u00a0=\u00a0$z.'),
             reason: 'a cadeia acaba no número que sai',
           );
           for (var k = 1; k < p.length; k++) {
