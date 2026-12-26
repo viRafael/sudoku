@@ -79,6 +79,18 @@ void main() {
     );
   });
 
+  testWidgets('depois da falha, "Try again" cria a partida', (tester) async {
+    final h = Harness(generator: FakePuzzleGenerator(fail: true));
+    await h.pump(tester);
+    await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.expert)));
+    await tester.pumpAndSettle();
+    h.generator.fail = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GameScreen), findsOneWidget);
+    expect(h.generator.requested, [Difficulty.expert, Difficulty.expert]);
+  });
+
   for (final saved in [null, newSession()]) {
     final tag = saved == null ? 'sem' : 'com';
     testWidgets('$tag partida salva: níveis no fundo, acima da barra', (

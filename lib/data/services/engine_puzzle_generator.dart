@@ -1,6 +1,7 @@
 import 'dart:isolate';
 import 'dart:math';
 
+import 'package:meta/meta.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 import 'package:sudoku_engine/sudoku_engine.dart' as engine;
@@ -9,6 +10,10 @@ import 'package:sudoku_engine/sudoku_engine.dart' as engine;
 /// interface (RNF05).
 class EnginePuzzleGenerator implements PuzzleGenerator {
   const new({this.useIsolate = true});
+
+  /// Rodadas de geração antes de desistir, cada uma com as 200 tentativas do
+  /// motor. Há limite para um defeito não virar uma espera sem fim.
+  static const maxRounds = 10;
 
   /// Desligado em testes de widget, onde o tempo é simulado.
   final bool useIsolate;
@@ -34,6 +39,24 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
         stepsFrom: d.stepsFrom,
       );
 
-  static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) =>
-      const engine.Generator().generate(profile, random: Random(seed));
+  static engine.Puzzle _generate(engine.GenerationProfile profile, int seed) {
+    // O mesmo Random em todas as rodadas: cada uma tenta grades novas.
+    final random = Random(seed);
+    return inRounds(
+      () => const engine.Generator().generate(profile, random: random),
+    );
+  }
+
+  /// Repete [round] enquanto ela esgotar as tentativas, até [maxRounds] vezes.
+  /// Na última, deixa a exceção passar. Outros erros passam na hora.
+  @visibleForTesting
+  static T inRounds<T>(T Function() round) {
+    for (var n = 1; ; n++) {
+      try {
+        return round();
+      } on engine.GenerationException {
+        if (n >= maxRounds) rethrow;
+      }
+    }
+  }
 }

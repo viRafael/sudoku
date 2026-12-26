@@ -30,6 +30,50 @@ void main() {
     expect(puzzle.solution.length, 81);
   });
 
+  group('nova tentativa automática', () {
+    // Falha de verdade do motor: nenhum puzzle do nível sai com 81 pistas.
+    Never exhaust() {
+      const engine.Generator().generate(
+        engine.GenerationProfile(minClues: 81, maxClues: 81, minScore: 5),
+        maxAttempts: 1,
+      );
+      throw StateError('devia ter falhado');
+    }
+
+    test('tenta de novo até conseguir', () {
+      var rounds = 0;
+      final result = EnginePuzzleGenerator.inRounds(() {
+        if (++rounds < 10) exhaust();
+        return 'puzzle';
+      });
+      expect((result, rounds), ('puzzle', 10));
+    });
+
+    test('desiste depois de 10 rodadas', () {
+      var rounds = 0;
+      expect(
+        () => EnginePuzzleGenerator.inRounds<void>(() {
+          rounds++;
+          exhaust();
+        }),
+        throwsA(isA<engine.GenerationException>()),
+      );
+      expect(rounds, 10);
+    });
+
+    test('outro erro não é repetido', () {
+      var rounds = 0;
+      expect(
+        () => EnginePuzzleGenerator.inRounds<void>(() {
+          rounds++;
+          throw StateError('defeito');
+        }),
+        throwsStateError,
+      );
+      expect(rounds, 1);
+    });
+  });
+
   test('perfis espelham os níveis e não se sobrepõem', () {
     final p = EnginePuzzleGenerator.profileFor(Difficulty.expert);
     expect(p.minClues, 22);
