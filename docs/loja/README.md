@@ -39,8 +39,6 @@ verificador do pacote já roda no CI, com o APK.
    e que não seja PDF. O GitHub Pages foi aprovado; publicar só depois do texto.
 3. **Registro do app fora da loja** (veja abaixo). Exige um APK assinado com a
    chave oficial e um arquivo que o Play Console fornece.
-4. **APK oficial de teste**, para instalar por cima da v1.0.1 antes da tag. Veja o
-   [plano](apk-oficial.md).
 
 ## Tarefa futura, fora da v1.1.0
 
@@ -51,7 +49,7 @@ verificador do pacote já roda no CI, com o APK.
 
 ## Só você pode fazer
 
-1. Achar a chave, fazer as cópias e testá-las.
+1. Guardar as cópias da chave, já recuperada e testada em 26/12/2026.
 2. Escolher o contato de privacidade e o e-mail público.
 3. Avaliar a lei brasileira do ECA Digital.
 4. Criar a conta, pagar US$ 25 e verificar identidade e celular.

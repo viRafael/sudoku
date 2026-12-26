@@ -10,14 +10,11 @@ não exibe o que você digita.
 ## 1. Ache o arquivo original
 
 O [CONTRIBUTING](../../CONTRIBUTING.md#chave-de-assinatura) manda criar a chave
-em `~/sudoku-upload.jks`. Em 26/12/2026 não havia nenhum `.jks` na pasta pessoal
-do computador de desenvolvimento. Procure em pendrive, nuvem, outro computador e
-no gerenciador de senhas.
+em `~/sudoku-upload.jks`. O original se perdeu, e a chave foi recuperada dos
+secrets em 26/12/2026, com um workflow de uso único que a entregou criptografada.
 
 O secret `ANDROID_KEYSTORE_BASE64` do GitHub também tem a chave, mas **o GitHub
-não deixa ler um secret de volta**. Ele serve para assinar, não como cópia. Se
-for a única que resta, não apague nem substitua o secret: dá para recuperá-la
-com um workflow feito só para isso, que a entregue já criptografada.
+não deixa ler um secret de volta**. Ele serve para assinar, não como cópia.
 
 ## 2. Confirme que é a chave certa
 
