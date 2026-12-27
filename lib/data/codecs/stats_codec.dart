@@ -11,6 +11,9 @@ import 'package:sudoku/domain/entities/game_stats.dart';
 ///     "hard": {"done": 12, "timed": 9, "sumMs": 8100000, "bestMs": 612000}
 ///   },
 ///   "recent": ["530070000600195000..."],  // pistas, 81 dígitos cada
+///   // Opcional: só aparece depois do primeiro duelo.
+///   "duels": {"won": 3, "lost": 2, "best": {"hard": 754000},
+///             "recent": ["3a9107c45e22b86d"]},
 ///   "restarted": true                      // opcional (false se ausente)
 /// }
 /// ```
@@ -32,6 +35,16 @@ abstract final class StatsCodec {
           },
     },
     'recent': stats.recent,
+    if (stats.duels case final duels when !duels.isEmpty)
+      'duels': {
+        'won': duels.won,
+        'lost': duels.lost,
+        'best': {
+          for (final MapEntry(:key, :value) in duels.best.entries)
+            key.name: value.inMilliseconds,
+        },
+        'recent': duels.recent,
+      },
     if (stats.restarted) 'restarted': true,
   };
 
@@ -50,6 +63,10 @@ abstract final class StatsCodec {
             Difficulty.values.byName(key): _level(value),
         },
         recent: (map['recent']! as List).cast<String>(),
+        duels: switch (map['duels']) {
+          null => null,
+          final duels => _duels(duels),
+        },
         restarted: (map['restarted'] ?? false) as bool,
       );
     } on SaveFormatException {
@@ -58,6 +75,25 @@ abstract final class StatsCodec {
       // TypeError, ArgumentError…
       throw SaveFormatException('$e');
     }
+  }
+
+  static DuelStats _duels(Object json) {
+    final map = (json as Map).cast<String, Object?>();
+    final won = map['won']! as int;
+    final lost = map['lost']! as int;
+    final best = (map['best']! as Map).cast<String, int>();
+    if (won < 0 || lost < 0 || best.values.any((ms) => ms < 0)) {
+      throw SaveFormatException('duelos incoerentes: $map');
+    }
+    return DuelStats(
+      won: won,
+      lost: lost,
+      best: {
+        for (final MapEntry(:key, :value) in best.entries)
+          Difficulty.values.byName(key): Duration(milliseconds: value),
+      },
+      recent: (map['recent']! as List).cast<String>(),
+    );
   }
 
   static LevelStats _level(Object? json) {
