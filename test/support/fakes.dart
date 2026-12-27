@@ -1,13 +1,18 @@
 import 'package:sudoku/domain/core/result.dart';
+import 'package:sudoku/domain/entities/daily_progress.dart';
+import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/repositories/daily_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
 import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/domain/services/clock.dart';
+import 'package:sudoku/domain/services/daily_puzzle_source.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
+import 'package:sudoku/domain/services/today.dart';
 
 List<int> parseGrid(String s) => [
   for (final ch in s.replaceAll(RegExp(r'\s'), '').split(''))
@@ -128,6 +133,64 @@ class FakeStatsRepository implements StatsRepository {
     stored = change(stored);
     return const Ok(null);
   }
+}
+
+class FakeDailyRepository implements DailyRepository {
+  DailyProgress progress = DailyProgress();
+  final Map<DailyPuzzle, FakeGameRepository> games = {};
+  bool fail = false;
+  int loads = 0;
+
+  @override
+  Future<Result<DailyProgress>> load() async {
+    loads++;
+    return fail ? Err(StateError('leitura')) : Ok(progress);
+  }
+
+  @override
+  Future<Result<void>> complete(
+    DailyPuzzle puzzle, {
+    required Future<void> after,
+  }) async {
+    await after;
+    if (fail) return Err(StateError('gravação'));
+    progress = progress.complete(puzzle);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Set<Difficulty>> savedOn(DailyDate date) async => {
+    for (final MapEntry(:key, :value) in games.entries)
+      if (key.date == date && value.stored != null) key.level,
+  };
+
+  @override
+  FakeGameRepository gameOf(DailyPuzzle puzzle) =>
+      games.putIfAbsent(puzzle, FakeGameRepository.new);
+}
+
+/// Dá sempre um tabuleiro a uma casa do fim: falta o 4 na casa 2.
+class FakeDailySource implements DailyPuzzleSource {
+  bool fail = false;
+  final List<DailyPuzzle> requested = [];
+
+  @override
+  Future<GeneratedPuzzle> generate(DailyPuzzle puzzle) async {
+    requested.add(puzzle);
+    if (fail) throw StateError('falha simulada');
+    return GeneratedPuzzle(
+      givens: List.of(puzzleSolution)..[2] = 0,
+      solution: puzzleSolution,
+    );
+  }
+}
+
+/// O dia de hoje, que só muda quando o teste manda.
+class FakeToday implements Today {
+  DailyDate date = DailyDate(2026, 12, 27);
+
+  @override
+  DailyDate call() => date;
 }
 
 class FakeSettingsRepository implements SettingsRepository {
