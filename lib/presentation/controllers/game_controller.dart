@@ -167,6 +167,9 @@ class GameController extends Notifier<GameState?> {
   bool _starting = false;
   bool _saveFailed = false;
 
+  /// Partida com jogadas que esperam o [saveDelay] para serem gravadas.
+  GameSession? _unsaved;
+
   /// Registro e remoção da última partida concluída, enquanto não terminam.
   Future<void>? _finishing;
   int _hideCount = 0;
@@ -175,9 +178,20 @@ class GameController extends Notifier<GameState?> {
   @override
   GameState? build() {
     _lifecycle = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
+    // Lidos aqui: o `ref` não pode ser usado dentro do onDispose.
+    final games = ref.read(gameRepositoryProvider);
+    final clock = ref.read(clockProvider);
     ref.onDispose(() {
       _saveTimer?.cancel();
       _lifecycle?.dispose();
+      // Sair da tela de uma partida separada descarta o controlador: a jogada
+      // que ainda esperava é gravada agora.
+      if (_unsaved case final s?) {
+        final since = _runningSince;
+        final running = since == null ? Duration.zero : clock.now() - since;
+        unawaited(SaveGame(games)(s.copyWith(elapsed: s.elapsed + running)));
+      }
+      _unsaved = null;
       _runningSince = null;
     });
     // Sair do modo "número primeiro" solta o número preso.
@@ -245,6 +259,7 @@ class GameController extends Notifier<GameState?> {
         case Ok(:final value):
           _stopClock();
           _saveTimer?.cancel();
+          _unsaved = null;
           if (_appVisible) {
             state = GameState(session: value);
             _startClock();
@@ -548,6 +563,7 @@ class GameController extends Notifier<GameState?> {
   void _onCompleted(GameState st, CompletedGame done) {
     _stopClock();
     _saveTimer?.cancel();
+    _unsaved = null;
     state = st.copyWith(
       session: done.session,
       selected: () => null,
@@ -577,12 +593,14 @@ class GameController extends Notifier<GameState?> {
 
   void _scheduleSave() {
     _saveTimer?.cancel();
+    _unsaved = _session;
     _saveTimer = Timer(saveDelay, () => unawaited(_saveNow()));
   }
 
   /// Salva já, com o tempo em curso somado, sem alterar o estado.
   Future<void> _saveNow() async {
     _saveTimer?.cancel();
+    _unsaved = null;
     final s = _session;
     if (s == null || s.isCompleted) return;
     final snapshot = s.copyWith(elapsed: elapsed);

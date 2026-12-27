@@ -52,7 +52,7 @@ Como ler as marcas:
 | Arquivo | Mudança |
 |---|---|
 | `repositories/json_file_store.dart` (novo) | Fila, gravação atômica e cópia do ilegível, extraídas de `FileGameRepository` |
-| `repositories/file_game_repository.dart` | Passa a usar o arquivo acima. O nome continua fixo em `saved_game.json` até a etapa 4, a primeira que precisa de outro |
+| `repositories/file_game_repository.dart` | Passa a usar o arquivo acima. Aceita outro nome de arquivo, com `saved_game.json` como padrão |
 | `repositories/file_{stats,daily,duel}_repository.dart` (novos) | Um arquivo e um codec cada |
 | `codecs/game_session_codec.dart` | **Não muda** |
 | `codecs/duel_code_codec.dart` (novo) | Convite, resultado e revanche |
@@ -489,7 +489,7 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 
 ### Bloco B: desafio diário
 
-**4. Partidas isoladas.** Regras da partida, escopo e rotas.
+**4. Partidas isoladas.** Escopo próprio, arquivo próprio e gravação ao sair. As regras da partida (`GameRules`) ficam para a etapa 10, a primeira que precisa delas.
 - [ ] Jogar e concluir no escopo novo não muda `saved_game.json`.
 - [ ] Uma jogada feita menos de 400 ms antes de sair está no arquivo.
 

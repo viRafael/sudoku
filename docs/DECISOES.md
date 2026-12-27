@@ -192,6 +192,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D135 | Tela de estatísticas aberta por um ícone ao lado das configurações, em blocos por nível, sem gráfico nem comparação. Só é lida ao abrir a tela. Os botões do diário e do duelo entram com os seus modos | Informação só para quem procura; blocos cabem com fonte 2x e são lidos em ordem pelo leitor de tela. Quem só quer jogar não ganha nenhum passo | `StatsScreen`, `HomeScreen` |
 | D136 | O teste de atualização no emulador parte da v1.0.1 e da v1.1.0. Também confere que o arquivo da partida não mudou nem um byte ao atualizar e abrir, e que a partida terminada com dicas conta sem entrar nos tempos | Amplia a D127 para quem está na versão atual | `tool/e2e/upgrade.py`, `e2e.yml` |
 | D137 | A abertura da versão publicada e da nova é medida no mesmo emulador, 10 vezes cada, em blocos alternados. O teste mostra os tempos, mas não reprova por eles | O emulador do CI varia demais para um limite fixo; a decisão continua sendo do A34 | `tool/e2e/startup.py` |
+| D138 | Uma partida separada da normal (diário e, depois, duelo) roda num escopo próprio do Riverpod, com controlador e arquivo próprios. Ao sair, o controlador grava a jogada que ainda esperava os 400 ms | As telas de jogo são as mesmas, e uma partida não alcança a outra | `GameScope`, `isolatedGame`, `GameController.build` |
 
 ### Cobertura da PRD
 

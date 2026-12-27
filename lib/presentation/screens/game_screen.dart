@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
+import 'package:sudoku/presentation/controllers/game_place.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/routes.dart';
@@ -36,13 +37,14 @@ class GameScreen extends ConsumerWidget {
     final state = ref.watch(gameControllerProvider);
     final settings = ref.watch(settingsControllerProvider);
     final controller = ref.read(gameControllerProvider.notifier);
+    final place = ref.watch(gamePlaceProvider);
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);
 
     ref.listen(gameControllerProvider, (prev, next) {
       final finished = next != null && next.session.isCompleted;
       final wasFinished = prev != null && prev.session.isCompleted;
-      if (finished && !wasFinished) context.go(Routes.done);
+      if (finished && !wasFinished) context.go(place.done);
     });
 
     if (state == null || state.session.isCompleted) {
@@ -55,7 +57,7 @@ class GameScreen extends ConsumerWidget {
 
     void leave() {
       controller.pause();
-      context.go(Routes.home);
+      context.go(place.exit);
     }
 
     Future<void> openSettings() async {

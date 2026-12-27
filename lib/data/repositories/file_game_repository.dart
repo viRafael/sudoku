@@ -8,13 +8,14 @@ import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 
-/// Guarda a partida em andamento em [fileName]. A gravação atômica, a fila e a
+/// Guarda uma partida em andamento num arquivo só dela: [fileName] para a
+/// partida normal, outro nome para as separadas. A gravação atômica, a fila e a
 /// cópia do arquivo ilegível são do [JsonFileStore].
 class FileGameRepository implements GameRepository {
-  new(Directory directory)
+  new(Directory directory, {String name = fileName})
     : _store = JsonFileStore(
         directory,
-        fileName,
+        name,
         encode: _encode,
         decode: (text) => GameSessionCodec.decode(jsonDecode(text)),
       );
