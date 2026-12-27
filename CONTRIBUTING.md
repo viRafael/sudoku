@@ -29,6 +29,15 @@ flutter run            # com um celular (depuração USB ligada) ou emulador
 
 `flutter doctor` diz o que falta para rodar no Android.
 
+Ligue a trava de envio uma vez por clone. Antes de cada `git push`, ela confere
+o que está saindo e recusa se a formatação, a análise (inclusive avisos) ou algum
+teste falhar. Leva cerca de um minuto e meio; `tool/check.sh` faz o mesmo na
+pasta de trabalho.
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Organização
 
 ```

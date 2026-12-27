@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Só deixa enviar com formato, análise e testes limpos. Confere uma cópia de
+# cada commit que está saindo, e não a pasta de trabalho.
+#
+# Ligar uma vez por clone:  git config core.hooksPath .githooks
+set -eu
+# O Flutter usa o Git por dentro e não pode ver as variáveis deste push.
+unset $(git rev-parse --local-env-vars)
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+while read -r _ sha _ _; do
+  case "$sha" in *[!0]*) ;; *) continue ;; esac # apagar um branch
+  mkdir "$copy/$sha"
+  git archive "$sha" | tar x -C "$copy/$sha"
+  "$copy/$sha/tool/check.sh" "$copy/$sha" || {
+    echo 'Envio recusado: corrija o que falhou acima.' >&2
+    exit 1
+  }
+done
