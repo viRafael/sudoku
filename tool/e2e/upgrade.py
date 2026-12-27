@@ -53,6 +53,24 @@ def label(node: ET.Element) -> str:
     return f"{node.get('text', '')} {node.get('content-desc', '')}".strip()
 
 
+def tap_scrolling(text: str) -> None:
+    """Toca num item de uma lista, rolando até ele aparecer: a lista só monta
+    o que está perto da tela, e cada versão tem uma altura."""
+    width, height = map(
+        int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]
+    )
+    for _ in range(8):
+        if any(text in label(n) for n in nodes()):
+            tap(text)
+            return
+        x = str(width // 2)
+        up, down = str(height * 3 // 10), str(height * 6 // 10)
+        # Devagar, para parar onde o dedo parou, sem deslizar mais.
+        adb("shell", "input", "swipe", x, down, x, up, "800")
+        time.sleep(1)
+    raise SystemExit(f"'{text}' não apareceu nem rolando a tela")
+
+
 def package_info() -> tuple[int, str]:
     dump = adb("shell", "dumpsys", "package", PACKAGE)
     code = int(re.search(r"versionCode=(\d+)", dump)[1])
@@ -132,8 +150,8 @@ def upgrade(old: str, new: str, level: str, schema: int) -> dict:
     launch()
     tap("Settings")
     tap("Dark")
-    tap("Show timer")
-    tap("Hide completed numbers")
+    tap_scrolling("Show timer")
+    tap_scrolling("Hide completed numbers")
     adb("shell", "input", "keyevent", "BACK")
     before = play_old(level, schema)
     settings = preferences()
