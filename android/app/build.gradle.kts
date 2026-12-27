@@ -71,6 +71,14 @@ android {
         }
     }
 
+    // As bibliotecas dos plugins vêm em todas as arquiteturas. Uma pasta de 64
+    // bits faria o Android abrir em 64 um app que só tem o código de 32.
+    if (project.hasProperty("teste32")) {
+        packaging {
+            jniLibs.excludes += setOf("lib/arm64-v8a/**", "lib/x86_64/**", "lib/x86/**")
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKey && !useDebugKey) {
             create("release") {
