@@ -117,9 +117,9 @@ class DuelActions {
       if (loaded case Ok(:final value)) await _count(value);
       return await duels.load();
     }
-    final advanced = await duels.update((book) async {
-      return book.advance(await clock.now());
-    });
+    final advanced = await duels.update(
+      (book) async => await _advance(book, await clock.now()),
+    );
     if (advanced case Ok(:final value)) {
       if (value.playing == null) await duels.game.clear();
       await _count(value);
@@ -127,6 +127,19 @@ class DuelActions {
     }
     // Sem o relógio, o duelo continua como está.
     return loaded;
+  }
+
+  Future<DuelBook> _advance(DuelBook book, BootReading now) async {
+    final duel = book.playing;
+    // Os erros estão no tabuleiro guardado, que só é lido quando o prazo acaba.
+    if (duel == null || duel.timer!.elapsed(now) < Duel.limit) {
+      return book.advance(now);
+    }
+    final saved = (await duels.game.load()).valueOrNull;
+    return book.advance(
+      now,
+      mistakes: _belongs(saved, duel) ? saved!.mistakes : 0,
+    );
   }
 
   /// Cria um convite do nível [level]. Devolve o identificador do duelo.
@@ -320,7 +333,7 @@ class DuelActions {
     var outcome = StartOutcome.failed;
     final result = await duels.update((current) async {
       final now = await clock.now();
-      final book = current.advance(now);
+      final book = await _advance(current, now);
       final duel = book[id];
       if (duel == null) throw StateError('duelo ausente: $id');
       if (duel.state != DuelState.ready || book.used.contains(id)) {

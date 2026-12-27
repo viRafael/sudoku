@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/daily_progress.dart';
 import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/duel.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/daily_repository.dart';
+import 'package:sudoku/domain/repositories/duel_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
 import 'package:sudoku/domain/repositories/stats_repository.dart';
+import 'package:sudoku/domain/services/boot_clock.dart';
 import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/daily_puzzle_source.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
+import 'package:sudoku/domain/services/text_sharer.dart';
 import 'package:sudoku/domain/services/today.dart';
 
 List<int> parseGrid(String s) => [
@@ -209,5 +215,77 @@ class FakeSettingsRepository implements SettingsRepository {
   Future<Result<void>> save(Settings settings) async {
     stored = settings;
     return const Ok(null);
+  }
+}
+
+/// Os relógios de um aparelho, que só andam quando o teste manda.
+class FakeBootClock implements BootClock {
+  DateTime wall = DateTime.utc(2026, 12, 27, 12);
+  Duration boot = const Duration(hours: 24);
+  int bootCount = 41;
+  bool fail = false;
+  int reads = 0;
+
+  void advance(Duration d) {
+    wall = wall.add(d);
+    boot += d;
+  }
+
+  /// Desliga e liga de novo, ficando desligado por [off].
+  void reboot({Duration off = const Duration(seconds: 40)}) {
+    wall = wall.add(off);
+    boot = const Duration(seconds: 20);
+    bootCount++;
+  }
+
+  @override
+  Future<BootReading> now() async {
+    reads++;
+    if (fail) throw StateError('relógio');
+    return BootReading(wall: wall, boot: boot, bootCount: bootCount);
+  }
+}
+
+/// Duelos na memória, um pedido por vez, como no arquivo.
+class FakeDuelRepository implements DuelRepository {
+  DuelBook book = DuelBook();
+  bool fail = false;
+  int loads = 0;
+  Future<void> _tail = Future.syncValue(null);
+
+  @override
+  final FakeGameRepository game = FakeGameRepository();
+
+  @override
+  Future<Result<DuelBook>> load() async {
+    loads++;
+    return fail ? Err(StateError('leitura')) : Ok(book);
+  }
+
+  @override
+  Future<Result<DuelBook>> update(
+    FutureOr<DuelBook> Function(DuelBook current) change,
+  ) {
+    final result = _tail.then((_) async {
+      if (fail) return Err<DuelBook>(StateError('gravação'));
+      try {
+        return Ok(book = await change(book));
+      } on Object catch (e, st) {
+        return Err<DuelBook>(e, st);
+      }
+    });
+    _tail = result;
+    return result;
+  }
+}
+
+class FakeTextSharer implements TextSharer {
+  bool fail = false;
+  final List<String> sent = [];
+
+  @override
+  Future<void> share(String text) async {
+    if (fail) throw StateError('envio');
+    sent.add(text);
   }
 }

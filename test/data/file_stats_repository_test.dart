@@ -106,6 +106,16 @@ void main() {
         'melhor maior que a soma',
         valid.replaceFirst('"bestMs":9', '"bestMs":10'),
       ),
+      for (final (name, duels) in [
+        ('vitórias negativas', '"won":-1,"lost":0,"best":{},"recent":[]'),
+        ('tempo negativo', '"won":1,"lost":0,"best":{"hard":-1},"recent":[]'),
+        ('nível desconhecido', '"won":1,"lost":0,"best":{"x":1},"recent":[]'),
+        ('campo ausente', '"won":1'),
+      ])
+        (
+          'duelos: $name',
+          valid.replaceFirst('"recent"', '"duels":{$duels},"recent"'),
+        ),
       ('tipo errado', valid.replaceFirst('"recent":[]', '"recent":[1]')),
     ]) {
       test('$name: guarda a cópia, recomeça e avisa', () async {
@@ -119,6 +129,13 @@ void main() {
     }
 
     test('o exemplo válido abre', () async {
+      file.writeAsStringSync(
+        valid.replaceFirst(
+          '"recent"',
+          '"duels":{"won":1,"lost":0,"best":{"hard":1},"recent":[]},"recent"',
+        ),
+      );
+      expect((await repo.load()).valueOrNull!.duels.won, 1);
       file.writeAsStringSync(valid);
       expect((await repo.load()).valueOrNull![Difficulty.hard].completed, 2);
     });

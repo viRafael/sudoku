@@ -7,39 +7,10 @@ import 'package:sudoku/data/services/engine_puzzle_checker.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/duel.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
-import 'package:sudoku/domain/services/boot_clock.dart';
 import 'package:sudoku/domain/services/duel_codec.dart';
 import 'package:sudoku/domain/usecases/duel_actions.dart';
 
 import 'fakes.dart';
-
-/// Os relógios de um aparelho, que só andam quando o teste manda.
-class FakeBootClock implements BootClock {
-  DateTime wall = DateTime.utc(2026, 12, 27, 12);
-  Duration boot = const Duration(hours: 24);
-  int bootCount = 41;
-  bool fail = false;
-  int reads = 0;
-
-  void advance(Duration d) {
-    wall = wall.add(d);
-    boot += d;
-  }
-
-  /// Desliga e liga de novo, ficando desligado por [off].
-  void reboot({Duration off = const Duration(seconds: 40)}) {
-    wall = wall.add(off);
-    boot = const Duration(seconds: 20);
-    bootCount++;
-  }
-
-  @override
-  Future<BootReading> now() async {
-    reads++;
-    if (fail) throw StateError('relógio');
-    return BootReading(wall: wall, boot: boot, bootCount: bootCount);
-  }
-}
 
 /// Um celular de verdade nos testes: arquivos, estatísticas e relógio próprios.
 class DuelPhone {

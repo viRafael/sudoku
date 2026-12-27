@@ -323,15 +323,18 @@ final class DuelBook {
     );
   }
 
-  /// Encerra como desistência o duelo cujo prazo acabou. Se o aparelho
-  /// reiniciou, refaz a conta do tempo pelo relógio novo.
-  DuelBook advance(BootReading now) {
+  /// Encerra como desistência o duelo cujo prazo acabou, com os [mistakes] que
+  /// ele já tinha. Se o aparelho reiniciou, refaz a conta do tempo pelo relógio
+  /// novo.
+  DuelBook advance(BootReading now, {int mistakes = 0}) {
     final duel = playing;
     final timer = duel?.timer;
     if (duel == null || timer == null) return this;
     if (timer.elapsed(now) >= Duel.limit) {
       return put(
-        duel.finish(now, mistakes: 0, gaveUp: true).copyWith(unseen: true),
+        duel
+            .finish(now, mistakes: mistakes, gaveUp: true)
+            .copyWith(unseen: true),
       );
     }
     return timer.rebooted(now)

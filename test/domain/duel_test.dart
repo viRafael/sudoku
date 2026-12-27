@@ -7,6 +7,7 @@ import 'package:sudoku/domain/entities/duel.dart';
 import 'package:sudoku/domain/entities/duel_code.dart';
 import 'package:sudoku/domain/services/duel_codec.dart';
 import 'package:sudoku/domain/usecases/duel_actions.dart';
+import 'package:sudoku/domain/usecases/place_number.dart';
 
 import '../support/duel_phone.dart';
 import '../support/fakes.dart';
@@ -193,7 +194,12 @@ void main() {
     test('com o app fechado, vira desistência contada uma vez', () async {
       final id = await ana.create();
       await ana.actions.start(id);
-      await TimedDuelGame(ana.actions.duels, ana.clock, id).save(newSession());
+      final board = (await ana.actions.resume(id)).valueOrNull!.session;
+      await TimedDuelGame(
+        ana.actions.duels,
+        ana.clock,
+        id,
+      ).save(const PlaceNumber()(board, 2, 1));
       ana.clock.advance(
         Duel.countdown + const Duration(hours: 23, minutes: 59),
       );
@@ -205,6 +211,7 @@ void main() {
         final duel = await ana.duel(id);
         expect(duel.mine!.gaveUp, isTrue);
         expect(duel.mine!.time, Duel.limit);
+        expect(duel.mine!.mistakes, 1);
         expect(duel.unseen, isTrue);
         expect((await ana.stats).duels.lost, 1);
       }
