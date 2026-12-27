@@ -62,11 +62,19 @@ Future<void> pasteDuelCode(BuildContext context, WidgetRef ref) async {
   final received = await duels.receive(data?.text ?? '');
   if (!context.mounted) return;
   switch (received) {
-    case CodeAccepted(:final id):
+    case CodeAccepted(:final id, :final rematch):
       final book = ref.read(duelControllerProvider).value?.valueOrNull;
       ScaffoldMessenger.of(context).clearSnackBars();
+      if (rematch != null) {
+        final l = AppLocalizations.of(context);
+        showDuelNotice(context, switch (rematch) {
+          KeptRematch.mine => l.duelRematchMine,
+          KeptRematch.theirs => l.duelRematchTheirs,
+        });
+      }
       context.go(
-        book?[id]?.state == DuelState.playing
+        // Com a revanche dupla, a página mostra o código a enviar.
+        book?[id]?.state == DuelState.playing && rematch == null
             ? Routes.duelGame(id)
             : Routes.duelPage(id),
       );
@@ -82,7 +90,7 @@ String _refusal(AppLocalizations l, CodeRefusal reason) => switch (reason) {
   CodeRefusal.own => l.duelCodeOwn,
   CodeRefusal.unknownDuel => l.duelCodeUnknown,
   CodeRefusal.alreadyPlayed => l.duelCodeAlreadyPlayed,
-  CodeRefusal.rematchStarted => l.duelCodeRematchStarted,
+  CodeRefusal.bothRematchesStarted => l.duelCodeBothRematches,
   CodeRefusal.alreadyHasResult => l.duelCodeHasResult,
   CodeRefusal.failed => l.duelFailed,
 };

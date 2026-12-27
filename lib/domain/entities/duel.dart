@@ -159,6 +159,9 @@ final class Duel {
       ? DuelState.playing
       : DuelState.ready;
 
+  /// Alguém já jogou, ou está jogando, até onde este aparelho sabe.
+  bool get started => state != DuelState.ready || theirs != null;
+
   bool get isHost => role == DuelRole.host;
 
   /// `null` enquanto falta o resultado de alguém.

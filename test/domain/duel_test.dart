@@ -524,28 +524,75 @@ void main() {
       expect((await ana.book).duels, hasLength(2));
     });
 
-    test('duas revanches ao mesmo tempo: vale a que foi lida', () async {
-      final id = await invited();
-      await ana.play(id, 100);
-      await bruno.play(id, 200);
-      await ana.accept(await bruno.report(id));
-      await bruno.accept(await ana.report(id));
-      final fromAna = await ana.rematch(id);
-      final fromBruno = await bruno.rematch(id);
-      expect(await ana.accept(await bruno.invite(fromBruno)), id);
-      final book = await ana.book;
-      expect(book.rematchOf(id)!.id, fromBruno);
-      expect(book[fromAna]!.hidden, isTrue);
-      expect(book[fromBruno]!.score, (mine: 1, theirs: 0));
+    group('duas ao mesmo tempo', () {
+      late String fromAna;
+      late String fromBruno;
 
-      // Bruno já começou a dele: avisa e mantém.
-      await bruno.actions.start(fromBruno);
-      expect(
-        await bruno.refuse(await ana.invite(fromAna)),
-        CodeRefusal.rematchStarted,
-      );
-      expect((await bruno.book)[fromAna], isNull);
-      expect((await bruno.book).playing!.id, fromBruno);
+      setUp(() async {
+        final id = await invited();
+        await ana.play(id, 100);
+        await bruno.play(id, 200);
+        await ana.accept(await bruno.report(id));
+        await bruno.accept(await ana.report(id));
+        // O identificador de Ana é o menor.
+        fromAna = await ana.rematch(id);
+        fromBruno = await bruno.rematch(id);
+      });
+
+      Future<KeptRematch?> read(DuelPhone phone, String text) async =>
+          (await phone.actions.receive(text) as CodeAccepted).rematch;
+
+      test('nenhuma começou: a de menor identificador', () async {
+        for (final anaReadsFirst in [true, false]) {
+          Future<void> anaReads() async => expect(
+            await read(ana, await bruno.invite(fromBruno)),
+            KeptRematch.mine,
+          );
+          if (anaReadsFirst) await anaReads();
+          if (!anaReadsFirst) {
+            expect(
+              await read(bruno, await ana.invite(fromAna)),
+              KeptRematch.theirs,
+            );
+            await anaReads();
+          }
+        }
+        for (final phone in [ana, bruno]) {
+          final book = await phone.book;
+          expect(book.rematchOf(book.duels.first.id)!.id, fromAna);
+        }
+        expect((await bruno.duel(fromBruno)).hidden, isTrue);
+        expect((await bruno.duel(fromAna)).score, (mine: 0, theirs: 1));
+      });
+
+      test('só uma começou: ela, mesmo com o maior identificador', () async {
+        final old = await bruno.invite(fromBruno);
+        await bruno.actions.start(fromBruno);
+        // Antes de começar, o código de Bruno ainda não dizia isso.
+        expect(await read(ana, old), KeptRematch.mine);
+        expect(await read(bruno, await ana.invite(fromAna)), KeptRematch.mine);
+        expect(
+          await read(ana, await bruno.invite(fromBruno)),
+          KeptRematch.theirs,
+        );
+        final book = await ana.book;
+        expect(book.rematchOf(book.duels.first.id)!.id, fromBruno);
+      });
+
+      test('as duas começaram: avisa e não muda nada', () async {
+        await ana.actions.start(fromAna);
+        await bruno.actions.start(fromBruno);
+        final before = await ana.book;
+        expect(
+          await ana.refuse(await bruno.invite(fromBruno)),
+          CodeRefusal.bothRematchesStarted,
+        );
+        expect(
+          await bruno.refuse(await ana.invite(fromAna)),
+          CodeRefusal.bothRematchesStarted,
+        );
+        expect(await ana.book, before);
+      });
     });
 
     test('sem o duelo anterior, a revanche vale como convite', () async {

@@ -210,6 +210,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D153 | O duelo conta à parte: vitórias, derrotas e melhor tempo por nível. Não soma nas partidas concluídas do nível. O placar vive só no duelo atual e passa para a revanche | Sem dica e com aviso de erro, os tempos não se comparam aos da partida normal. Placar guardado viraria histórico | `DuelStats`, `Duel.scoreAfter` |
 | D154 | A mensagem do resultado não diz o tempo. Quem ainda não jogou vê só que a outra pessoa terminou | Saber o tempo antes muda o jogo | `duelMessage`, `DuelPage` |
 | D155 | Um canal próprio lê os relógios e abre o envio de texto, sem biblioteca nova. Se o envio falhar, a mensagem é copiada | São duas chamadas simples do Android | `SystemChannel` |
+| D156 | Se as duas pessoas criarem revanche, vale a que já começou ou, se nenhuma começou, a de menor identificador. O código da revanche passa a dizer se ela já começou. Se as duas começaram, o app só avisa | Os dois celulares chegam à mesma escolha em qualquer ordem de leitura. Quem ficou com a própria envia o código dela | `DuelActions.receive`, `DuelRematch.started` |
 
 ### Cobertura da PRD
 

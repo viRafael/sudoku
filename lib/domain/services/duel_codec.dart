@@ -39,7 +39,7 @@ final class DuelCodeException implements Exception {
 /// | identificador do duelo anterior | 8 | | | sim |
 /// | tempo em segundos | 3 | | sim | sim |
 /// | erros | 1 | | sim | sim |
-/// | marcas | 1 | | sim | sim |
+/// | marcas; na revanche, também "já começou" | 1 | | sim | sim |
 /// | CRC-32 dos anteriores | 4 | sim | sim | sim |
 ///
 /// O texto que chega não é confiável: [decode] limita o tamanho antes de
@@ -71,6 +71,7 @@ abstract final class DuelCodec {
   static const _fromHost = 1;
   static const _gaveUp = 2;
   static const _approximate = 4;
+  static const _started = 8;
 
   static const _puzzleBytes = 34;
   static const _crcBytes = 4;
@@ -89,7 +90,9 @@ abstract final class DuelCodec {
           ..addByte(level.index)
           ..add(_idBytes(id))
           ..add(_puzzleToBytes(givens));
-        if (previous != null) _addReport(bytes, previous);
+        if (code is DuelRematch) {
+          _addReport(bytes, code.previous, started: code.started);
+        }
       case DuelReport():
         bytes.addByte(_version << 4 | _report);
         _addReport(bytes, code);
@@ -151,7 +154,9 @@ abstract final class DuelCodec {
     final id = _idOf(reader.bytes(8));
     final puzzle = reader.bytes(_puzzleBytes);
     // Os campos vêm inteiros antes de o tabuleiro ser julgado.
-    final previous = rematch ? _readReport(reader) : null;
+    final (previous, :started) = rematch
+        ? _readMarkedReport(reader)
+        : (null, started: false);
     if (reader.left != _crcBytes) reader.fail();
     final givens = _puzzleFromBytes(puzzle);
     if (givens == null) reader.fail(DuelCodeError.badPuzzle);
@@ -162,10 +167,15 @@ abstract final class DuelCodec {
             level: Difficulty.values[level],
             givens: givens,
             previous: previous,
+            started: started,
           );
   }
 
-  static void _addReport(BytesBuilder bytes, DuelReport report) {
+  static void _addReport(
+    BytesBuilder bytes,
+    DuelReport report, {
+    bool started = false,
+  }) {
     final DuelReport(:result) = report;
     final seconds = result.time.inSeconds.clamp(0, maxTime.inSeconds);
     bytes
@@ -175,19 +185,26 @@ abstract final class DuelCodec {
       ..addByte(
         (report.fromHost ? _fromHost : 0) |
             (result.gaveUp ? _gaveUp : 0) |
-            (result.approximate ? _approximate : 0),
+            (result.approximate ? _approximate : 0) |
+            (started ? _started : 0),
       );
   }
 
   static DuelReport _readReport(_Reader reader) {
+    final (report, :started) = _readMarkedReport(reader);
+    if (started) reader.fail();
+    return report;
+  }
+
+  static (DuelReport, {bool started}) _readMarkedReport(_Reader reader) {
     final id = _idOf(reader.bytes(8));
     final time = reader.bytes(3);
     final seconds = time[0] << 16 | time[1] << 8 | time[2];
     final mistakes = reader.byte();
     final marks = reader.byte();
     if (seconds > maxTime.inSeconds) reader.fail();
-    if (marks > (_fromHost | _gaveUp | _approximate)) reader.fail();
-    return DuelReport(
+    if (marks > (_fromHost | _gaveUp | _approximate | _started)) reader.fail();
+    final report = DuelReport(
       id,
       fromHost: marks & _fromHost != 0,
       result: DuelResult(
@@ -197,6 +214,7 @@ abstract final class DuelCodec {
         approximate: marks & _approximate != 0,
       ),
     );
+    return (report, started: marks & _started != 0);
   }
 
   /// Indica se [givens] pode ser um tabuleiro: 81 casas, de [minClues] a

@@ -77,16 +77,23 @@ final class DuelRematch extends DuelInvite {
     required super.level,
     required super.givens,
     required this.previous,
+    this.started = false,
   });
 
   final DuelReport previous;
 
-  @override
-  bool operator ==(Object other) =>
-      super == other && other is DuelRematch && other.previous == previous;
+  /// Quem a criou já começou a jogá-la.
+  final bool started;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, previous);
+  bool operator ==(Object other) =>
+      super == other &&
+      other is DuelRematch &&
+      other.previous == previous &&
+      other.started == started;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, previous, started);
 }
 
 /// Resultado de quem criou o convite ([fromHost]) ou de quem o recebeu.

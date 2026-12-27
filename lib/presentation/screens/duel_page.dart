@@ -26,6 +26,7 @@ class DuelPage extends ConsumerWidget {
   static const sendKey = Key('duel-send');
   static const copyKey = Key('duel-copy');
   static const rematchKey = Key('duel-rematch');
+  static const sendRematchKey = Key('duel-send-rematch');
   static const pasteKey = Key('duel-paste-result');
   static const homeKey = Key('duel-home');
 
@@ -45,7 +46,7 @@ class DuelPage extends ConsumerWidget {
     }
     return switch (duel.state) {
       DuelState.ready => _Invite(key: ValueKey(id), book: book, duel: duel),
-      DuelState.playing => _Playing(duel: duel),
+      DuelState.playing => _Playing(book: book, duel: duel),
       DuelState.done => _Result(key: ValueKey(id), book: book, duel: duel),
     };
   }
@@ -176,8 +177,9 @@ class _InviteState extends ConsumerState<_Invite> {
 
 /// O duelo está em andamento: só se chega aqui se algo falhou no caminho.
 class _Playing extends StatelessWidget {
-  const new({required this.duel});
+  const new({required this.book, required this.duel});
 
+  final DuelBook book;
   final Duel duel;
 
   @override
@@ -193,6 +195,8 @@ class _Playing extends StatelessWidget {
           label: l.continueGame,
           onPressed: () => context.go(Routes.duelGame(duel.id)),
         ),
+        const SizedBox(height: SudokuTokens.space2),
+        _SendRematch(book: book, duel: duel),
       ],
     );
   }
@@ -337,6 +341,7 @@ class _ResultState extends ConsumerState<_Result> {
           ),
           const SizedBox(height: SudokuTokens.space4),
           send,
+          _SendRematch(book: widget.book, duel: duel),
           const SizedBox(height: SudokuTokens.space2),
           GhostButton(
             key: DuelPage.pasteKey,
@@ -446,6 +451,30 @@ class _Send extends ConsumerWidget {
           onPressed: () => unawaited(copyDuelMessage(context, message)),
         ),
       ],
+    );
+  }
+}
+
+/// O código de uma revanche já começada. A outra pessoa pode ter criado a dela
+/// e ainda precisar deste.
+class _SendRematch extends ConsumerWidget {
+  const new({required this.book, required this.duel});
+
+  final DuelBook book;
+  final Duel duel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final code = DuelActions.inviteOf(book, duel.id);
+    if (code is! DuelRematch || duel.theirs != null) {
+      return const SizedBox.shrink();
+    }
+    return GhostButton(
+      key: DuelPage.sendRematchKey,
+      label: AppLocalizations.of(context).duelSendRematch,
+      onPressed: () => unawaited(
+        shareDuelMessage(context, ref, duelMessage(context, duel, code)),
+      ),
     );
   }
 }

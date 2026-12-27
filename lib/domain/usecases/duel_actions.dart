@@ -42,8 +42,8 @@ enum CodeRefusal {
   /// Convite de um duelo já jogado e que não está mais guardado.
   alreadyPlayed,
 
-  /// As duas pessoas criaram revanche, e a deste aparelho já começou.
-  rematchStarted,
+  /// As duas pessoas criaram revanche, e as duas já começaram.
+  bothRematchesStarted,
 
   /// Já havia outro resultado para este duelo. Vale o primeiro.
   alreadyHasResult,
@@ -54,10 +54,16 @@ enum CodeRefusal {
 
 /// O duelo [id] deve ser aberto.
 final class CodeAccepted extends ReceivedCode {
-  const new(this.id);
+  const new(this.id, {this.rematch});
 
   final String id;
+
+  /// Qual revanche ficou, se as duas pessoas tinham criado uma.
+  final KeptRematch? rematch;
 }
+
+/// `mine`: a outra pessoa ainda precisa do código deste aparelho.
+enum KeptRematch { mine, theirs }
 
 enum StartOutcome {
   started,
@@ -218,6 +224,7 @@ class DuelActions {
             level: duel.level,
             givens: duel.givens,
             previous: previous,
+            started: duel.started,
           );
   }
 
@@ -271,16 +278,29 @@ class DuelActions {
       final before = previous == null ? null : book[previous.id];
       final crossed = before == null ? null : book.rematchOf(before.id);
       if (crossed != null) {
-        if (crossed.state != DuelState.ready) {
-          received = const CodeRefused(CodeRefusal.rematchStarted);
+        // As duas pessoas criaram revanche: vale a que já começou ou, se
+        // nenhuma começou, a de menor identificador. Assim os dois aparelhos
+        // escolhem a mesma, em qualquer ordem de leitura.
+        final theirsStarted = invite is DuelRematch && invite.started;
+        if (crossed.started && theirsStarted) {
+          received = const CodeRefused(CodeRefusal.bothRematchesStarted);
           return book;
         }
-        // As duas pessoas criaram revanche: vale a que foi lida. A outra sai da
-        // lista, mas fica guardada, para um resultado dela ainda ter dono.
+        if (crossed.started ||
+            (!theirsStarted && crossed.id.compareTo(invite.id) < 0)) {
+          received = CodeAccepted(crossed.id, rematch: KeptRematch.mine);
+          return book;
+        }
+        // A outra sai da lista, mas fica guardada, para um resultado dela ainda
+        // ter dono.
         book = book.put(crossed.copyWith(hidden: true));
+        received = CodeAccepted(invite.id, rematch: KeptRematch.theirs);
+      } else {
+        // Com o duelo anterior, a pessoa vê primeiro quem venceu.
+        received = CodeAccepted(
+          before?.outcome == null ? invite.id : before!.id,
+        );
       }
-      // Com o duelo anterior, a pessoa vê primeiro quem venceu.
-      received = CodeAccepted(before?.outcome == null ? invite.id : before!.id);
       return book.put(
         Duel(
           id: invite.id,

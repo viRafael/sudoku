@@ -145,6 +145,18 @@ void main() {
       }
     });
 
+    test('revanche já começada', () {
+      final started = DuelRematch(
+        _rematch.id,
+        level: _rematch.level,
+        givens: _rematch.givens,
+        previous: _rematch.previous,
+        started: true,
+      );
+      expect(DuelCodec.decode(DuelCodec.encode(started)), started);
+      expect(started, isNot(_rematch));
+    });
+
     test('mais de 255 erros viram 255', () {
       final read = DuelCodec.decode(DuelCodec.encode(_report(mistakes: 300)));
       expect((read as DuelReport).result.mistakes, 255);

@@ -383,7 +383,7 @@ Um QR passa dados num sentido só. Para os **dois celulares** saberem o resultad
 2. Ana cola o resultado e vê a comparação. Se quiser revanche, o app cria um tabuleiro e envia um código só, com o convite novo e o resultado dela.
 3. Bruno cola, vê quem venceu e o placar, e joga quando quiser.
 
-São duas mensagens por rodada. Sem revanche, Ana envia só o resultado dela. Cada celular calcula o placar a partir do duelo anterior, então o placar não viaja. Se os dois criarem revanche ao mesmo tempo, quem ler a do outro troca a sua, desde que não tenha começado. Se já começou, o app avisa e mantém a que está em jogo.
+São duas mensagens por rodada. Sem revanche, Ana envia só o resultado dela. Cada celular calcula o placar a partir do duelo anterior, então o placar não viaja. Se os dois criarem revanche, vale a que já começou ou, se nenhuma começou, a de menor identificador. Se as duas começaram, o app só avisa (D156).
 
 ### 5.7 Casos especiais do duelo
 

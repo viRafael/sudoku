@@ -34,10 +34,15 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 - Desafio diário: um tabuleiro de cada nível por dia, com um calendário sem cobrança
 - Duelo: duas pessoas resolvem o mesmo tabuleiro e comparam o tempo, por QR code ou código de texto, sem conta e sem internet
 
+**Depois da v1.2.0** (só registrado, nada implementado)
+- v1.3.0: treino de técnica, com tabuleiros que pedem a técnica escolhida
+- v1.4.0 em diante: mini 6×6 e diagonal (Sudoku X)
+- Killer: sem data
+
 **Continua fora**
 - Multiplayer pela internet ou ao vivo, contas e sincronização em nuvem
 - Ranking, conquistas, pontos, moedas, sequências de dias e notificações
-- Modos extras (Sudoku X, Killer, Samurai etc.)
+- Outros modos extras (Samurai etc.)
 - Versão para computador ou iPhone
 - Anúncios em qualquer forma
 
