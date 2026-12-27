@@ -21,6 +21,7 @@ class FileDailyRepository implements DailyRepository {
         fileName,
         encode: (p) async => jsonEncode(DailyCodec.encode(p)),
         decode: (text) => DailyCodec.decode(jsonDecode(text)),
+        whenUnreadable: () => DailyProgress(const {}, true),
       );
 
   static const fileName = 'daily.json';
@@ -46,6 +47,11 @@ class FileDailyRepository implements DailyRepository {
     await after;
     return (current ?? DailyProgress()).complete(puzzle);
   });
+
+  @override
+  Future<Result<void>> acknowledgeRestart() => _progress.update(
+    (current) => (current ?? DailyProgress()).acknowledged(),
+  );
 
   @override
   Future<Set<Difficulty>> savedOn(DailyDate date) async => {

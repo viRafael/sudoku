@@ -159,6 +159,12 @@ class FakeDailyRepository implements DailyRepository {
   }
 
   @override
+  Future<Result<void>> acknowledgeRestart() async {
+    progress = progress.acknowledged();
+    return const Ok(null);
+  }
+
+  @override
   Future<Set<Difficulty>> savedOn(DailyDate date) async => {
     for (final MapEntry(:key, :value) in games.entries)
       if (key.date == date && value.stored != null) key.level,

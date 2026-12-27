@@ -6,8 +6,10 @@ import 'package:sudoku/domain/entities/difficulty.dart';
 /// Converte [DailyProgress] de e para JSON.
 ///
 /// ```json
-/// {"schemaVersion": 1, "days": {"2026-12-27": 5}}
+/// {"schemaVersion": 1, "days": {"2026-12-27": 5}, "restarted": true}
 /// ```
+///
+/// `restarted` é opcional: `false` se ausente.
 ///
 /// Cada nível é um bit: Fácil 1, Médio 2, Difícil 4, Especialista 8.
 abstract final class DailyCodec {
@@ -26,6 +28,7 @@ abstract final class DailyCodec {
       for (final date in progress.days.keys.toList()..sort())
         '$date': progress.on(date).fold(0, (bits, d) => bits | _bit(d)),
     },
+    if (progress.restarted) 'restarted': true,
   };
 
   /// Lança [SaveFormatException] se o JSON não for válido ou for de uma versão
@@ -39,7 +42,7 @@ abstract final class DailyCodec {
       return DailyProgress({
         for (final MapEntry(:key, :value) in (map['days']! as Map).entries)
           _date(key as String): _levels(value as int),
-      });
+      }, (map['restarted'] ?? false) as bool);
     } on SaveFormatException {
       rethrow;
     } on Object catch (e) {

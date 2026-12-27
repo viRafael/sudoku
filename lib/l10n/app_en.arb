@@ -736,6 +736,7 @@
   },
   "dailyOpenFailed": "Couldn't open this board.",
   "dailyWrongDate": "Your phone's date is before the first challenge. Check the date on your phone.",
+  "dailyRestarted": "The completed days couldn't be read, so the marks started over. Your games weren't affected.",
   "dailyUnavailable": "Couldn't read the completed days right now.",
   "backToCalendar": "Back to calendar"
 }

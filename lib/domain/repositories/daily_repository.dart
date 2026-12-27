@@ -17,6 +17,9 @@ abstract interface class DailyRepository {
     required Future<void> after,
   });
 
+  /// A pessoa viu o aviso de [DailyProgress.restarted].
+  Future<Result<void>> acknowledgeRestart();
+
   /// Níveis de [date] com partida guardada.
   Future<Set<Difficulty>> savedOn(DailyDate date);
 

@@ -13,6 +13,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/repositories/daily_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
+import 'package:sudoku/domain/usecases/open_daily_calendar.dart';
 import 'package:sudoku/domain/usecases/open_daily_puzzle.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 
@@ -112,7 +113,7 @@ void main() {
       await open(repo, hard);
       final bytes = gameFile(hard).readAsBytesSync();
       file.writeAsStringSync(text);
-      expect((await repo.load()).valueOrNull, DailyProgress());
+      expect((await repo.load()).valueOrNull, DailyProgress(const {}, true));
       expect(
         File('${dir.path}/daily.unreadable.json').readAsStringSync(),
         text,
@@ -121,6 +122,25 @@ void main() {
       expect(await repo.savedOn(date), {Difficulty.hard});
     });
   }
+
+  test('dias ilegíveis: avisa uma vez, também depois de reabrir', () async {
+    file.writeAsStringSync('{');
+    final open = OpenDailyCalendar(repo);
+    expect((await open()).valueOrNull!.restarted, isTrue);
+    expect((await open()).valueOrNull!.restarted, isFalse);
+    final again = OpenDailyCalendar(FileDailyRepository(dir));
+    expect((await again()).valueOrNull!.restarted, isFalse);
+  });
+
+  test('concluir um dia antes de ver o calendário não perde o aviso', () async {
+    file.writeAsStringSync('{');
+    await repo.complete(hard, after: Future<void>.value());
+    final progress = (await OpenDailyCalendar(
+      FileDailyRepository(dir),
+    )()).valueOrNull!;
+    expect(progress.restarted, isTrue);
+    expect(progress.isDone(hard), isTrue);
+  });
 
   test('a partida normal e a de cada dia ficam em arquivos próprios', () async {
     final normal = FileGameRepository(dir);

@@ -150,6 +150,7 @@
   "dailyOn": "Desafio diário · {day}",
   "dailyOpenFailed": "Não foi possível abrir este tabuleiro.",
   "dailyWrongDate": "O celular está numa data anterior ao primeiro desafio. Confira a data do celular.",
+  "dailyRestarted": "Não foi possível ler os dias concluídos, e as marcas recomeçaram. Suas partidas não foram afetadas.",
   "dailyUnavailable": "Não foi possível ler os dias concluídos agora.",
   "backToCalendar": "Voltar ao calendário"
 }

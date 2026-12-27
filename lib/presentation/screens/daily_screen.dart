@@ -112,6 +112,7 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
               _Note(l.dailyWrongDate)
             else ...[
               if (result is Err) _Note(l.dailyUnavailable),
+              if (progress.restarted) _Note(l.dailyRestarted),
               _MonthBar(
                 title: capitalize(l.dailyMonth(_month.asDateTime)),
                 onPrevious: _month > DailyDate.first

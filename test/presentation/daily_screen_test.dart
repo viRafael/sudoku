@@ -240,6 +240,18 @@ void main() {
     expect(find.byType(GameScreen), findsOneWidget);
   });
 
+  testWidgets('dias ilegíveis: o aviso aparece uma vez', (tester) async {
+    final h = Harness();
+    h.dailyRepo.progress = DailyProgress(const {}, true);
+    await h.pump(tester);
+    await _open(tester);
+    expect(find.textContaining('started over'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await _open(tester);
+    expect(find.textContaining('started over'), findsNothing);
+  });
+
   testWidgets('falha ao ler os dias: avisa e deixa jogar', (tester) async {
     final h = Harness();
     h.dailyRepo.fail = true;
