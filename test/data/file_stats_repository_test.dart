@@ -179,6 +179,14 @@ void main() {
     expect(unreadable.lengthSync(), 4);
   });
 
+  test('exceção na atualização vira Err e não mexe no arquivo', () async {
+    await repo.update((s) => s.record(solve(almostSolved())));
+    final before = file.readAsStringSync();
+    final result = await repo.update((_) => throw StateError('defeito'));
+    expect(result, isA<Err<void>>());
+    expect(file.readAsStringSync(), before);
+  });
+
   test('erro de leitura: não grava por cima, e volta quando dá', () async {
     await repo.update((s) => s.record(solve(almostSolved())));
     final before = file.readAsStringSync();

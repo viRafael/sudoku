@@ -63,14 +63,21 @@ class JsonFileStore<T extends Object> {
   Future<Result<T?>> load() => _enqueue(_read);
 
   /// Lê, aplica [change] ao valor atual (`null` se não houver) e grava, tudo
-  /// num passo só da fila. Não grava se nada mudou nem se a leitura falhar.
+  /// num passo só da fila. Não grava se nada mudou nem se a leitura ou [change]
+  /// falharem: a falha vira `Err`, nunca uma exceção.
   Future<Result<void>> update(T Function(T? current) change) =>
       _enqueue(() async {
         switch (await _read()) {
           case Err(:final error, :final stackTrace):
             return Err(error, stackTrace);
           case Ok(value: final current):
-            final next = change(current);
+            final T next;
+            try {
+              next = change(current);
+            } on Object catch (e, st) {
+              _log('$fileName: atualização falhou', e, st);
+              return Err(e, st);
+            }
             return next == current ? const Ok(null) : await _write(next);
         }
       });
