@@ -1,19 +1,20 @@
 import 'package:sudoku_engine/src/grid.dart';
+import 'package:sudoku_engine/src/variant.dart';
 
 /// Verificações de regras sobre um tabuleiro.
 abstract final class Validator {
-  /// Indica se [cells] está completo e cada linha, coluna e bloco tem os
-  /// números de 1 a 9 sem repetição.
-  static bool isSolved(List<int> cells) {
-    checkShape(cells);
-    for (final unit in units) {
+  /// Indica se [cells] está completo e cada unidade de [variant] tem todos os
+  /// números, sem repetição.
+  static bool isSolved(List<int> cells, {Variant variant = Variant.classic}) {
+    final g = variant.layout..checkShape(cells);
+    for (final unit in g.units) {
       var seen = 0;
       for (final i in unit) {
         final v = cells[i];
         if (v == 0) return false;
         seen |= bitOf(v);
       }
-      if (seen != allCandidates) return false;
+      if (seen != g.all) return false;
     }
     return true;
   }

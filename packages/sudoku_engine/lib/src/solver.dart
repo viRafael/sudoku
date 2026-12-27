@@ -1,8 +1,9 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:sudoku_engine/src/grid.dart';
+import 'package:sudoku_engine/src/grid.dart' show bitCount, bitOf, lowestValue;
 import 'package:sudoku_engine/src/stable_random.dart';
+import 'package:sudoku_engine/src/variant.dart';
 
 /// Solucionador por backtracking com máscaras de bits.
 ///
@@ -10,8 +11,11 @@ import 'package:sudoku_engine/src/stable_random.dart';
 /// usados. A busca escolhe sempre a célula vazia com menos candidatos
 /// (heurística MRV), o que mantém a árvore pequena.
 class Solver {
-  /// Cria um solucionador sem estado.
-  const new();
+  /// Cria um solucionador sem estado, para tabuleiros de [variant].
+  const new({this.variant = Variant.classic});
+
+  /// Regras dos tabuleiros.
+  final Variant variant;
 
   /// Resolve [cells] e devolve o tabuleiro completo, ou `null` se não houver
   /// solução.
@@ -20,8 +24,8 @@ class Solver {
   /// usa isso para criar soluções completas variadas a partir de um tabuleiro
   /// vazio.
   List<int>? solve(List<int> cells, {Random? random}) {
-    checkShape(cells);
-    final search = _Search(cells, random);
+    variant.layout.checkShape(cells);
+    final search = _Search(variant.layout, cells, random);
     if (!search.init()) return null;
     if (!search.solveOne()) return null;
     return List<int>.unmodifiable(search.grid);
@@ -32,11 +36,11 @@ class Solver {
   /// Com o limite padrão de 2, o resultado diz se o puzzle não tem solução
   /// (0), tem solução única (1) ou tem mais de uma (2).
   int countSolutions(List<int> cells, {int limit = 2}) {
-    checkShape(cells);
+    variant.layout.checkShape(cells);
     if (limit < 1) {
       throw ArgumentError.value(limit, 'limit', 'deve ser pelo menos 1');
     }
-    final search = _Search(cells, null);
+    final search = _Search(variant.layout, cells, null);
     if (!search.init()) return 0;
     return search.count(limit, 0);
   }
@@ -51,8 +55,8 @@ class Solver {
     required int maxSteps,
     int limit = 2,
   }) {
-    checkShape(cells);
-    final search = _Search(cells, null)..stepsLeft = maxSteps;
+    variant.layout.checkShape(cells);
+    final search = _Search(variant.layout, cells, null)..stepsLeft = maxSteps;
     if (!search.init()) return 0;
     final found = search.count(limit, 0);
     return search.stepsLeft < 0 ? null : found;
@@ -63,13 +67,48 @@ class Solver {
 }
 
 final class _Search {
-  new(List<int> cells, this.random) : grid = Uint8List.fromList(cells);
+  new(Layout g, List<int> cells, this.random)
+    : grid = Uint8List.fromList(cells),
+      size = g.size,
+      cellCount = g.cellCount,
+      allCandidates = g.all,
+      rowOf = g.rowOf,
+      colOf = g.colOf,
+      boxOf = g.boxOf,
+      diagonalsOf = g.diagonalsOf,
+      rows = Uint16List(g.size),
+      cols = Uint16List(g.size),
+      boxes = Uint16List(g.size);
+
+  final int size;
+  final int cellCount;
+  final int allCandidates;
+  final Uint8List rowOf;
+  final Uint8List colOf;
+  final Uint8List boxOf;
+  final Uint8List diagonalsOf;
 
   final Uint8List grid;
   final Random? random;
-  final Uint16List rows = Uint16List(size);
-  final Uint16List cols = Uint16List(size);
-  final Uint16List boxes = Uint16List(size);
+  final Uint16List rows;
+  final Uint16List cols;
+  final Uint16List boxes;
+
+  /// Números usados em cada combinação de diagonais: nenhuma, a primeira, a
+  /// segunda ou as duas. A posição 0 nunca muda.
+  final Uint16List diagonals = Uint16List(4);
+
+  void _toggleDiagonals(int d, int bit) {
+    if (d == 0) return;
+    if (d & 1 != 0) _first ^= bit;
+    if (d & 2 != 0) _second ^= bit;
+    diagonals[1] = _first;
+    diagonals[2] = _second;
+    diagonals[3] = _first | _second;
+  }
+
+  int _first = 0;
+  int _second = 0;
 
   /// Preenche as máscaras. Devolve `false` se as pistas já se contradizem.
   bool init() {
@@ -80,7 +119,11 @@ final class _Search {
       final r = rowOf[i];
       final c = colOf[i];
       final b = boxOf[i];
-      if ((rows[r] | cols[c] | boxes[b]) & bit != 0) return false;
+      final d = diagonalsOf[i];
+      if ((rows[r] | cols[c] | boxes[b] | diagonals[d]) & bit != 0) {
+        return false;
+      }
+      _toggleDiagonals(d, bit);
       rows[r] |= bit;
       cols[c] |= bit;
       boxes[b] |= bit;
@@ -89,7 +132,11 @@ final class _Search {
   }
 
   int _candidates(int i) =>
-      ~(rows[rowOf[i]] | cols[colOf[i]] | boxes[boxOf[i]]) & allCandidates;
+      ~(rows[rowOf[i]] |
+          cols[colOf[i]] |
+          boxes[boxOf[i]] |
+          diagonals[diagonalsOf[i]]) &
+      allCandidates;
 
   /// Índice da célula vazia com menos candidatos; -1 se não há vazias e -2
   /// se alguma célula vazia ficou sem candidatos.
@@ -115,6 +162,7 @@ final class _Search {
     rows[rowOf[i]] |= bit;
     cols[colOf[i]] |= bit;
     boxes[boxOf[i]] |= bit;
+    _toggleDiagonals(diagonalsOf[i], bit);
   }
 
   void _clear(int i, int v) {
@@ -123,6 +171,7 @@ final class _Search {
     rows[rowOf[i]] &= mask;
     cols[colOf[i]] &= mask;
     boxes[boxOf[i]] &= mask;
+    _toggleDiagonals(diagonalsOf[i], bitOf(v));
   }
 
   List<int> _valuesOf(int mask) {

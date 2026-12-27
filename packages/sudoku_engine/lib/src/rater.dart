@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
-import 'package:sudoku_engine/src/grid.dart';
+import 'package:sudoku_engine/src/grid.dart' show bitCount, bitOf, lowestValue;
+import 'package:sudoku_engine/src/variant.dart';
 
 /// Técnicas de resolução humana, da mais simples à mais difícil, com a nota
 /// de cada uma numa escala parecida com a do Sudoku Explainer.
@@ -133,7 +134,8 @@ final class NextStep {
   /// Primeira técnica a aplicar.
   final Technique technique;
 
-  /// Onde olhar: 0 a 8 são as linhas, 9 a 17 as colunas e 18 a 26 os blocos.
+  /// Onde olhar, no tabuleiro 9×9: 0 a 8 são as linhas, 9 a 17 as colunas, 18
+  /// a 26 os blocos e 27 e 28 as diagonais. No 6×6, seis de cada.
   /// Em técnicas espalhadas pelo tabuleiro, é uma das unidades envolvidas.
   final int unit;
 
@@ -164,8 +166,7 @@ final class LogicStep {
   /// Técnica aplicada.
   final Technique technique;
 
-  /// Linhas (0 a 8), colunas (9 a 17) e blocos (18 a 26) onde olhar; a
-  /// principal vem primeiro.
+  /// Onde olhar, como em [NextStep.unit]; a principal vem primeiro.
   final List<int> units;
 
   /// Células que formam o padrão. Numa cadeia, na ordem dela.
@@ -195,8 +196,11 @@ final class LogicStep {
 ///
 /// Supõe que a solução é única, e não confere: quem garante isso é o `Solver`.
 class Rater {
-  /// Cria um avaliador sem estado.
-  const new();
+  /// Cria um avaliador sem estado, para tabuleiros de [variant].
+  const new({this.variant = Variant.classic});
+
+  /// Regras dos tabuleiros.
+  final Variant variant;
 
   /// Avalia [cells]. Com [upTo], só usa técnicas até essa (inclusive).
   Rating rate(List<int> cells, {Technique upTo = Technique.contradiction}) =>
@@ -208,8 +212,8 @@ class Rater {
   /// `null` se as pistas tiverem conflito ou se esse raciocínio chegar a um
   /// absurdo.
   List<int>? fillWithout(List<int> cells, Set<Technique> except) {
-    checkShape(cells);
-    final state = _State.fromGivens(cells);
+    variant.layout.checkShape(cells);
+    final state = _State.fromGivens(cells, variant.layout);
     if (state == null) return null;
     final allowed = [
       for (final t in Technique.values)
@@ -229,8 +233,8 @@ class Rater {
       _rate(cells, Technique.contradiction, solution);
 
   Rating _rate(List<int> cells, Technique upTo, List<int>? solution) {
-    checkShape(cells);
-    final state = _State.fromGivens(cells);
+    variant.layout.checkShape(cells);
+    final state = _State.fromGivens(cells, variant.layout);
     final steps = <Technique, int>{};
     if (state == null) return _stuck(steps, null);
     Technique? hardest;
@@ -260,8 +264,8 @@ class Rater {
   /// Próximo passo a partir de [cells], ou `null` se o tabuleiro estiver
   /// completo, tiver conflito ou as técnicas conhecidas não bastarem.
   NextStep? nextStep(List<int> cells) {
-    checkShape(cells);
-    final state = _State.fromGivens(cells);
+    variant.layout.checkShape(cells);
+    final state = _State.fromGivens(cells, variant.layout);
     if (state == null) return null;
     Technique? first;
     var unit = -1;
@@ -298,8 +302,8 @@ class Rater {
   /// O avaliador também faz eliminações que não ajudam a chegar àquele número;
   /// elas ficam de fora.
   List<LogicStep>? explain(List<int> cells) {
-    checkShape(cells);
-    final state = _State.fromGivens(cells)?..recording = true;
+    variant.layout.checkShape(cells);
+    final state = _State.fromGivens(cells, variant.layout)?..recording = true;
     if (state == null) return null;
     final steps = <LogicStep>[];
     final needs = <List<Candidate>?>[];
@@ -355,6 +359,7 @@ class Rater {
   @visibleForTesting
   LogicStep? tryTechnique(List<int> values, List<int> candidates, Technique t) {
     final state = _State._(
+      variant.layout,
       Uint8List.fromList(values),
       Uint16List.fromList(candidates),
     )..recording = true;
@@ -374,35 +379,36 @@ class Rater {
   );
 }
 
-/// As 20 células que dividem linha, coluna ou bloco com cada célula.
-final List<Uint8List> _peers = List.unmodifiable([
-  for (var i = 0; i < cellCount; i++)
-    Uint8List.fromList([
-      for (var j = 0; j < cellCount; j++)
-        if (j != i &&
-            (rowOf[i] == rowOf[j] ||
-                colOf[i] == colOf[j] ||
-                boxOf[i] == boxOf[j]))
-          j,
-    ]),
-]);
-
-bool _sees(int a, int b) =>
-    a != b &&
-    (rowOf[a] == rowOf[b] || colOf[a] == colOf[b] || boxOf[a] == boxOf[b]);
-
 /// Números e candidatos durante a resolução.
 final class _State {
-  new _(this.values, this.cand);
+  new _(this._g, this.values, this.cand);
+
+  final Layout _g;
+
+  // Atalhos: as técnicas leem a geometria pelo nome.
+  late final int size = _g.size;
+  late final int cellCount = _g.cellCount;
+  late final int allCandidates = _g.all;
+  late final Uint8List rowOf = _g.rowOf;
+  late final Uint8List colOf = _g.colOf;
+  late final Uint8List boxOf = _g.boxOf;
+  late final List<List<int>> units = _g.units;
+  late final List<Uint8List> _peers = _g.peers;
+
+  /// Índice em [units] do primeiro bloco e o do fim deles.
+  late final int _firstBox = 2 * size;
+  late final int _endBox = 3 * size;
+
+  bool _sees(int a, int b) => _g.sees(a, b);
 
   /// Estado inicial, ou `null` se as pistas tiverem conflito.
-  static _State? fromGivens(List<int> cells) {
-    final s = _State._(Uint8List(cellCount), Uint16List(cellCount))
-      ..cand.fillRange(0, cellCount, allCandidates);
-    for (var i = 0; i < cellCount; i++) {
+  static _State? fromGivens(List<int> cells, Layout g) {
+    final s = _State._(g, Uint8List(g.cellCount), Uint16List(g.cellCount))
+      ..cand.fillRange(0, g.cellCount, g.all);
+    for (var i = 0; i < g.cellCount; i++) {
       final v = cells[i];
       if (v == 0) continue;
-      if (v < 1 || v > size || s.cand[i] & bitOf(v) == 0) return null;
+      if (v < 1 || v > g.size || s.cand[i] & bitOf(v) == 0) return null;
       s.place(i, v);
     }
     return s;
@@ -458,23 +464,21 @@ final class _State {
         for (var v = 1; v <= size; v++)
           if (cand[i] & bitOf(v) == 0) (cell: i, value: v),
       for (final (:unit, :bit) in links)
-        for (final i in _unitCells(unit))
+        for (final i in this.units[unit])
           if (values[i] == 0 && cand[i] & bit == 0)
             (cell: i, value: lowestValue(bit)),
     ];
   }
 
-  static List<int> _unitCells(int unit) => units[unit];
-
   /// Todos os candidatos de [mask] nas células [cells].
-  List<Candidate> _all(Iterable<int> cells, [int mask = allCandidates]) => [
+  List<Candidate> _all(Iterable<int> cells, [int mask = -1]) => [
     for (final i in cells)
       for (var v = 1; v <= size; v++)
         if (cand[i] & mask & bitOf(v) != 0) (cell: i, value: v),
   ];
 
   _State clone() =>
-      _State._(Uint8List.fromList(values), Uint16List.fromList(cand));
+      _State._(_g, Uint8List.fromList(values), Uint16List.fromList(cand));
 
   bool get isSolved => !values.contains(0);
 
@@ -527,8 +531,9 @@ final class _State {
   }
 
   bool _apply(Technique t) => switch (t) {
-    Technique.hiddenSingleBox => _hiddenSingle(18, 27),
-    Technique.hiddenSingleLine => _hiddenSingle(0, 18),
+    Technique.hiddenSingleBox => _hiddenSingle(_firstBox, _endBox),
+    Technique.hiddenSingleLine =>
+      _hiddenSingle(0, _firstBox) || _hiddenSingle(_endBox, units.length),
     Technique.nakedSingle => _nakedSingle(),
     Technique.pointing => _pointing(),
     Technique.claiming => _claiming(),
@@ -589,14 +594,14 @@ final class _State {
       if (values[i] == 0 && bitCount[cand[i]] == 1) {
         if (recording) {
           _record(
-            units: [18 + boxOf[i]],
+            units: [_firstBox + boxOf[i]],
             pattern: [i],
             used: _all([i]),
             naked: [i],
           );
         }
         place(i, lowestValue(cand[i]));
-        lastUnit = 18 + boxOf[i];
+        lastUnit = _firstBox + boxOf[i];
         lastPlaced = i;
         return true;
       }
@@ -611,7 +616,7 @@ final class _State {
   ];
 
   bool _pointing() {
-    for (var b = 18; b < 27; b++) {
+    for (var b = _firstBox; b < _endBox; b++) {
       for (var v = 1; v <= size; v++) {
         final bit = bitOf(v);
         final spots = _spots(units[b], bit);
@@ -621,11 +626,18 @@ final class _State {
         var changed = false;
         if (spots.every((i) => rowOf[i] == row)) {
           for (final i in units[row]) {
-            if (boxOf[i] != b - 18) changed |= eliminate(i, bit);
+            if (boxOf[i] != b - _firstBox) changed |= eliminate(i, bit);
           }
         } else if (spots.every((i) => colOf[i] == col)) {
-          for (final i in units[9 + col]) {
-            if (boxOf[i] != b - 18) changed |= eliminate(i, bit);
+          for (final i in units[size + col]) {
+            if (boxOf[i] != b - _firstBox) changed |= eliminate(i, bit);
+          }
+        }
+        // Num bloco, as casas também podem estar todas numa diagonal.
+        for (var d = _endBox; d < units.length && !changed; d++) {
+          if (!spots.every(units[d].contains)) continue;
+          for (final i in units[d]) {
+            if (boxOf[i] != b - _firstBox) changed |= eliminate(i, bit);
           }
         }
         if (changed) {
@@ -646,7 +658,8 @@ final class _State {
   }
 
   bool _claiming() {
-    for (var u = 0; u < 18; u++) {
+    for (var u = 0; u < units.length; u++) {
+      if (u >= _firstBox && u < _endBox) continue;
       for (var v = 1; v <= size; v++) {
         final bit = bitOf(v);
         final spots = _spots(units[u], bit);
@@ -654,9 +667,8 @@ final class _State {
         final box = boxOf[spots.first];
         if (!spots.every((i) => boxOf[i] == box)) continue;
         var changed = false;
-        for (final i in units[18 + box]) {
-          final inLine = u < 9 ? rowOf[i] == u : colOf[i] == u - 9;
-          if (!inLine) changed |= eliminate(i, bit);
+        for (final i in units[_firstBox + box]) {
+          if (!units[u].contains(i)) changed |= eliminate(i, bit);
         }
         if (changed) {
           if (recording) {
@@ -761,7 +773,7 @@ final class _State {
         final cover = <int>[];
         for (var line = 0; line < size; line++) {
           var positions = 0;
-          for (final i in units[byRow ? line : 9 + line]) {
+          for (final i in units[byRow ? line : size + line]) {
             if (values[i] == 0 && cand[i] & bit != 0) {
               positions |= 1 << (byRow ? colOf[i] : rowOf[i]);
             }
@@ -786,7 +798,7 @@ final class _State {
           var changed = false;
           for (var other = 0; other < size; other++) {
             if (union & (1 << other) == 0) continue;
-            for (final i in units[byRow ? 9 + other : other]) {
+            for (final i in units[byRow ? size + other : other]) {
               final line = byRow ? rowOf[i] : colOf[i];
               if (!lines.contains(line)) changed |= eliminate(i, bit);
             }
@@ -795,7 +807,7 @@ final class _State {
             if (recording) {
               final base = [
                 for (final n in lines)
-                  if (byRow) n else 9 + n,
+                  if (byRow) n else size + n,
               ];
               final spots = [for (final u in base) ..._spots(units[u], bit)];
               _record(
@@ -805,7 +817,7 @@ final class _State {
                 links: [for (final u in base) (unit: u, bit: bit)],
               );
             }
-            lastUnit = byRow ? lines.first : 9 + lines.first;
+            lastUnit = byRow ? lines.first : size + lines.first;
             return true;
           }
         }
@@ -836,7 +848,11 @@ final class _State {
     for (var v = 1; v <= size; v++) {
       final bit = bitOf(v);
       for (final byRow in [true, false]) {
-        final links = _conjugates(bit, byRow ? 0 : 9, byRow ? 9 : 18);
+        final links = _conjugates(
+          bit,
+          byRow ? 0 : size,
+          byRow ? size : _firstBox,
+        );
         // Coordenada que precisa coincidir na base: a coluna (ou a linha).
         int cross(int i) => byRow ? colOf[i] : rowOf[i];
         for (var a = 0; a < links.length; a++) {
@@ -857,7 +873,7 @@ final class _State {
                   if (recording) {
                     final lines = [
                       for (final i in [baseA, baseB])
-                        if (byRow) rowOf[i] else 9 + colOf[i],
+                        if (byRow) rowOf[i] else size + colOf[i],
                     ];
                     final cells = [roofA, baseA, baseB, roofB];
                     _record(
@@ -867,7 +883,7 @@ final class _State {
                       links: [for (final u in lines) (unit: u, bit: bit)],
                     );
                   }
-                  lastUnit = byRow ? rowOf[baseA] : 9 + colOf[baseA];
+                  lastUnit = byRow ? rowOf[baseA] : size + colOf[baseA];
                   return true;
                 }
               }
@@ -882,8 +898,8 @@ final class _State {
   bool _twoStringKite() {
     for (var v = 1; v <= size; v++) {
       final bit = bitOf(v);
-      final rows = _conjugates(bit, 0, 9);
-      final cols = _conjugates(bit, 9, 18);
+      final rows = _conjugates(bit, 0, size);
+      final cols = _conjugates(bit, size, _firstBox);
       for (final row in rows) {
         for (final col in cols) {
           for (final (rowEnd, rowFar) in [(row[0], row[1]), (row[1], row[0])]) {
@@ -897,7 +913,7 @@ final class _State {
               }
               if (_eliminateSeenByBoth(rowFar, colFar, bit)) {
                 if (recording) {
-                  final lines = [rowOf[rowEnd], 9 + colOf[colEnd]];
+                  final lines = [rowOf[rowEnd], size + colOf[colEnd]];
                   final cells = [rowFar, rowEnd, colEnd, colFar];
                   _record(
                     units: lines,
@@ -946,7 +962,7 @@ final class _State {
           }
           if (changed) {
             if (recording) _recordWing(pivot, x, y);
-            lastUnit = 18 + boxOf[pivot];
+            lastUnit = _firstBox + boxOf[pivot];
             return true;
           }
         }
@@ -956,7 +972,7 @@ final class _State {
   }
 
   void _recordWing(int pivot, int x, int y) => _record(
-    units: [18 + boxOf[pivot]],
+    units: [_firstBox + boxOf[pivot]],
     pattern: [pivot, x, y],
     used: _all([pivot, x, y]),
     naked: [pivot, x, y],
@@ -990,7 +1006,7 @@ final class _State {
           }
           if (changed) {
             if (recording) _recordWing(pivot, x, y);
-            lastUnit = 18 + boxOf[pivot];
+            lastUnit = _firstBox + boxOf[pivot];
             return true;
           }
         }
@@ -1055,13 +1071,20 @@ final class _State {
   }
 
   bool _uniqueRectangle() {
+    final Variant(:diagonals, :boxRows, :boxCols) = _g.variant;
+    // Trocar os dois números repetiria um deles numa diagonal: não haveria
+    // segunda solução, e o argumento não vale.
+    if (diagonals) return false;
     for (var r1 = 0; r1 < size; r1++) {
       for (var r2 = r1 + 1; r2 < size; r2++) {
         for (var c1 = 0; c1 < size; c1++) {
           for (var c2 = c1 + 1; c2 < size; c2++) {
             // Dois blocos: as linhas na mesma faixa ou as colunas na mesma
             // pilha, não as duas coisas.
-            if ((r1 ~/ 3 == r2 ~/ 3) == (c1 ~/ 3 == c2 ~/ 3)) continue;
+            if ((r1 ~/ boxRows == r2 ~/ boxRows) ==
+                (c1 ~/ boxCols == c2 ~/ boxCols)) {
+              continue;
+            }
             final corners = [
               r1 * size + c1,
               r1 * size + c2,
@@ -1085,7 +1108,7 @@ final class _State {
               eliminate(target, pair);
               if (recording) {
                 _record(
-                  units: [r1, r2, 9 + c1, 9 + c2],
+                  units: [r1, r2, size + c1, size + c2],
                   pattern: corners,
                   used: _all(others),
                   naked: others,
@@ -1150,13 +1173,13 @@ final class _State {
       if (recording) {
         final cells = [...chain, next];
         _record(
-          units: [18 + boxOf[cells.first], 18 + boxOf[next]],
+          units: [_firstBox + boxOf[cells.first], _firstBox + boxOf[next]],
           pattern: cells,
           used: _all(cells),
           naked: cells,
         );
       }
-      lastUnit = 18 + boxOf[chain.first];
+      lastUnit = _firstBox + boxOf[chain.first];
       return true;
     }
     return false;
@@ -1176,13 +1199,13 @@ final class _State {
           eliminate(i, bitOf(v));
           if (recording) {
             _record(
-              units: [18 + boxOf[i]],
+              units: [_firstBox + boxOf[i]],
               pattern: [i],
               used: [(cell: i, value: v)],
             );
             needs = null;
           }
-          lastUnit = 18 + boxOf[i];
+          lastUnit = _firstBox + boxOf[i];
           return true;
         }
       }
@@ -1195,7 +1218,7 @@ final class _State {
     while (true) {
       if (isBroken) return true;
       if (isSolved) return false;
-      if (!(_hiddenSingle(0, 27) || _nakedSingle())) return false;
+      if (!(_hiddenSingle(0, units.length) || _nakedSingle())) return false;
     }
   }
 }

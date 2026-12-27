@@ -4,7 +4,6 @@ import 'package:sudoku_engine/src/generator.dart';
 import 'package:sudoku_engine/src/grid.dart';
 import 'package:sudoku_engine/src/rater.dart';
 import 'package:sudoku_engine/src/solver.dart';
-import 'package:sudoku_engine/src/stable_random.dart';
 import 'package:sudoku_engine/src/training_boards.dart';
 
 /// Tabuleiros para treinar uma técnica: nenhum se resolve sem ela, e todos já
@@ -60,12 +59,7 @@ class Trainer {
     // versão original sempre serve.
     var givens = base;
     for (var i = 0; i < 20; i++) {
-      final numbers = List<int>.generate(size, (n) => n + 1);
-      stableShuffle(numbers, rng);
-      final shuffled = [
-        for (final v in Generator.shuffleGrid(base, rng))
-          if (v == 0) 0 else numbers[v - 1],
-      ];
+      final shuffled = Generator.disguise(base, rng);
       if (teaches(shuffled, t)) {
         givens = shuffled;
         break;

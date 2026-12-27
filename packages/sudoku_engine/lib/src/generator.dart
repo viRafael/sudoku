@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:meta/meta.dart';
-import 'package:sudoku_engine/src/grid.dart';
 import 'package:sudoku_engine/src/rater.dart';
 import 'package:sudoku_engine/src/solver.dart';
 import 'package:sudoku_engine/src/stable_random.dart';
+import 'package:sudoku_engine/src/variant.dart';
 
 /// Perfil de geração: o que um puzzle precisa cumprir para ser aceito.
 ///
@@ -24,11 +24,16 @@ final class GenerationProfile {
     this.maxScore = Rating.unsolvedScore,
     this.minSteps = 0,
     this.stepsFrom = 0,
+    this.variant = Variant.classic,
   }) {
-    if (minClues < 17) {
-      throw ArgumentError.value(minClues, 'minClues', 'menor que 17');
+    if (minClues < variant.minClues) {
+      throw ArgumentError.value(
+        minClues,
+        'minClues',
+        'menor que ${variant.minClues}',
+      );
     }
-    if (maxClues > cellCount || minClues > maxClues) {
+    if (maxClues > variant.cellCount || minClues > maxClues) {
       throw ArgumentError('faixa de pistas inválida: $minClues–$maxClues');
     }
     if (minScore < 0 || minScore > maxScore) {
@@ -57,6 +62,9 @@ final class GenerationProfile {
   /// Nota a partir da qual um passo conta para [minSteps].
   final double stepsFrom;
 
+  /// Regras do tabuleiro.
+  final Variant variant;
+
   /// A nota está na faixa e há passos trabalhosos o bastante.
   bool accepts(Rating rating) =>
       acceptsScore(rating.score) && rating.stepsFrom(stepsFrom) >= minSteps;
@@ -67,6 +75,7 @@ final class GenerationProfile {
   @override
   bool operator ==(Object other) =>
       other is GenerationProfile &&
+      other.variant == variant &&
       other.minClues == minClues &&
       other.maxClues == maxClues &&
       other.minScore == minScore &&
@@ -75,8 +84,15 @@ final class GenerationProfile {
       other.stepsFrom == stepsFrom;
 
   @override
-  int get hashCode =>
-      Object.hash(minClues, maxClues, minScore, maxScore, minSteps, stepsFrom);
+  int get hashCode => Object.hash(
+    minClues,
+    maxClues,
+    minScore,
+    maxScore,
+    minSteps,
+    stepsFrom,
+    variant,
+  );
 
   @override
   String toString() =>
@@ -89,14 +105,19 @@ final class GenerationProfile {
 final class Puzzle {
   /// Cria um puzzle. As listas são copiadas e ficam imutáveis.
   ///
-  /// Lança [ArgumentError] se as listas não tiverem 81 valores de 0 a 9, se
+  /// Lança [ArgumentError] se as listas não servirem para [variant], se
   /// a solução tiver vazios ou se alguma pista diferir da solução.
-  new({required List<int> givens, required List<int> solution, this.rating})
-    : givens = List<int>.unmodifiable(givens),
-      solution = List<int>.unmodifiable(solution) {
-    checkShape(this.givens);
-    checkShape(this.solution);
-    for (var i = 0; i < cellCount; i++) {
+  new({
+    required List<int> givens,
+    required List<int> solution,
+    this.rating,
+    this.variant = Variant.classic,
+  }) : givens = List<int>.unmodifiable(givens),
+       solution = List<int>.unmodifiable(solution) {
+    variant.layout
+      ..checkShape(this.givens)
+      ..checkShape(this.solution);
+    for (var i = 0; i < variant.cellCount; i++) {
       final g = this.givens[i];
       if (this.solution[i] == 0 || (g != 0 && g != this.solution[i])) {
         throw ArgumentError('pistas e solução não batem na célula $i');
@@ -104,11 +125,14 @@ final class Puzzle {
     }
   }
 
-  /// 81 valores; 0 nas células que o jogador preenche.
+  /// Um valor por célula; 0 nas células que o jogador preenche.
   final List<int> givens;
 
-  /// 81 valores de 1 a 9.
+  /// O tabuleiro completo.
   final List<int> solution;
+
+  /// Regras do tabuleiro.
+  final Variant variant;
 
   /// Avaliação feita na geração, se houver.
   final Rating? rating;
@@ -147,6 +171,7 @@ class Generator {
   /// Cria um gerador. [_solver] e [_rater] podem ser trocados nos testes.
   const new({this._solver = const Solver(), this._rater = const Rater()});
 
+  /// Só para o clássico; as outras regras usam os próprios.
   final Solver _solver;
   final Rater _rater;
 
@@ -171,9 +196,15 @@ class Generator {
   }
 
   Puzzle? _attempt(GenerationProfile profile, Random rng) {
+    final variant = profile.variant;
+    final classic = variant == Variant.classic;
+    final solver = classic ? _solver : Solver(variant: variant);
+    final rater = classic ? _rater : Rater(variant: variant);
+    final cellCount = variant.cellCount;
     final solution = shuffleGrid(
-      _solver.solve(List<int>.filled(cellCount, 0), random: rng)!,
+      solver.solve(List<int>.filled(cellCount, 0), random: rng)!,
       rng,
+      variant: variant,
     );
     final target =
         profile.minClues + rng.nextInt(profile.maxClues - profile.minClues + 1);
@@ -188,18 +219,23 @@ class Generator {
       if (clues <= profile.minClues) break;
       final value = givens[i];
       givens[i] = 0;
-      if (!_solver.hasUniqueSolution(givens)) {
+      if (!solver.hasUniqueSolution(givens)) {
         givens[i] = value;
         continue;
       }
       clues--;
       if (clues > target) continue;
-      if (needsMoreThanSingles && _rater.solvableWithSingles(givens)) {
+      if (needsMoreThanSingles && rater.solvableWithSingles(givens)) {
         continue; // fácil demais: continua cavando
       }
-      final rating = _rater.rate(givens);
+      final rating = rater.rate(givens);
       if (profile.accepts(rating)) {
-        return Puzzle(givens: givens, solution: solution, rating: rating);
+        return Puzzle(
+          givens: givens,
+          solution: solution,
+          rating: rating,
+          variant: variant,
+        );
       }
       if (rating.score > profile.maxScore) return null; // difícil demais
     }
@@ -212,27 +248,67 @@ class Generator {
   ///
   /// O solver preenche a grade vazia sempre a partir do canto superior
   /// esquerdo, o que dá um viés de posição medido em 100 mil grades (MG-04).
-  static List<int> shuffleGrid(List<int> grid, Random rng) {
-    List<int> three() {
-      final list = [0, 1, 2];
+  static List<int> shuffleGrid(
+    List<int> grid,
+    Random rng, {
+    Variant variant = Variant.classic,
+  }) {
+    final Variant(:size, :boxRows, :boxCols) = variant;
+    if (variant.diagonals) return _turn(grid, size, rng);
+    List<int> shuffled(int n) {
+      final list = List<int>.generate(n, (i) => i);
       stableShuffle(list, rng);
       return list;
     }
 
-    List<int> order() => [
-      for (final g in three())
-        for (final k in three()) g * 3 + k,
+    // Grupos de [k] linhas (ou colunas) que cruzam os mesmos blocos.
+    List<int> order(int k) => [
+      for (final g in shuffled(size ~/ k))
+        for (final j in shuffled(k)) g * k + j,
     ];
 
-    final rows = order();
-    final cols = order();
-    final transpose = rng.nextBool();
-    final out = List<int>.filled(cellCount, 0);
+    final rows = order(boxRows);
+    final cols = order(boxCols);
+    // Só com blocos quadrados a transposta continua válida.
+    final transpose = boxRows == boxCols && rng.nextBool();
+    final out = List<int>.filled(grid.length, 0);
     for (var r = 0; r < size; r++) {
       for (var c = 0; c < size; c++) {
         out[r * size + c] = transpose
             ? grid[rows[c] * size + cols[r]]
             : grid[rows[r] * size + cols[c]];
+      }
+    }
+    return out;
+  }
+
+  /// [grid] com os números trocados entre si e as posições de [shuffleGrid]:
+  /// outro tabuleiro para quem joga, com o mesmo raciocínio.
+  static List<int> disguise(
+    List<int> grid,
+    Random rng, {
+    Variant variant = Variant.classic,
+  }) {
+    final numbers = List<int>.generate(variant.size, (n) => n + 1);
+    stableShuffle(numbers, rng);
+    return [
+      for (final v in shuffleGrid(grid, rng, variant: variant))
+        if (v == 0) 0 else numbers[v - 1],
+    ];
+  }
+
+  /// Uma das oito rotações e reflexões, que mantêm as diagonais no lugar.
+  static List<int> _turn(List<int> grid, int size, Random rng) {
+    final flipRows = rng.nextBool();
+    final flipCols = rng.nextBool();
+    final transpose = rng.nextBool();
+    final last = size - 1;
+    final out = List<int>.filled(grid.length, 0);
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        final a = flipRows ? last - r : r;
+        final b = flipCols ? last - c : c;
+        out[r * size + c] = grid[transpose ? b * size + a : a * size + b];
       }
     }
     return out;
