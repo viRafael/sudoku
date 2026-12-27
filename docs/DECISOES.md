@@ -193,6 +193,9 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D136 | O teste de atualização no emulador parte da v1.0.1 e da v1.1.0. Também confere que o arquivo da partida não mudou nem um byte ao atualizar e abrir, e que a partida terminada com dicas conta sem entrar nos tempos | Amplia a D127 para quem está na versão atual | `tool/e2e/upgrade.py`, `e2e.yml` |
 | D137 | A abertura da versão publicada e da nova é medida no mesmo emulador, 10 vezes cada, em blocos alternados. O teste mostra os tempos, mas não reprova por eles | O emulador do CI varia demais para um limite fixo; a decisão continua sendo do A34 | `tool/e2e/startup.py` |
 | D138 | Uma partida separada da normal (diário e, depois, duelo) roda num escopo próprio do Riverpod, com controlador e arquivo próprios. Ao sair, o controlador grava a jogada que ainda esperava os 400 ms | As telas de jogo são as mesmas, e uma partida não alcança a outra | `GameScope`, `isolatedGame`, `GameController.build` |
+| D139 | O tabuleiro do dia sai de data × 4 + nível, com sorteio próprio (sfc32) e embaralhamento próprio, sem o `Random` do Dart. Também sai daí o teto de 3,8 do Difícil | A sequência do SDK pode mudar entre versões. Com tabuleiros fixos nos testes, uma mudança no gerador vira escolha consciente. As partidas normais com a mesma semente não mudaram | `StableRandom`, `EngineDailySource`, `daily_reference.dart` |
+| D140 | Todas as datas até 2035 são geradas e conferidas por um programa compilado, num trabalho à parte do CI; os testes comuns conferem referências e uma amostra | São mais de 13 mil tabuleiros: dentro dos testes, cada rodada levaria minutos a mais | `tool/daily/check_dates.dart`, `ci.yml` |
+| D141 | O primeiro dia do desafio é 1º de dezembro de 2026. Se a v1.2.0 sair em outro mês, basta mudar `DailyDate.first` antes do lançamento | Dias passados abrem a partir do mês do lançamento, que ainda não tem data | `DailyDate.first` |
 
 ### Cobertura da PRD
 

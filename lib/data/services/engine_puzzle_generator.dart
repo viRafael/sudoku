@@ -32,7 +32,6 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
   }
 
   /// Perfil da próxima partida: o do nível ou, na parte sorteada, o com teto.
-  @visibleForTesting
   static engine.GenerationProfile drawProfile(Difficulty d, Random random) =>
       profileFor(d, capped: random.nextDouble() < d.cappedShare);
 

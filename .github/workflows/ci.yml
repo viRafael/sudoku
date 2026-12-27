@@ -43,6 +43,14 @@ jobs:
       - name: Testes do app
         run: flutter test --coverage
 
+      # O dia do desafio diário é o do celular. Fusos que mudam a hora no meio
+      # do ano, em Santiago à meia-noite, e o que está 14 horas à frente.
+      - name: Datas em outros fusos
+        run: |
+          for tz in America/Santiago America/New_York Australia/Lord_Howe Pacific/Kiritimati; do
+            TZ="$tz" flutter test test/domain/daily_date_test.dart
+          done
+
       - name: Testes do motor
         working-directory: packages/sudoku_engine
         run: dart run coverage:test_with_coverage
@@ -72,6 +80,26 @@ jobs:
           if engine < 90 or domain < 90 or data < 85:
               raise SystemExit('cobertura abaixo do piso (motor/domínio 90%, dados 85%)')
           PY
+
+  daily:
+    name: Desafio diário até 2035
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Todas as datas, nos quatro níveis
+        run: |
+          dart compile exe tool/daily/check_dates.dart -o "$RUNNER_TEMP/check_dates"
+          "$RUNNER_TEMP/check_dates"
 
   android:
     name: Build Android

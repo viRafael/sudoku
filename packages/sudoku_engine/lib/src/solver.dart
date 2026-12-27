@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:sudoku_engine/src/grid.dart';
+import 'package:sudoku_engine/src/stable_random.dart';
 
 /// Solucionador por backtracking com máscaras de bits.
 ///
@@ -113,7 +114,7 @@ final class _Search {
         if (mask & bitOf(v) != 0) v,
     ];
     final rng = random;
-    if (rng != null) values.shuffle(rng);
+    if (rng != null) stableShuffle(values, rng);
     return values;
   }
 

@@ -4,6 +4,7 @@ import 'package:meta/meta.dart';
 import 'package:sudoku_engine/src/grid.dart';
 import 'package:sudoku_engine/src/rater.dart';
 import 'package:sudoku_engine/src/solver.dart';
+import 'package:sudoku_engine/src/stable_random.dart';
 
 /// Perfil de geração: o que um puzzle precisa cumprir para ser aceito.
 ///
@@ -180,7 +181,8 @@ class Generator {
     final needsMoreThanSingles = profile.minScore > Technique.nakedSingle.score;
 
     final givens = List<int>.of(solution);
-    final order = List<int>.generate(cellCount, (i) => i)..shuffle(rng);
+    final order = List<int>.generate(cellCount, (i) => i);
+    stableShuffle(order, rng);
     var clues = cellCount;
     for (final i in order) {
       if (clues <= profile.minClues) break;
@@ -212,13 +214,16 @@ class Generator {
   /// esquerdo, o que dá um viés de posição medido em 100 mil grades (MG-04).
   @visibleForTesting
   static List<int> shuffleGrid(List<int> grid, Random rng) {
-    List<int> order() {
-      final groups = [0, 1, 2]..shuffle(rng);
-      return [
-        for (final g in groups)
-          for (final k in [0, 1, 2]..shuffle(rng)) g * 3 + k,
-      ];
+    List<int> three() {
+      final list = [0, 1, 2];
+      stableShuffle(list, rng);
+      return list;
     }
+
+    List<int> order() => [
+      for (final g in three())
+        for (final k in three()) g * 3 + k,
+    ];
 
     final rows = order();
     final cols = order();
