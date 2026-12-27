@@ -41,6 +41,23 @@ class Solver {
     return search.count(limit, 0);
   }
 
+  /// Como [countSolutions], mas desiste depois de [maxSteps] passos da busca e
+  /// devolve `null`: não deu para conferir.
+  ///
+  /// Serve para um tabuleiro que veio de fora. Alguns, montados de propósito ou
+  /// por acaso, levariam muitos segundos.
+  int? countSolutionsWithin(
+    List<int> cells, {
+    required int maxSteps,
+    int limit = 2,
+  }) {
+    checkShape(cells);
+    final search = _Search(cells, null)..stepsLeft = maxSteps;
+    if (!search.init()) return 0;
+    final found = search.count(limit, 0);
+    return search.stepsLeft < 0 ? null : found;
+  }
+
   /// Indica se [cells] tem exatamente uma solução.
   bool hasUniqueSolution(List<int> cells) => countSolutions(cells) == 1;
 }
@@ -130,7 +147,11 @@ final class _Search {
     return false;
   }
 
+  /// Passos que [count] ainda pode dar. Negativo quando eles acabaram.
+  int stepsLeft = 1 << 52;
+
   int count(int limit, int found) {
+    if (--stepsLeft < 0) return found;
     final i = _pickCell();
     if (i == -1) return found + 1;
     if (i == -2) return found;
@@ -142,7 +163,7 @@ final class _Search {
       _place(i, v);
       total = count(limit, total);
       _clear(i, v);
-      if (total >= limit) return total;
+      if (total >= limit || stepsLeft < 0) return total;
     }
     return total;
   }

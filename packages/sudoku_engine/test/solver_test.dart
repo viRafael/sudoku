@@ -112,4 +112,46 @@ void main() {
       );
     });
   });
+
+  group('Solver.countSolutionsWithin', () {
+    test('responde como countSolutions quando os passos bastam', () {
+      final twoSolutions = List<int>.filled(81, 0);
+      final contradiction = List<int>.of(classicPuzzle)..[2] = 5;
+      for (final grid in [
+        classicPuzzle,
+        seventeenClues,
+        classicSolution,
+        twoSolutions,
+        contradiction,
+      ]) {
+        expect(
+          solver.countSolutionsWithin(grid, maxSteps: 200000),
+          solver.countSolutions(grid),
+        );
+      }
+    });
+
+    test('devolve null quando os passos acabam antes da resposta', () {
+      expect(solver.countSolutionsWithin(classicPuzzle, maxSteps: 3), isNull);
+    });
+
+    test('para logo num tabuleiro que levaria muito tempo', () {
+      // Sem contradição aparente e sem solução: a busca completa não acaba
+      // num tempo razoável.
+      final hard = parse('''
+        .....5.8.
+        ...6.1.43
+        .........
+        .1.5.....
+        ...1.6...
+        3.......5
+        53.....61
+        ........4
+        .........
+      ''');
+      final watch = Stopwatch()..start();
+      expect(solver.countSolutionsWithin(hard, maxSteps: 200000), isNull);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    });
+  });
 }
