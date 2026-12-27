@@ -131,7 +131,8 @@ Todos ficam fora do backup, porque `data_extraction_rules.xml` exclui a pasta in
   "duels": [{
     "id": "3a9107c45e22b86d", "role": "host", "level": "hard",
     "givens": "81 dígitos", "state": "playing",
-    "start": {"wallMs": 1798372800000, "bootMs": 86400000, "bootCount": 41},
+    "start": {"bootMs": 86400000, "bootCount": 41,
+              "seenMs": 61000, "seenWallMs": 1798372861000},
     "mine": null, "theirs": null, "previous": null, "score": [1, 0]
   }],
   "used": ["3a9107c45e22b86d"]
@@ -504,6 +505,10 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 
 ### Bloco C: duelo
 
+Numeração: no pedido original, os códigos eram a etapa 7 e a câmera, a 8. Aqui
+elas são a 8 e a 13. As etapas 8 a 12 foram feitas em 2026-12-27, só com código
+de texto e sem envio ao GitHub: o Kotlin do canal ainda não foi compilado.
+
 A ordem deixa a câmera por último: primeiro o teste da biblioteca, depois o duelo inteiro com código de texto, **parada para revisão** e só então o QR no app.
 
 **7. Teste curto da biblioteca de QR.** Um app descartável, com ID próprio, no A34.
@@ -516,29 +521,30 @@ Fica no Sudoku Teste, em "Teste no celular"; o roteiro está em `docs/teste-a34`
 **[T]** Cerca de 1 em 50 códigos sai num desenho que o ZXing não acha numa imagem perfeita e perde em parte dos quadros da câmera. O QR tem oito máscaras, que mudam o desenho sem mudar o conteúdo; com outra máscara, o mesmo código foi lido sempre. Na etapa 13, o app deve evitar as máscaras ruins.
 
 **8. Códigos e validação.** Codec e limite no resolvedor.
-- [ ] Ida e volta de 1.000 tabuleiros por nível.
-- [ ] Um texto acima do limite é recusado antes de ser processado.
-- [ ] Nenhum código malformado lança exceção ou passa de 1 s no A34.
-- [ ] Um código de versão mais nova mostra a mensagem própria.
+- [x] Ida e volta de 1.000 tabuleiros por nível.
+- [x] Um texto acima do limite é recusado antes de ser processado.
+- [x] Nenhum código malformado lança exceção.
+- [ ] Nenhum passa de 1 s no A34.
+- [x] Um código de versão mais nova mostra a mensagem própria.
 
-**9. Relógio do duelo.**
-- [ ] App morto por 1 minuto: diferença de até 1 s.
-- [ ] Hora alterada em 1 hora: o tempo não muda.
-- [ ] Reinício: tempo coerente e marcado como aproximado.
-- [ ] 24 horas depois do início, com o app fechado, o duelo abre encerrado como desistência, contada uma vez.
+**9. Relógio do duelo.** Conferido com relógios simulados e arquivos de verdade; falta no Android.
+- [x] App morto por 1 minuto: diferença de até 1 s.
+- [x] Hora alterada em 1 hora: o tempo não muda.
+- [x] Reinício: tempo coerente e marcado como aproximado.
+- [x] 24 horas depois do início, com o app fechado, o duelo abre encerrado como desistência, contada uma vez.
 
 **10. Convite, contagem e partida.**
-- [ ] Sem pausa e sem dica; o aviso de erro fica ligado e a configuração pessoal não muda.
-- [ ] O convite avisa do limite de 24 horas.
-- [ ] Fechar o app na contagem consome a tentativa; repetir o convite não abre outra.
-- [ ] As partidas normal e diária ficam idênticas depois de um duelo.
+- [x] Sem pausa e sem dica; o aviso de erro fica ligado e a configuração pessoal não muda.
+- [x] O convite avisa do limite de 24 horas.
+- [x] Fechar o app na contagem consome a tentativa; repetir o convite não abre outra.
+- [x] As partidas normal e diária ficam idênticas depois de um duelo.
 
 **11. Resultado e estatísticas de duelos.**
-- [ ] Vitória, derrota, empate e desistência com o texto certo nos dois celulares.
-- [ ] Ler o mesmo resultado duas vezes conta uma vez.
+- [x] Vitória, derrota, empate e desistência com o texto certo nos dois celulares.
+- [x] Ler o mesmo resultado duas vezes conta uma vez.
 
 **12. Revanche e placar.**
-- [ ] Três rodadas a distância, com duas mensagens por rodada depois do primeiro convite.
+- [x] Três rodadas a distância, com duas mensagens por rodada depois do primeiro convite.
 - [ ] A abertura do app não ficou mais lenta que na medida anterior ao diário.
 
 **Parada para revisão do Rafael.**

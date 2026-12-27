@@ -16,6 +16,8 @@ analytics, sem compras e sem rede: o app nem pede a permissão de internet.
 - Ajudas opcionais: destacar números iguais ou repetidos e escolher o número
   antes das casas.
 - Desafio diário: um tabuleiro de cada nível por dia, num calendário simples.
+- Duelo: duas pessoas resolvem o mesmo tabuleiro e comparam o tempo, trocando um
+  código por mensagem. Sem conta e sem internet no app.
 - A partida é salva sozinha. Tema claro e escuro, português e inglês.
 - Pensado para leitor de tela (TalkBack) e fonte grande.
 

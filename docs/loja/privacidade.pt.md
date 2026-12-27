@@ -7,8 +7,9 @@ Esta política trata do app Sudoku para Android
 
 ## Resumo
 
-O app não coleta, não envia e não compartilha nenhum dado seu. Ele não pede a
-permissão de internet, então não tem como mandar nada para fora do celular.
+O app não coleta nenhum dado seu. Ele não pede a permissão de internet, então
+não manda nada para fora do celular sozinho. A única coisa que sai é o código de
+um duelo, e só quando você escolhe enviá-lo.
 
 ## O que fica guardado no celular
 
@@ -21,11 +22,26 @@ Para funcionar, o app guarda na área privada dele, no seu aparelho:
   nenhuma ser contada duas vezes;
 - o desafio diário: os dias e níveis concluídos e as partidas em andamento de
   cada dia;
+- os duelos: os 50 mais recentes, com o tabuleiro, os tempos, os erros e o
+  placar, a partida em andamento e os códigos dos convites já usados, para o
+  mesmo convite não valer duas vezes. Nas estatísticas, as vitórias, as derrotas
+  e o melhor tempo de cada nível;
 - as suas configurações: idioma, tema, destaques, cronômetro, teclado, dicas,
   vibração e som.
 
 O desenvolvedor não tem acesso a esses dados. O app também pede ao Android que
 os deixe fora do backup na nuvem e da transferência para outro aparelho.
+
+## Códigos do duelo
+
+Para jogar um duelo, você manda um código para a outra pessoa. Ele leva só o
+tabuleiro, o nível, um número sorteado para o duelo e, no resultado, o seu tempo,
+os seus erros e se você desistiu. Não leva nome nem nada que identifique você ou
+o celular.
+
+O código sai do app quando você toca em enviar ou copiar. Quem o entrega é o app
+de mensagens que você escolher, segundo a política dele. O app só lê o texto que
+você copiou quando você toca em "Colar código", e não guarda esse texto.
 
 ## O que o app não faz
 
@@ -37,8 +53,11 @@ os deixe fora do backup na nuvem e da transferência para outro aparelho.
 ## Por quanto tempo e como apagar
 
 A partida é apagada quando você a termina ou começa outra. As do desafio diário
-são apagadas quando você as termina. As estatísticas, os dias concluídos e as
-configurações ficam até você apagar os dados do app. Para apagar tudo, limpe os dados do app nas configurações do Android ou desinstale o app.
+são apagadas quando você as termina. A partida de um duelo é apagada quando ele
+termina. As estatísticas, os dias concluídos, os duelos e as configurações ficam
+até você apagar os dados do app. Tirar um duelo da lista só o esconde. Para
+apagar tudo, limpe os dados do app nas configurações do Android ou desinstale o
+app.
 
 ## Crianças
 

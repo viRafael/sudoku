@@ -7,8 +7,9 @@ made by Rafael Vieira.
 
 ## Summary
 
-The app does not collect, send or share any of your data. It does not request
-the internet permission, so it has no way to send anything out of your phone.
+The app does not collect any of your data. It does not request the internet
+permission, so it sends nothing out of your phone on its own. The only thing that
+leaves is a duel code, and only when you choose to send it.
 
 ## What is stored on your phone
 
@@ -21,11 +22,26 @@ To work, the app keeps the following in its private storage on your device:
   finished, so that none is counted twice;
 - the daily challenge: the days and levels you completed and each day's games in
   progress;
+- duels: the 50 most recent ones, with the board, times, mistakes and score, the
+  game in progress and the codes of invites already used, so that the same invite
+  does not count twice. In your statistics, wins, losses and the best time for
+  each level;
 - your settings: language, theme, highlights, timer, keypad, hints, vibration
   and sound.
 
 The developer has no access to this data. The app also asks Android to leave it
 out of cloud backups and transfers to another device.
+
+## Duel codes
+
+To play a duel, you send a code to the other person. It carries only the board,
+the level, a random number for the duel and, in the result, your time, your
+mistakes and whether you gave up. It carries no name and nothing that identifies
+you or your phone.
+
+The code leaves the app when you tap send or copy. It is delivered by the
+messaging app you choose, under that app's policy. The app reads the text you
+copied only when you tap "Paste code", and does not keep that text.
 
 ## What the app does not do
 
@@ -37,9 +53,10 @@ out of cloud backups and transfers to another device.
 ## Retention and deletion
 
 A game is deleted when you finish it or start another one. Daily challenge games
-are deleted when you finish them. Statistics, completed days and settings stay
-until you clear the app's data. To delete everything,
-clear the app's data in Android settings or uninstall the app.
+are deleted when you finish them. A duel's game is deleted when the duel ends.
+Statistics, completed days, duels and settings stay until you clear the app's
+data. Removing a duel from the list only hides it. To delete everything, clear
+the app's data in Android settings or uninstall the app.
 
 ## Children
 

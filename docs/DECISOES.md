@@ -202,6 +202,14 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D145 | No diário, o tempo começa quando o tabuleiro aparece, sem tocar em "Continuar". O nível e a data ficam no alto do jogo, e a conclusão volta ao calendário | A pessoa acabou de escolher o tabuleiro: outra tela no caminho seria um passo a mais | `GamePlace.startsRunning`, `GameScreen`, `CompletionScreen` |
 | D146 | O teste no celular (tempo do diário, tabuleiros fixos e leitor `zxing-android-embedded`) fica só no Sudoku Teste, com Activity e manifesto próprios em `android/app/src/teste`. O verificador do oficial recusa um pacote com a tela, a biblioteca ou a câmera | Experimentar a biblioteca no A34 antes de ela entrar no app oficial | `device_check.dart`, `TesteActivity`, `check_official.py` |
 | D147 | Uma versão de 32 bits do Sudoku Teste, com outro ID, para conferir os tabuleiros fixos no mesmo celular | O APK comum roda em 64 bits no A34 | `teste.yml`, propriedade `teste32` |
+| D148 | O código do duelo é texto em Base32 com CRC-32, sem a solução. A leitura limita o tamanho antes de tudo, confere o formato e só então a solução única, com teto de 200 mil passos e fora da tela principal | O que a pessoa cola não é confiável. Em 2.000 tabuleiros do gerador, o que mais exigiu usou 17.737 passos. Quem convida confere o próprio tabuleiro com o mesmo teto | `DuelCodec`, `EnginePuzzleChecker`, `countSolutionsWithin` |
+| D149 | O tempo do duelo é a diferença do relógio desde a inicialização. Depois de reiniciar, continua pela hora do celular, e o resultado leva "tempo aproximado". Um tempo assim não entra no melhor tempo | Fechar o app ou mudar a hora não altera o tempo. O aproximado pode estar errado para menos | `DuelTimer`, `DuelStats` |
+| D150 | A tentativa é gravada antes da contagem. Se não der para gravar, o duelo não começa. Os identificadores usados nunca são apagados, e tirar um duelo da lista só o esconde | O mesmo convite não abre outra tentativa, nem fechando o app na contagem | `DuelActions.start`, `DuelBook.used` |
+| D151 | Depois de 24 horas, o duelo vira desistência, com os erros que já tinha. Aparece em "Encerrados" até ser aberto | A pessoa precisa saber o que houve, sem uma tela no caminho de quem só quer jogar | `DuelBook.advance`, `DuelScreen` |
+| D152 | O que a partida permite fica em `GameRules`: o duelo não tem pausa, dica nem o botão das configurações, e liga o aviso de erro só nela | A configuração pessoal não muda, e as telas do jogo continuam as mesmas | `GameRules`, `gameSettingsProvider` |
+| D153 | O duelo conta à parte: vitórias, derrotas e melhor tempo por nível. Não soma nas partidas concluídas do nível. O placar vive só no duelo atual e passa para a revanche | Sem dica e com aviso de erro, os tempos não se comparam aos da partida normal. Placar guardado viraria histórico | `DuelStats`, `Duel.scoreAfter` |
+| D154 | A mensagem do resultado não diz o tempo. Quem ainda não jogou vê só que a outra pessoa terminou | Saber o tempo antes muda o jogo | `duelMessage`, `DuelPage` |
+| D155 | Um canal próprio lê os relógios e abre o envio de texto, sem biblioteca nova. Se o envio falhar, a mensagem é copiada | São duas chamadas simples do Android | `SystemChannel` |
 
 ### Cobertura da PRD
 
@@ -228,6 +236,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | RF17 pt e en | `SudokuApp.resolveLocale` | `unit_test`, `settings_screen_test` |
 | RF18 estatísticas | `GameStats`, `CompleteGame`, `StatsScreen` | `game_stats_test`, `file_stats_repository_test`, `stats_screen_test` |
 | RF19 desafio diário | `EngineDailySource`, `OpenDailyPuzzle`, `FileDailyRepository`, `DailyScreen` | `engine_daily_source_test`, `daily_date_test`, `file_daily_repository_test`, `daily_screen_test`, `check_dates.dart` |
+| RF20 duelo (sem o QR) | `DuelActions`, `DuelCodec`, `DuelTimer`, `DuelScreen`, `DuelPage`, `DuelGameScope` | `duel_codec_test`, `duel_test`, `duel_screen_test`, `duel_files_test` |
 | RNF01–RNF04 sem anúncios, login, rede ou compras | dependências e manifesto | CI (sem `INTERNET`) e revisão do `pubspec.yaml` |
 | RNF05 desempenho | geração em `Isolate.run`, < 12 ms no PC | **não medido em aparelho** |
 | RNF06 tamanho | D71 | APK universal 50 MB; separados não medidos |
