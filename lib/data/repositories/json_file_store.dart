@@ -17,8 +17,9 @@ import 'package:sudoku/domain/core/result.dart';
 /// - **Nada se perde em silêncio:** um arquivo que não dá para ler (corrompido,
 ///   incoerente ou de uma versão mais nova do app) é renomeado para
 ///   `nome.unreadable.json` em vez de apagado, e o app segue como se não
-///   houvesse nada salvo (AR-03). Se a leitura falhar por erro de E/S, a primeira gravação guarda
-///   uma cópia do arquivo antigo antes de substituí-lo.
+///   houvesse nada salvo (AR-03). Se a leitura falhar por erro de E/S, a
+///   primeira gravação guarda uma cópia do arquivo antigo antes de
+///   substituí-lo.
 class JsonFileStore<T extends Object> {
   new(
     this._directory,

@@ -15,6 +15,7 @@ analytics, sem compras e sem rede: o app nem pede a permissão de internet.
   dá para pedir só o número.
 - Ajudas opcionais: destacar números iguais ou repetidos e escolher o número
   antes das casas.
+- Desafio diário: um tabuleiro de cada nível por dia, num calendário simples.
 - A partida é salva sozinha. Tema claro e escuro, português e inglês.
 - Pensado para leitor de tela (TalkBack) e fonte grande.
 
@@ -61,17 +62,17 @@ Depois de instalar, você pode desativar de novo a permissão do passo 3.
 
 ### Atualizar
 
-Baixe o APK da versão nova e instale por cima, do mesmo jeito. A partida salva,
-as estatísticas e as configurações continuam. Use sempre o mesmo tipo de arquivo: um celular com o
+Baixe o APK da versão nova e instale por cima, do mesmo jeito. As partidas
+salvas, as estatísticas e as configurações continuam. Use sempre o mesmo tipo de arquivo: um celular com o
 `arm64-v8a` instalado não aceita o `armeabi-v7a` por cima.
 
-Desinstalar o app apaga a partida salva e as estatísticas. Os dados não vão para o backup na
+Desinstalar o app apaga as partidas salvas e as estatísticas. Os dados não vão para o backup na
 nuvem, de propósito.
 
 ## Privacidade
 
 Nada sai do celular. O app não tem permissão de internet (o CI confere isso em
-cada build), não usa analytics e fica fora do backup do Google. A partida e
+cada build), não usa analytics e fica fora do backup do Google. As partidas e
 as estatísticas são guardadas em arquivos dentro da área privada do app.
 
 ## Contribuir

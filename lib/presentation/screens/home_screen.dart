@@ -20,6 +20,7 @@ class HomeScreen extends ConsumerStatefulWidget {
   static const continueKey = Key('home-continue');
   static const settingsKey = Key('home-settings');
   static const statsKey = Key('home-stats');
+  static const dailyKey = Key('home-daily');
   static Key levelKey(Difficulty d) => Key('level-${d.name}');
 
   @override
@@ -177,6 +178,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: _levelsKey,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        _ModeButton(
+                          key: HomeScreen.dailyKey,
+                          icon: Icons.calendar_today_outlined,
+                          label: l.dailyChallenge,
+                          onPressed: _starting
+                              ? null
+                              : () => context.go(Routes.daily),
+                        ),
+                        const SizedBox(height: SudokuTokens.space3),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                           // Título de seção para o leitor de tela (QA-13).
@@ -287,6 +297,39 @@ class _ResumeCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Entrada de outro modo de jogo, mais discreta que os níveis.
+class _ModeButton extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SudokuTokens.of(context);
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        backgroundColor: t.surface,
+        foregroundColor: t.ink,
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SudokuTokens.radiusLg),
+        ),
+      ),
+      icon: Icon(icon, size: 20, color: t.inkMuted),
+      label: Text(label, style: SudokuTokens.button.copyWith(color: t.ink)),
     );
   }
 }

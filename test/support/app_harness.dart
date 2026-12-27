@@ -51,6 +51,9 @@ class Harness {
   final gameRepo = FakeGameRepository();
   final settingsRepo = FakeSettingsRepository();
   final statsRepo = FakeStatsRepository();
+  final dailyRepo = FakeDailyRepository();
+  final dailySource = FakeDailySource();
+  final today = FakeToday();
   final feedback = RecordingFeedback();
   final clock = FakeClock();
 
@@ -65,6 +68,9 @@ class Harness {
           gameRepositoryProvider.overrideWithValue(gameRepo),
           settingsRepositoryProvider.overrideWithValue(settingsRepo),
           statsRepositoryProvider.overrideWithValue(statsRepo),
+          dailyRepositoryProvider.overrideWithValue(dailyRepo),
+          dailyPuzzleSourceProvider.overrideWithValue(dailySource),
+          todayProvider.overrideWithValue(today),
           puzzleGeneratorProvider.overrideWithValue(generator),
           techniqueFinderProvider.overrideWithValue(
             const EngineTechniqueFinder(),

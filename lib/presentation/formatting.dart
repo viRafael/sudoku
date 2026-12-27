@@ -12,6 +12,11 @@ String formatElapsed(Duration d) {
   return h > 0 ? '$h:$m:$s' : '$m:$s';
 }
 
+/// Primeira letra maiúscula: em português, meses e dias da semana vêm em
+/// minúscula.
+String capitalize(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
 /// Nome do nível no idioma atual.
 String difficultyLabel(BuildContext context, Difficulty d) {
   final l = AppLocalizations.of(context);

@@ -18,6 +18,7 @@ void main() {
   ) async {
     final games = FakeGameRepository();
     final stats = FakeStatsRepository();
+    final daily = FakeDailyRepository();
     const settings = Settings(theme: AppTheme.dark, sound: true);
     await tester.pumpWidget(
       ProviderScope(
@@ -25,6 +26,7 @@ void main() {
           games: games,
           settingsRepository: FakeSettingsRepository(),
           stats: stats,
+          daily: daily,
           settings: settings,
           saved: newSession(),
         ),
@@ -38,6 +40,8 @@ void main() {
     expect(c.read(settingsControllerProvider), settings);
     expect(identical(c.read(gameRepositoryProvider), games), isTrue);
     expect(identical(c.read(statsRepositoryProvider), stats), isTrue);
+    expect(identical(c.read(dailyRepositoryProvider), daily), isTrue);
+    expect(daily.loads, 0, reason: 'abrir o app não lê o diário');
     expect(stats.loads, 0, reason: 'abrir o app não lê as estatísticas');
   });
 }

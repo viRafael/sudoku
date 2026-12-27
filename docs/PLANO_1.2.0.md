@@ -235,7 +235,7 @@ Blocos em vez de tabela: funcionam com fonte 2x e com o leitor de tela.
 ```text
 ┌──────────────────────────────┐
 │ ←       Desafio diário       │
-│ <     dezembro de 2026     > │
+│ <     Dezembro de 2026     > │
 │  D   S   T   Q   Q   S   S   │
 │ 20  21  22  23  24  25  26   │
 │             ✓2      ✓4       │
@@ -251,7 +251,7 @@ Blocos em vez de tabela: funcionam com fonte 2x e com o leitor de tela.
 
 "✓2" quer dizer dois níveis concluídos. O leitor de tela diz "23 de dezembro, 2 de 4 concluídos". Dias vazios não têm marca nem texto. Dias futuros ficam desativados.
 
-Caminho: Início > Desafio diário > nível > jogo > conclusão. O título do jogo é "Diário · Difícil". A conclusão mostra o tempo e "Voltar ao desafio".
+Caminho: Início > Desafio diário > nível > jogo > conclusão. O alto do jogo mostra o nível e, embaixo, "Desafio diário · 27 de dezembro". A conclusão mostra o tempo e "Voltar ao calendário".
 
 ### Duelo
 
@@ -490,17 +490,17 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 ### Bloco B: desafio diário
 
 **4. Partidas isoladas.** Escopo próprio, arquivo próprio e gravação ao sair. As regras da partida (`GameRules`) ficam para a etapa 10, a primeira que precisa delas.
-- [ ] Jogar e concluir no escopo novo não muda `saved_game.json`.
-- [ ] Uma jogada feita menos de 400 ms antes de sair está no arquivo.
+- [x] Jogar e concluir no escopo novo não muda `saved_game.json`.
+- [x] Uma jogada feita menos de 400 ms antes de sair está no arquivo.
 
 **5. Tabuleiro por data.** Sorteio próprio, referências e geração até 2035.
-- [ ] Os tabuleiros de referência batem no PC, no arm64 e no arm de 32 bits.
-- [ ] Nenhuma data até 2035 falha; p95 abaixo de 0,5 s no A34.
+- [ ] Os tabuleiros de referência batem no PC (feito), no arm64 e no arm de 32 bits (faltam).
+- [ ] Nenhuma data até 2035 falha (feito); p95 abaixo de 0,5 s no A34 (falta medir).
 
 **6. Tela, calendário e conclusão.**
-- [ ] Quatro níveis por dia; partidas do diário e normal continuam depois de fechar o app.
-- [ ] Atravessar a meia-noite marca o dia em que a partida foi aberta.
-- [ ] Nenhum texto fala de dias perdidos ou seguidos.
+- [x] Quatro níveis por dia; partidas do diário e normal continuam depois de fechar o app.
+- [x] Atravessar a meia-noite marca o dia em que a partida foi aberta.
+- [x] Nenhum texto fala de dias perdidos ou seguidos.
 
 ### Bloco C: duelo
 

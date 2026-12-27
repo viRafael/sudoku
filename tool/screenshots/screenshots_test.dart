@@ -10,12 +10,15 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/daily_progress.dart';
+import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
+import 'package:sudoku/presentation/screens/daily_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
@@ -136,6 +139,56 @@ void main() {
         await tester.pumpAndSettle();
         await _shot(tester, '${tag}_28_estatisticas_fonte_2x_fim');
       });
+
+      for (final large in [false, true]) {
+        final size = large ? '_fonte_2x' : '';
+        testWidgets('$tag diario$size', (tester) async {
+          final h = Harness(settings: settings);
+          final today = h.today.date;
+          h.dailyRepo
+            ..progress = DailyProgress({
+              DailyDate(2026, 12, 23): const {Difficulty.easy, Difficulty.hard},
+              DailyDate(2026, 12, 25): Difficulty.values.toSet(),
+              today: const {Difficulty.easy},
+            })
+            ..gameOf(DailyPuzzle(today, Difficulty.medium)).stored = _midGame();
+          Future<void> tap(Key key) async {
+            await tester.ensureVisible(find.byKey(key));
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(key));
+            await tester.pumpAndSettle();
+          }
+
+          await h.pump(tester);
+          if (large) {
+            tester.platformDispatcher.textScaleFactorTestValue = 2;
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            tester.view.physicalSize = const Size(360, 720);
+            await tester.pumpAndSettle();
+          }
+          await tap(HomeScreen.dailyKey);
+          await _shot(tester, '${tag}_30_diario_calendario$size');
+          if (large) {
+            await tester.drag(find.byType(ListView), const Offset(0, -2000));
+            await tester.pumpAndSettle();
+            await _shot(tester, '${tag}_31_diario_niveis$size');
+          }
+          await tap(DailyScreen.levelKey(Difficulty.medium));
+          await tapCell(tester, 40);
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_32_diario_jogo$size');
+          await tester.tap(find.byIcon(Icons.arrow_back));
+          await tester.pumpAndSettle();
+          await tap(DailyScreen.levelKey(Difficulty.expert));
+          h.clock.advance(const Duration(minutes: 12, seconds: 34));
+          await tapCell(tester, 2);
+          await tester.tap(find.byKey(NumberPad.keyFor(4)));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_33_diario_conclusao$size');
+        });
+      }
 
       testWidgets('$tag inicio com fonte 2x', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = 2;

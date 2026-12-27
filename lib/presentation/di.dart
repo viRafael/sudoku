@@ -3,12 +3,15 @@ import 'dart:ui' show Color;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/repositories/daily_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
 import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/domain/services/clock.dart';
+import 'package:sudoku/domain/services/daily_puzzle_source.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
+import 'package:sudoku/domain/services/today.dart';
 import 'package:sudoku/presentation/feedback_service.dart';
 
 // Dependências de que a apresentação precisa, declaradas pelas interfaces do
@@ -31,6 +34,14 @@ final statsRepositoryProvider = Provider<StatsRepository>(
   (ref) => _missing('statsRepositoryProvider'),
 );
 
+final dailyRepositoryProvider = Provider<DailyRepository>(
+  (ref) => _missing('dailyRepositoryProvider'),
+);
+
+final dailyPuzzleSourceProvider = Provider<DailyPuzzleSource>(
+  (ref) => _missing('dailyPuzzleSourceProvider'),
+);
+
 final puzzleGeneratorProvider = Provider<PuzzleGenerator>(
   (ref) => _missing('puzzleGeneratorProvider'),
 );
@@ -41,6 +52,9 @@ final techniqueFinderProvider = Provider<TechniqueFinder>(
 
 /// Relógio do tempo de jogo; os testes usam um que anda sob comando.
 final clockProvider = Provider<Clock>((ref) => SystemClock());
+
+/// Que dia é hoje, para o desafio diário.
+final todayProvider = Provider<Today>((ref) => const SystemToday());
 
 final feedbackServiceProvider = Provider<FeedbackService>(
   (ref) => const FeedbackService(),

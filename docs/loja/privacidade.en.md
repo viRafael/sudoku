@@ -19,6 +19,8 @@ To work, the app keeps the following in its private storage on your device:
 - your statistics: for each level, how many games you finished, the best time and
   the sum of the times, plus the starting numbers of the last 8 games you
   finished, so that none is counted twice;
+- the daily challenge: the days and levels you completed and each day's games in
+  progress;
 - your settings: language, theme, highlights, timer, keypad, hints, vibration
   and sound.
 
@@ -34,8 +36,9 @@ out of cloud backups and transfers to another device.
 
 ## Retention and deletion
 
-A game is deleted when you finish it or start another one. Statistics and
-settings stay until you clear the app's data. To delete everything,
+A game is deleted when you finish it or start another one. Daily challenge games
+are deleted when you finish them. Statistics, completed days and settings stay
+until you clear the app's data. To delete everything,
 clear the app's data in Android settings or uninstall the app.
 
 ## Children

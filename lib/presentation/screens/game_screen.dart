@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
+import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/controllers/game_place.dart';
@@ -57,7 +58,7 @@ class GameScreen extends ConsumerWidget {
 
     void leave() {
       controller.pause();
-      context.go(place.exit);
+      goFromGame(context, ref, place.exit);
     }
 
     Future<void> openSettings() async {
@@ -96,9 +97,9 @@ class GameScreen extends ConsumerWidget {
                       tooltip: l.back,
                       onPressed: leave,
                     ),
-                    title: Semantics(
-                      header: true,
-                      child: Text(difficultyLabel(context, session.difficulty)),
+                    title: _Title(
+                      level: difficultyLabel(context, session.difficulty),
+                      puzzle: place.puzzle,
                     ),
                     trailing: IconAction(
                       key: settingsKey,
@@ -203,7 +204,9 @@ class GameScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: SudokuTokens.space2),
                                   GhostButton(
-                                    label: l.backToHome,
+                                    label: place.puzzle == null
+                                        ? l.backToHome
+                                        : l.backToCalendar,
                                     onPressed: leave,
                                   ),
                                 ] else ...[
@@ -241,6 +244,41 @@ class GameScreen extends ConsumerWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O nível e, no desafio diário, o dia do tabuleiro embaixo. A barra tem altura
+/// fixa: com a fonte ampliada, as duas linhas encolhem juntas.
+class _Title extends StatelessWidget {
+  const new({required this.level, required this.puzzle});
+
+  final String level;
+  final DailyPuzzle? puzzle;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = puzzle?.date;
+    if (date == null) return Semantics(header: true, child: Text(level));
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      header: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: MergeSemantics(
+          child: Column(
+            children: [
+              Text(level),
+              Text(
+                l.dailyOn(l.dailyDay(date.asDateTime)),
+                style: SudokuTokens.caption.copyWith(
+                  color: SudokuTokens.of(context).inkMuted,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -33,6 +33,7 @@ Future<void> _pump(WidgetTester tester, Settings settings) async {
           games: FakeGameRepository(),
           settingsRepository: FakeSettingsRepository(),
           stats: FakeStatsRepository(),
+          daily: FakeDailyRepository(),
           settings: settings,
           saved: null,
         ),

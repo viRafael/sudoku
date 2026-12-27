@@ -21,6 +21,7 @@ import 'package:sudoku/domain/usecases/save_game.dart';
 import 'package:sudoku/domain/usecases/start_new_game.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
 import 'package:sudoku/domain/usecases/undo_move.dart';
+import 'package:sudoku/presentation/controllers/game_place.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/di.dart';
 
@@ -206,8 +207,14 @@ class GameController extends Notifier<GameState?> {
     });
     final saved = ref.read(initialGameProvider);
     if (saved == null || saved.isCompleted) return null;
-    // Uma partida salva sempre volta pausada; "Continuar" a retoma.
-    return GameState(session: const PauseGame()(saved, Duration.zero));
+    // Uma partida salva sempre volta pausada. "Continuar" a retoma; as que têm
+    // tela própria já abrem correndo, se o app estiver à vista.
+    final paused = const PauseGame()(saved, Duration.zero);
+    if (!ref.read(gamePlaceProvider).startsRunning || !_appVisible) {
+      return GameState(session: paused);
+    }
+    _runningSince = clock.now();
+    return GameState(session: const ResumeGame()(paused));
   }
 
   GameSession? get _session => state?.session;
@@ -530,9 +537,14 @@ class GameController extends Notifier<GameState?> {
     final st = state;
     if (st == null || identical(next, st.session)) return;
     if (!st.session.isCompleted) {
+      final daily = ref.read(dailyRepositoryProvider);
       final done = CompleteGame(
         ref.read(gameRepositoryProvider),
         ref.read(statsRepositoryProvider),
+        mark: switch (ref.read(gamePlaceProvider).puzzle) {
+          final puzzle? => (counted) => daily.complete(puzzle, after: counted),
+          null => null,
+        },
       )(next, _running);
       if (done != null) {
         _onCompleted(st, done);

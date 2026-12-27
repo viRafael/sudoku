@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sudoku/data/repositories/file_daily_repository.dart';
 import 'package:sudoku/data/repositories/file_game_repository.dart';
 import 'package:sudoku/data/repositories/file_stats_repository.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
@@ -36,6 +37,7 @@ void main() {
       overrides: [
         gameRepositoryProvider.overrideWithValue(games),
         statsRepositoryProvider.overrideWithValue(FileStatsRepository(dir)),
+        dailyRepositoryProvider.overrideWithValue(FileDailyRepository(dir)),
         puzzleGeneratorProvider.overrideWithValue(FakePuzzleGenerator()),
         techniqueFinderProvider.overrideWithValue(
           const EngineTechniqueFinder(),
@@ -61,7 +63,7 @@ void main() {
         session: session,
       ),
     )..listen(gameControllerProvider, (_, _) {});
-    container.read(gameControllerProvider.notifier).resume();
+    expect(container.read(gameControllerProvider)!.session.isPaused, isFalse);
     return container;
   }
 

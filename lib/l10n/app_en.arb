@@ -675,5 +675,67 @@
   "statsOnlyHints": "No times: every game used a hint",
   "statsTimesNote": "Times only count games without hints.",
   "statsRestarted": "Your earlier statistics couldn't be read, so the count started over. Your games weren't affected.",
-  "statsUnavailable": "Couldn't read the statistics right now."
+  "statsUnavailable": "Couldn't read the statistics right now.",
+  "dailyChallenge": "Daily challenge",
+  "dailyPreviousMonth": "Previous month",
+  "dailyNextMonth": "Next month",
+  "dailyMonth": "{date}",
+  "@dailyMonth": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMM"
+      }
+    }
+  },
+  "dailyDate": "{date}",
+  "@dailyDate": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMMEEEEd"
+      }
+    }
+  },
+  "dailyDay": "{date}",
+  "@dailyDay": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMMd"
+      }
+    }
+  },
+  "dailyToday": "today, {day}",
+  "@dailyToday": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyDone": "{count} of {total} completed",
+  "@dailyDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyCompleted": "Completed",
+  "dailyOn": "Daily challenge · {day}",
+  "@dailyOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyOpenFailed": "Couldn't open this board.",
+  "dailyWrongDate": "Your phone's date is before the first challenge. Check the date on your phone.",
+  "dailyUnavailable": "Couldn't read the completed days right now.",
+  "backToCalendar": "Back to calendar"
 }

@@ -7,19 +7,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
+import 'package:sudoku/presentation/controllers/game_place.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/board_painter.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
-/// Tela de conclusão: tempo da partida, nova partida no mesmo nível ou volta
-/// ao início. Sem pontuação nem conquistas (RF14).
+/// Tela de conclusão: tempo da partida, nova partida no mesmo nível (ou, no
+/// desafio diário, volta ao calendário) ou volta ao início. Sem pontuação nem
+/// conquistas (RF14).
 class CompletionScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
   static const solvedBoardKey = Key('done-solved-board');
   static const newGameKey = Key('done-new-game');
+  static const calendarKey = Key('done-calendar');
 
   @override
   ConsumerState<CompletionScreen> createState() => _CompletionScreenState();
@@ -59,6 +62,8 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
       return const Scaffold(body: SizedBox.shrink());
     }
     final level = difficultyLabel(context, session.difficulty);
+    final place = ref.watch(gamePlaceProvider);
+    final puzzle = place.puzzle;
 
     Future<void> newGame() async {
       // Dois toques no mesmo quadro não geram duas partidas (QA-10).
@@ -85,7 +90,7 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go(Routes.home);
+        if (!didPop) goFromGame(context, ref, place.exit);
       },
       child: Scaffold(
         body: SafeArea(
@@ -105,6 +110,12 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                       color: t.ink,
                     ),
                   ),
+                  if (puzzle != null)
+                    Text(
+                      l.dailyOn(l.dailyDay(puzzle.date.asDateTime)),
+                      textAlign: TextAlign.center,
+                      style: SudokuTokens.body.copyWith(color: t.inkMuted),
+                    ),
                   const SizedBox(height: SudokuTokens.space8),
                   Text(
                     formatElapsed(session.elapsed),
@@ -129,15 +140,22 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                   const SizedBox(height: SudokuTokens.space6),
                   _SolvedBoard(session: session),
                   const SizedBox(height: SudokuTokens.space6),
-                  PrimaryButton(
-                    key: CompletionScreen.newGameKey,
-                    label: l.newGameLevel(level),
-                    onPressed: _starting ? null : newGame,
-                  ),
+                  if (puzzle == null)
+                    PrimaryButton(
+                      key: CompletionScreen.newGameKey,
+                      label: l.newGameLevel(level),
+                      onPressed: _starting ? null : newGame,
+                    )
+                  else
+                    PrimaryButton(
+                      key: CompletionScreen.calendarKey,
+                      label: l.backToCalendar,
+                      onPressed: () => goFromGame(context, ref, place.exit),
+                    ),
                   const SizedBox(height: SudokuTokens.space2),
                   GhostButton(
                     label: l.backToHome,
-                    onPressed: () => context.go(Routes.home),
+                    onPressed: () => goFromGame(context, ref, Routes.home),
                   ),
                 ],
               ),

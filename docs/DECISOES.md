@@ -196,6 +196,10 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D139 | O tabuleiro do dia sai de data × 4 + nível, com sorteio próprio (sfc32) e embaralhamento próprio, sem o `Random` do Dart. Também sai daí o teto de 3,8 do Difícil | A sequência do SDK pode mudar entre versões. Com tabuleiros fixos nos testes, uma mudança no gerador vira escolha consciente. As partidas normais com a mesma semente não mudaram | `StableRandom`, `EngineDailySource`, `daily_reference.dart` |
 | D140 | Todas as datas até 2035 são geradas e conferidas por um programa compilado, num trabalho à parte do CI; os testes comuns conferem referências e uma amostra | São mais de 13 mil tabuleiros: dentro dos testes, cada rodada levaria minutos a mais | `tool/daily/check_dates.dart`, `ci.yml` |
 | D141 | O primeiro dia do desafio é 1º de dezembro de 2026. Se a v1.2.0 sair em outro mês, basta mudar `DailyDate.first` antes do lançamento | Dias passados abrem a partir do mês do lançamento, que ainda não tem data | `DailyDate.first` |
+| D142 | Dias concluídos em `daily.json`, um bit por nível, e cada partida em `daily/<data>-<nível>.json`, no formato da normal. Ao concluir: conta nas estatísticas, marca o dia e só então apaga a partida. Sem a marca, a partida fica | Um dia não apaga o outro nem a partida normal. Se o app morrer no meio, a partida volta e não conta duas vezes | `FileDailyRepository`, `CompleteGame`, `file_daily_repository_test` |
+| D143 | Um nível concluído não reabre. Dias futuros ficam desligados, e os meses vão do lançamento ao atual. Data do celular antes do primeiro desafio mostra só um aviso | Um tabuleiro por data e nível, sem repetir nas estatísticas. Mudar a data não apaga nada | `OpenDailyPuzzle`, `DailyScreen` |
+| D144 | O calendário só marca o que foi concluído. Nenhum texto fala de sequência, recorde ou dias perdidos, e um teste varre os dois idiomas | Princípio de pouca gamificação do PRD | `DailyScreen`, `daily_screen_test` |
+| D145 | No diário, o tempo começa quando o tabuleiro aparece, sem tocar em "Continuar". O nível e a data ficam no alto do jogo, e a conclusão volta ao calendário | A pessoa acabou de escolher o tabuleiro: outra tela no caminho seria um passo a mais | `GamePlace.startsRunning`, `GameScreen`, `CompletionScreen` |
 
 ### Cobertura da PRD
 
@@ -221,6 +225,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | RF16 confirmação de descarte | `confirmDiscard` | `home_screen_test` |
 | RF17 pt e en | `SudokuApp.resolveLocale` | `unit_test`, `settings_screen_test` |
 | RF18 estatísticas | `GameStats`, `CompleteGame`, `StatsScreen` | `game_stats_test`, `file_stats_repository_test`, `stats_screen_test` |
+| RF19 desafio diário | `EngineDailySource`, `OpenDailyPuzzle`, `FileDailyRepository`, `DailyScreen` | `engine_daily_source_test`, `daily_date_test`, `file_daily_repository_test`, `daily_screen_test`, `check_dates.dart` |
 | RNF01–RNF04 sem anúncios, login, rede ou compras | dependências e manifesto | CI (sem `INTERNET`) e revisão do `pubspec.yaml` |
 | RNF05 desempenho | geração em `Isolate.run`, < 12 ms no PC | **não medido em aparelho** |
 | RNF06 tamanho | D71 | APK universal 50 MB; separados não medidos |

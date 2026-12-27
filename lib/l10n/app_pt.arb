@@ -137,5 +137,19 @@
   "statsOnlyHints": "Sem tempos: todas tiveram dica",
   "statsTimesNote": "Os tempos contam só partidas sem dica.",
   "statsRestarted": "Não foi possível ler as estatísticas anteriores, e a contagem recomeçou. Suas partidas não foram afetadas.",
-  "statsUnavailable": "Não foi possível ler as estatísticas agora."
+  "statsUnavailable": "Não foi possível ler as estatísticas agora.",
+  "dailyChallenge": "Desafio diário",
+  "dailyPreviousMonth": "Mês anterior",
+  "dailyNextMonth": "Próximo mês",
+  "dailyMonth": "{date}",
+  "dailyDate": "{date}",
+  "dailyDay": "{date}",
+  "dailyToday": "hoje, {day}",
+  "dailyDone": "{count} de {total} concluídos",
+  "dailyCompleted": "Concluído",
+  "dailyOn": "Desafio diário · {day}",
+  "dailyOpenFailed": "Não foi possível abrir este tabuleiro.",
+  "dailyWrongDate": "O celular está numa data anterior ao primeiro desafio. Confira a data do celular.",
+  "dailyUnavailable": "Não foi possível ler os dias concluídos agora.",
+  "backToCalendar": "Voltar ao calendário"
 }

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/screens/completion_screen.dart';
+import 'package:sudoku/presentation/screens/daily_game_scope.dart';
+import 'package:sudoku/presentation/screens/daily_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
@@ -38,7 +40,39 @@ GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
           path: Routes.stats.substring(1),
           builder: (context, state) => const StatsScreen(),
         ),
+        GoRoute(
+          path: Routes.daily.substring(1),
+          builder: (context, state) => const DailyScreen(),
+          routes: [
+            // Jogo e conclusão dividem a mesma partida, separada da normal.
+            ShellRoute(
+              builder: (context, state, child) {
+                final puzzle = Routes.dailyPuzzle(state.pathParameters)!;
+                return DailyGameScope(
+                  key: ValueKey(puzzle),
+                  puzzle: puzzle,
+                  child: child,
+                );
+              },
+              routes: [
+                GoRoute(
+                  path: ':date/:level',
+                  redirect: _onlyDailyPuzzles,
+                  builder: (context, state) => const GameScreen(),
+                ),
+                GoRoute(
+                  path: ':date/:level/done',
+                  redirect: _onlyDailyPuzzles,
+                  builder: (context, state) => const CompletionScreen(),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     ),
   ],
 );
+
+String? _onlyDailyPuzzles(BuildContext context, GoRouterState state) =>
+    Routes.dailyPuzzle(state.pathParameters) == null ? Routes.daily : null;
