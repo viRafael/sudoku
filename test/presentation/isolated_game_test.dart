@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku/data/repositories/file_daily_repository.dart';
@@ -125,6 +126,30 @@ void main() {
     scope.dispose();
     await Future<void>.delayed(GameController.saveDelay * 1.5);
     expect(File('${dir.path}/a.json').existsSync(), isFalse);
+  });
+
+  test('aberta com o app fora da tela, a partida separada nasce pausada', () {
+    final binding = TestWidgetsFlutterBinding.instance;
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+    addTearDown(
+      () => [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(binding.handleAppLifecycleStateChanged),
+    );
+    final scope = ProviderContainer(
+      parent: root,
+      overrides: isolatedGame(
+        place: const GamePlace(exit: '/x', done: '/x/done'),
+        games: FileGameRepository(dir, name: 'a.json'),
+        session: newSession(),
+      ),
+    );
+    addTearDown(scope.dispose);
+    expect(scope.read(gameControllerProvider)!.session.isPaused, isTrue);
   });
 
   test('jogar a partida normal não muda a separada', () async {
