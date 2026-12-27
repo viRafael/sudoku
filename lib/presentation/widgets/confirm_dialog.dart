@@ -8,6 +8,22 @@ Future<bool> confirmDiscard(
   BuildContext context, {
   required String level,
   required String time,
+}) {
+  final l = AppLocalizations.of(context);
+  return confirmAction(
+    context,
+    title: l.discardTitle,
+    body: l.discardBody(level, time),
+    confirm: l.discard,
+  );
+}
+
+/// Pergunta antes de uma ação sem volta. `true` = a pessoa confirmou.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirm,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -19,12 +35,9 @@ Future<bool> confirmDiscard(
         backgroundColor: t.surface,
         contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
         actionsPadding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-        title: Text(
-          l.discardTitle,
-          style: SudokuTokens.title.copyWith(color: t.ink),
-        ),
+        title: Text(title, style: SudokuTokens.title.copyWith(color: t.ink)),
         content: Text(
-          l.discardBody(level, time),
+          body,
           style: SudokuTokens.body.copyWith(fontSize: 15, color: t.inkMuted),
         ),
         actions: [
@@ -34,7 +47,7 @@ Future<bool> confirmDiscard(
             onPressed: () => Navigator.of(context).pop(false),
           ),
           PrimaryButton(
-            label: l.discard,
+            label: confirm,
             expand: false,
             onPressed: () => Navigator.of(context).pop(true),
           ),

@@ -5,6 +5,9 @@ import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/daily_game_scope.dart';
 import 'package:sudoku/presentation/screens/daily_screen.dart';
+import 'package:sudoku/presentation/screens/duel_game_scope.dart';
+import 'package:sudoku/presentation/screens/duel_page.dart';
+import 'package:sudoku/presentation/screens/duel_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
@@ -39,6 +42,30 @@ GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
         GoRoute(
           path: Routes.stats.substring(1),
           builder: (context, state) => const StatsScreen(),
+        ),
+        GoRoute(
+          path: Routes.duels.substring(1),
+          builder: (context, state) => const DuelScreen(),
+          routes: [
+            GoRoute(
+              path: ':id',
+              builder: (context, state) =>
+                  DuelPage(id: state.pathParameters['id']!),
+              routes: [
+                GoRoute(
+                  path: 'play',
+                  builder: (context, state) {
+                    final id = state.pathParameters['id']!;
+                    return DuelGameScope(
+                      key: ValueKey(id),
+                      id: id,
+                      child: const GameScreen(),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
         ),
         GoRoute(
           path: Routes.daily.substring(1),

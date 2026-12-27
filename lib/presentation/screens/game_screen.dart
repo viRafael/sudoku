@@ -6,15 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
-import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
+import 'package:sudoku/presentation/controllers/duel_controller.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/controllers/game_place.dart';
-import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
+import 'package:sudoku/presentation/widgets/confirm_dialog.dart';
+import 'package:sudoku/presentation/widgets/duel_warning.dart';
 import 'package:sudoku/presentation/widgets/elapsed_text.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
 import 'package:sudoku/presentation/widgets/hint_panel.dart';
@@ -31,12 +32,13 @@ class GameScreen extends ConsumerWidget {
   static const mistakesKey = Key('game-mistakes');
   static const timerKey = Key('game-timer');
   static const settingsKey = Key('game-settings');
+  static const giveUpKey = Key('game-give-up');
   static const fillNotesKey = Key('game-fill-notes');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(gameControllerProvider);
-    final settings = ref.watch(settingsControllerProvider);
+    final settings = ref.watch(gameSettingsProvider);
     final controller = ref.read(gameControllerProvider.notifier);
     final place = ref.watch(gamePlaceProvider);
     final l = AppLocalizations.of(context);
@@ -45,7 +47,7 @@ class GameScreen extends ConsumerWidget {
     ref.listen(gameControllerProvider, (prev, next) {
       final finished = next != null && next.session.isCompleted;
       final wasFinished = prev != null && prev.session.isCompleted;
-      if (finished && !wasFinished) context.go(place.done);
+      if (finished && !wasFinished) unawaited(_finish(context, ref, place));
     });
 
     if (state == null || state.session.isCompleted) {
@@ -58,7 +60,28 @@ class GameScreen extends ConsumerWidget {
 
     void leave() {
       controller.pause();
+      if (place.duelId != null) warnClockRunning(context);
       goFromGame(context, ref, place.exit);
+    }
+
+    Future<void> giveUp() async {
+      final ok = await confirmAction(
+        context,
+        title: l.duelGiveUpTitle,
+        body: l.duelGiveUpBody,
+        confirm: l.duelGiveUp,
+      );
+      if (!ok || !context.mounted) return;
+      final result = await ref
+          .read(duelControllerProvider.notifier)
+          .giveUp(place.duelId!, mistakes: controller.mistakes);
+      if (!context.mounted) return;
+      if (result.isOk) {
+        context.go(place.done);
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.duelFailed)));
+      }
     }
 
     Future<void> openSettings() async {
@@ -99,14 +122,25 @@ class GameScreen extends ConsumerWidget {
                     ),
                     title: _Title(
                       level: difficultyLabel(context, session.difficulty),
-                      puzzle: place.puzzle,
+                      place: place,
                     ),
-                    trailing: IconAction(
-                      key: settingsKey,
-                      icon: Icons.settings_outlined,
-                      tooltip: l.settings,
-                      onPressed: openSettings,
-                    ),
+                    // As configurações pausam o jogo, o que o duelo não faz.
+                    trailing: place.duelId == null
+                        ? IconAction(
+                            key: settingsKey,
+                            icon: Icons.settings_outlined,
+                            tooltip: l.settings,
+                            onPressed: openSettings,
+                          )
+                        : MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.3,
+                            child: GhostButton(
+                              key: giveUpKey,
+                              label: l.duelGiveUp,
+                              expand: false,
+                              onPressed: giveUp,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: SudokuTokens.space3),
                   SizedBox(
@@ -135,7 +169,7 @@ class GameScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
-                                  if (!paused)
+                                  if (!paused && place.rules.canPause)
                                     IconAction(
                                       key: pauseKey,
                                       icon: Icons.pause,
@@ -218,7 +252,9 @@ class GameScreen extends ConsumerWidget {
                                     onUndo: controller.undo,
                                     onRedo: controller.redo,
                                     onPencil: controller.togglePencil,
-                                    onHint: controller.hint,
+                                    onHint: place.rules.canHint
+                                        ? controller.hint
+                                        : null,
                                   ),
                                   const SizedBox(height: SudokuTokens.space3),
                                   NumberPad(
@@ -251,19 +287,39 @@ class GameScreen extends ConsumerWidget {
   }
 }
 
+/// Vai para a conclusão. O duelo espera o resultado ser gravado, porque a
+/// próxima tela o mostra.
+Future<void> _finish(
+  BuildContext context,
+  WidgetRef ref,
+  GamePlace place,
+) async {
+  if (place.duelId != null) {
+    await ref.read(gameControllerProvider.notifier).finished;
+  }
+  if (context.mounted) context.go(place.done);
+}
+
 /// O nível e, no desafio diário, o dia do tabuleiro embaixo. A barra tem altura
 /// fixa: com a fonte ampliada, as duas linhas encolhem juntas.
 class _Title extends StatelessWidget {
-  const new({required this.level, required this.puzzle});
+  const new({required this.level, required this.place});
 
   final String level;
-  final DailyPuzzle? puzzle;
+  final GamePlace place;
 
   @override
   Widget build(BuildContext context) {
-    final date = puzzle?.date;
-    if (date == null) return Semantics(header: true, child: Text(level));
     final l = AppLocalizations.of(context);
+    final date = place.puzzle?.date;
+    if (date == null) {
+      return Semantics(
+        header: true,
+        child: place.duelId == null
+            ? Text(level)
+            : FittedBox(fit: BoxFit.scaleDown, child: Text(l.duelLevel(level))),
+      );
+    }
     return Semantics(
       header: true,
       child: FittedBox(
@@ -341,7 +397,7 @@ class _StatusLine extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);
     final numberFirst = ref.watch(
-      settingsControllerProvider.select((s) => s.numberFirst),
+      gameSettingsProvider.select((s) => s.numberFirst),
     );
     final event = state.event;
     final caption = SudokuTokens.caption.copyWith(color: t.inkMuted);
@@ -441,7 +497,7 @@ class _Announcer extends ConsumerWidget {
       final row = Board.rowOf(i) + 1;
       final col = Board.colOf(i) + 1;
       final value = st.session.board[i].value;
-      final settings = ref.read(settingsControllerProvider);
+      final settings = ref.read(gameSettingsProvider);
       final showErrors = settings.highlightErrors;
       String describe() => describeCell(
         l,

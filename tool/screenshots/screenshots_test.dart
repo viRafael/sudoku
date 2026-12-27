@@ -13,12 +13,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/daily_progress.dart';
 import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/duel.dart';
+import 'package:sudoku/domain/entities/duel_code.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
 import 'package:sudoku/presentation/screens/daily_screen.dart';
+import 'package:sudoku/presentation/screens/duel_page.dart';
+import 'package:sudoku/presentation/screens/duel_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
@@ -88,6 +92,54 @@ GameStats _stats() {
   add(Difficulty.hard, 1200, hints: 2);
   return s;
 }
+
+Duel _duel(
+  int n, {
+  DuelRole role = DuelRole.host,
+  Difficulty level = Difficulty.hard,
+  DuelResult? mine,
+  DuelResult? theirs,
+  DuelScore score = (mine: 0, theirs: 0),
+  bool unseen = false,
+}) => Duel(
+  id: '$n' * 16,
+  role: role,
+  level: level,
+  givens: puzzleGivens,
+  mine: mine,
+  theirs: theirs,
+  score: score,
+  unseen: unseen,
+);
+
+DuelResult _result(int seconds, int mistakes, {bool gaveUp = false}) =>
+    DuelResult(
+      time: Duration(seconds: seconds),
+      mistakes: mistakes,
+      gaveUp: gaveUp,
+    );
+
+/// Os duelos das capturas, pelo número: um para cada tela.
+final List<Duel> _duels = [
+  _duel(1),
+  _duel(2, role: DuelRole.guest, level: Difficulty.medium),
+  _duel(3, mine: _result(754, 2)),
+  _duel(
+    4,
+    mine: _result(718, 0),
+    theirs: _result(754, 2),
+    score: (mine: 1, theirs: 1),
+    unseen: true,
+  ),
+  _duel(5, mine: _result(900, 1), theirs: _result(754, 2), unseen: true),
+  _duel(6, mine: _result(754, 1), theirs: _result(754, 2), unseen: true),
+  _duel(
+    7,
+    mine: _result(86400, 0, gaveUp: true),
+    unseen: true,
+    level: Difficulty.expert,
+  ),
+];
 
 Future<void> _openGame(WidgetTester tester) async {
   await tester.tap(find.byKey(HomeScreen.continueKey));
@@ -187,6 +239,111 @@ void main() {
           await tester.tap(find.byKey(NumberPad.keyFor(4)));
           await tester.pumpAndSettle();
           await _shot(tester, '${tag}_33_diario_conclusao$size');
+        });
+      }
+
+      for (final scale in [1.0, 2.0]) {
+        final size = scale == 1 ? '' : '_2x';
+        testWidgets('$tag duelo$size', (tester) async {
+          if (scale != 1) {
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+          }
+          final h = Harness(settings: settings);
+          h.duelRepo.book = DuelBook(duels: _duels);
+          h.statsRepo.stored = _stats()
+              .recordDuel(_duels[3])
+              .recordDuel(_duels[4]);
+          await h.pump(tester);
+          if (scale != 1) {
+            tester.view.physicalSize = const Size(360, 720);
+            await tester.pumpAndSettle();
+          }
+          Future<void> tap(Finder finder) async {
+            if (finder.evaluate().isEmpty) {
+              await tester.scrollUntilVisible(
+                finder,
+                200,
+                scrollable: find.byType(Scrollable).last,
+              );
+            }
+            await tester.ensureVisible(finder);
+            await tester.pumpAndSettle();
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
+
+          // Com a fonte ampliada, a tela rola: mostra também o fim dela.
+          Future<void> shots(String name) async {
+            await _shot(tester, '${tag}_21_duelo_$name$size');
+            final page = tester.state<ScrollableState>(
+              find.byType(Scrollable).last,
+            );
+            if (page.position.maxScrollExtent == 0) return;
+            page.position.jumpTo(page.position.maxScrollExtent);
+            await tester.pumpAndSettle();
+            await _shot(tester, '${tag}_21_duelo_${name}_fim$size');
+            page.position.jumpTo(0);
+            await tester.pumpAndSettle();
+          }
+
+          await tester.tap(find.byKey(HomeScreen.duelKey));
+          await tester.pumpAndSettle();
+          await shots('a_lista');
+          for (final (n, name) in [
+            (1, 'b_convite'),
+            (2, 'c_recebido'),
+            (3, 'f_aguardando'),
+            (4, 'g_venceu'),
+            (5, 'h_outra_venceu'),
+            (6, 'i_empate'),
+            (7, 'j_prazo'),
+          ]) {
+            await tap(find.byKey(DuelScreen.duelKey('$n' * 16)));
+            await shots(name);
+            await tester.tap(find.byIcon(Icons.arrow_back));
+            await tester.pumpAndSettle();
+          }
+          await tap(find.byKey(DuelScreen.duelKey('1' * 16)));
+          final ready = find.byKey(DuelPage.readyKey);
+          await tester.scrollUntilVisible(
+            ready,
+            200,
+            scrollable: find.byType(Scrollable).last,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(ready);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.pump(const Duration(milliseconds: 400));
+          await _shot(tester, '${tag}_21_duelo_d_contagem$size');
+          await h.wait(tester, const Duration(seconds: 3));
+          await tester.pump(const Duration(milliseconds: 400));
+          await tapCell(tester, 2);
+          await tester.tap(find.byKey(NumberPad.keyFor(1)));
+          await h.wait(tester, const Duration(seconds: 161));
+          await _shot(tester, '${tag}_21_duelo_e_jogo$size');
+          await tester.tap(find.byKey(GameScreen.giveUpKey));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_21_duelo_e_jogo_desistir$size');
+          await tester.tapAt(const Offset(4, 4));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byIcon(Icons.arrow_back));
+          await tester.pumpAndSettle();
+          // O aviso de saída some sozinho; sem ele, a tela aparece inteira.
+          await h.wait(tester, const Duration(seconds: 6));
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_21_duelo_k_inicio$size');
+          await tester.tap(find.byKey(HomeScreen.statsKey));
+          await tester.pumpAndSettle();
+          final page = tester.state<ScrollableState>(
+            find.byType(Scrollable).last,
+          );
+          page.position.jumpTo(page.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_21_duelo_l_estatisticas$size');
         });
       }
 

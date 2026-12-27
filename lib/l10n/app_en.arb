@@ -738,5 +738,153 @@
   "dailyWrongDate": "Your phone's date is before the first challenge. Check the date on your phone.",
   "dailyRestarted": "The completed days couldn't be read, so the marks started over. Your games weren't affected.",
   "dailyUnavailable": "Couldn't read the completed days right now.",
-  "backToCalendar": "Back to calendar"
+  "backToCalendar": "Back to calendar",
+  "duel": "Duel",
+  "duelIntro": "You both play the same board. The shortest time wins.",
+  "duelCreate": "Create an invite",
+  "duelGotCode": "I got a code",
+  "duelPaste": "Paste code",
+  "duelPasteHelp": "Copy the whole message you got, then paste it here.",
+  "duelInvites": "Not played yet",
+  "duelWaiting": "Waiting for the result",
+  "duelEnded": "Ended",
+  "duelInProgress": "Duel in progress",
+  "duelClockRunning": "{level} · the clock is running",
+  "@duelClockRunning": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "duelLevel": "Duel · {level}",
+  "@duelLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "duelInviteLevel": "Invite · {level}",
+  "@duelInviteLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "duelRematchLevel": "Rematch · {level}",
+  "@duelRematchLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "duelSend": "Send code",
+  "duelCopy": "Copy message",
+  "duelCopied": "Message copied. Paste it in a chat.",
+  "duelWhenToPlay": "Side by side, tap Ready together. Far apart, each of you plays whenever you like.",
+  "duelRuleHints": "No hints and no pausing. Wrong numbers are always marked.",
+  "duelRuleOnce": "There is only one attempt, and it starts when you tap Ready.",
+  "duelRuleLimit": "24 hours after it starts, the duel ends by itself and counts as giving up.",
+  "duelReady": "Ready",
+  "duelOtherFinished": "The other person has already finished. You'll see the result when you finish too.",
+  "duelCountdown": "Starts in {seconds}",
+  "@duelCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "duelGiveUp": "Give up",
+  "duelGiveUpTitle": "Give up this duel?",
+  "duelGiveUpBody": "It counts as a loss, and you can't play this board again.",
+  "duelStillRunning": "You left the duel, but the clock is still running.",
+  "duelYouWon": "You won",
+  "duelOtherWon": "The other person won",
+  "duelDraw": "It's a draw",
+  "duelNobody": "Nobody finished",
+  "duelYouGaveUp": "You gave up",
+  "duelExpired": "The duel ended 24 hours after it started.",
+  "duelYou": "You",
+  "duelOther": "Other person",
+  "duelGaveUp": "gave up",
+  "duelApproximate": "approximate time",
+  "duelSendHelp": "Send your result to the other person. When theirs arrives, paste it here.",
+  "duelSendResult": "Send my result",
+  "duelScore": "Score {mine} to {theirs}",
+  "@duelScore": {
+    "placeholders": {
+      "mine": {
+        "type": "int"
+      },
+      "theirs": {
+        "type": "int"
+      }
+    }
+  },
+  "duelRematch": "Rematch",
+  "duelOpenRematch": "Open the rematch",
+  "duelRemove": "Remove from the list",
+  "duelRemoveTitle": "Remove this duel from the list?",
+  "duelRemoveBody": "To see it here again, paste its code.",
+  "duelInviteMessage": "Sudoku duel, {level} level. Copy this message and paste it in the app, under Duel.\n{code}",
+  "@duelInviteMessage": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "duelRematchMessage": "Sudoku rematch, {level} level. Copy this message and paste it in the app, under Duel.\n{code}",
+  "@duelRematchMessage": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "duelResultMessage": "My Sudoku duel result, {level} level. Copy this message and paste it in the app, under Duel.\n{code}",
+  "@duelResultMessage": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "duelCodeNotFound": "I couldn't find a valid code. Copy the whole message.",
+  "duelCodeNewer": "This code was made in a newer version. Update the app.",
+  "duelCodeBadPuzzle": "This invite has an invalid board. Ask for another one.",
+  "duelCodeOwn": "This code is yours. Send it to the other person.",
+  "duelCodeUnknown": "This result is from a duel that isn't on this phone.",
+  "duelCodeAlreadyPlayed": "This duel was already played on this phone.",
+  "duelCodeRematchStarted": "You already started your own rematch, and it still stands. Send your code to the other person.",
+  "duelCodeHasResult": "This duel already has a result. The first one counts.",
+  "duelFailed": "Couldn't read or save it now. Try again.",
+  "duelBusy": "Finish or give up the duel in progress before starting another.",
+  "duelStartFailed": "Couldn't start. Your attempt is still available.",
+  "duelUnavailable": "Couldn't read the duels right now.",
+  "duelRestarted": "The duels couldn't be read, so the list started over. Your games weren't affected.",
+  "statsDuels": "Duels",
+  "statsDuelsWon": "Wins",
+  "statsDuelsLosses": "Losses",
+  "statsDuelBest": "Best time · {level}",
+  "@statsDuelBest": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  }
 }

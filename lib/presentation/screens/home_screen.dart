@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/duel.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
+import 'package:sudoku/presentation/controllers/duel_controller.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
-import 'package:sudoku/presentation/widgets/discard_dialog.dart';
+import 'package:sudoku/presentation/widgets/confirm_dialog.dart';
 
 /// Tela inicial: os quatro níveis no fundo da tela e, se houver partida salva,
 /// "Continuar" no alto.
@@ -21,6 +23,8 @@ class HomeScreen extends ConsumerStatefulWidget {
   static const settingsKey = Key('home-settings');
   static const statsKey = Key('home-stats');
   static const dailyKey = Key('home-daily');
+  static const duelKey = Key('home-duel');
+  static const continueDuelKey = Key('home-continue-duel');
   static Key levelKey(Difficulty d) => Key('level-${d.name}');
 
   @override
@@ -37,6 +41,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Difficulty? _startingLevel;
   bool _slow = false;
   Timer? _slowTimer;
+
+  /// O primeiro quadro já saiu: só então os duelos são lidos, para não atrasar
+  /// a abertura do app.
+  bool _drawn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _drawn = true);
+    });
+  }
 
   @override
   void dispose() {
@@ -116,6 +132,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final t = SudokuTokens.of(context);
     final state = ref.watch(gameControllerProvider);
     final active = state != null && !state.session.isCompleted;
+    final duel = _drawn
+        ? ref.watch(duelControllerProvider).value?.valueOrNull?.playing
+        : null;
 
     return Scaffold(
       body: SafeArea(
@@ -164,12 +183,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: SudokuTokens.space3),
                     if (active) ...[
                       _ResumeCard(
-                        level: difficultyLabel(
-                          context,
-                          state.session.difficulty,
+                        title: l.gameInProgress,
+                        summary: l.resumeSummary(
+                          difficultyLabel(context, state.session.difficulty),
+                          formatElapsed(_controller.elapsed),
                         ),
-                        time: formatElapsed(_controller.elapsed),
+                        buttonKey: HomeScreen.continueKey,
                         onContinue: _starting ? null : _continue,
+                      ),
+                      const SizedBox(height: SudokuTokens.space3),
+                    ],
+                    if (duel case Duel(:final id, :final level)) ...[
+                      _ResumeCard(
+                        title: l.duelInProgress,
+                        summary: l.duelClockRunning(
+                          difficultyLabel(context, level),
+                        ),
+                        buttonKey: HomeScreen.continueDuelKey,
+                        onContinue: _starting
+                            ? null
+                            : () => context.go(Routes.duelGame(id)),
                       ),
                       const SizedBox(height: SudokuTokens.space3),
                     ],
@@ -178,13 +211,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: _levelsKey,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _ModeButton(
-                          key: HomeScreen.dailyKey,
-                          icon: Icons.calendar_today_outlined,
-                          label: l.dailyChallenge,
-                          onPressed: _starting
-                              ? null
-                              : () => context.go(Routes.daily),
+                        _Modes(
+                          children: [
+                            _ModeButton(
+                              key: HomeScreen.dailyKey,
+                              icon: Icons.calendar_today_outlined,
+                              label: l.dailyChallenge,
+                              onPressed: _starting
+                                  ? null
+                                  : () => context.go(Routes.daily),
+                            ),
+                            _ModeButton(
+                              key: HomeScreen.duelKey,
+                              icon: Icons.people_outline,
+                              label: l.duel,
+                              onPressed: _starting
+                                  ? null
+                                  : () => context.go(Routes.duels),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: SudokuTokens.space3),
                         Padding(
@@ -234,13 +279,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 class _ResumeCard extends StatelessWidget {
   const new({
-    required this.level,
-    required this.time,
+    required this.title,
+    required this.summary,
+    required this.buttonKey,
     required this.onContinue,
   });
 
-  final String level;
-  final String time;
+  final String title;
+  final String summary;
+  final Key buttonKey;
   final VoidCallback? onContinue;
 
   @override
@@ -269,11 +316,11 @@ class _ResumeCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l.gameInProgress,
+                  title,
                   style: SudokuTokens.caption.copyWith(color: t.inkMuted),
                 ),
                 Text(
-                  l.resumeSummary(level, time),
+                  summary,
                   style: TextStyle(
                     fontSize: 16,
                     height: 22 / 16,
@@ -290,13 +337,41 @@ class _ResumeCard extends StatelessWidget {
             height: SudokuTokens.space3,
           ),
           PrimaryButton(
-            key: HomeScreen.continueKey,
+            key: buttonKey,
             label: l.continueGame,
             expand: false,
             onPressed: onContinue,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Os outros modos lado a lado ou, com a fonte ampliada, um embaixo do outro.
+class _Modes extends StatelessWidget {
+  const new({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 20;
+    return Flex(
+      direction: stacked ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: stacked
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0)
+            const SizedBox(
+              width: SudokuTokens.space2,
+              height: SudokuTokens.space2,
+            ),
+          _expandedUnless(stacked: stacked, child: child),
+        ],
+      ],
     );
   }
 }
@@ -323,13 +398,16 @@ class _ModeButton extends StatelessWidget {
         backgroundColor: t.surface,
         foregroundColor: t.ink,
         minimumSize: const Size.fromHeight(52),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(SudokuTokens.radiusLg),
         ),
       ),
       icon: Icon(icon, size: 20, color: t.inkMuted),
-      label: Text(label, style: SudokuTokens.button.copyWith(color: t.ink)),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, style: SudokuTokens.button.copyWith(color: t.ink)),
+      ),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:sudoku/presentation/di.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
+import 'package:sudoku/presentation/widgets/note_card.dart';
 
 /// Lidas a cada vez que a tela abre, nunca antes: não atrasam a abertura do
 /// app.
@@ -22,6 +23,7 @@ final FutureProvider<Result<GameStats>> statsProvider =
 class StatsScreen extends ConsumerWidget {
   const new({super.key});
 
+  static const duelsKey = Key('stats-duels');
   static Key levelKey(Difficulty d) => Key('stats-${d.name}');
 
   @override
@@ -46,17 +48,21 @@ class StatsScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             ...switch (result) {
               null => const [],
-              Err() => [_Note(l.statsUnavailable)],
+              Err() => [NoteCard(l.statsUnavailable)],
               Ok(value: final stats) => [
                 if (stats.restarted) ...[
-                  _Note(l.statsRestarted),
+                  NoteCard(l.statsRestarted),
                   const SizedBox(height: 20),
                 ],
                 if (stats.isEmpty)
-                  _Note(l.statsEmpty)
+                  NoteCard(l.statsEmpty)
                 else ...[
                   for (final d in Difficulty.values) ...[
                     _Level(key: levelKey(d), level: d, stats: stats[d]),
+                    const SizedBox(height: 20),
+                  ],
+                  if (!stats.duels.isEmpty) ...[
+                    _Duels(key: duelsKey, stats: stats.duels),
                     const SizedBox(height: 20),
                   ],
                   Padding(
@@ -98,7 +104,7 @@ class _Level extends StatelessWidget {
             ),
           ),
         ),
-        _Card(
+        SurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -113,6 +119,51 @@ class _Level extends StatelessWidget {
                   _Row(label: l.statsAverage, value: formatElapsed(average)),
                 ],
               ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Totais dos duelos. O melhor tempo é por nível, e só dos já jogados: um
+/// número só misturaria níveis diferentes.
+class _Duels extends StatelessWidget {
+  const new({required this.stats, super.key});
+
+  final DuelStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+          child: Semantics(
+            header: true,
+            child: Text(
+              l.statsDuels,
+              style: SudokuTokens.caption.copyWith(
+                color: SudokuTokens.of(context).inkMuted,
+              ),
+            ),
+          ),
+        ),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Row(label: l.statsDuelsWon, value: '${stats.won}'),
+              _Row(label: l.statsDuelsLosses, value: '${stats.lost}'),
+              for (final d in Difficulty.values)
+                if (stats.best[d] case final best?)
+                  _Row(
+                    label: l.statsDuelBest(difficultyLabel(context, d)),
+                    value: formatElapsed(best),
+                  ),
             ],
           ),
         ),
@@ -158,21 +209,6 @@ class _Row extends StatelessWidget {
   }
 }
 
-/// Aviso que ocupa o lugar ou o alto da lista.
-class _Note extends StatelessWidget {
-  const new(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    child: Text(
-      text,
-      style: SudokuTokens.body.copyWith(color: SudokuTokens.of(context).ink),
-    ),
-  );
-}
-
 class _Caption extends StatelessWidget {
   const new(this.text);
 
@@ -186,24 +222,6 @@ class _Caption extends StatelessWidget {
       style: SudokuTokens.caption.copyWith(
         color: SudokuTokens.of(context).inkMuted,
       ),
-    ),
-  );
-}
-
-class _Card extends StatelessWidget {
-  const new({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: SudokuTokens.of(context).surface,
-      borderRadius: BorderRadius.circular(SudokuTokens.radiusLg),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: child,
     ),
   );
 }
