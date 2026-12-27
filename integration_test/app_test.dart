@@ -11,14 +11,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sudoku/data/repositories/file_daily_repository.dart';
 import 'package:sudoku/data/repositories/file_game_repository.dart';
+import 'package:sudoku/data/services/engine_daily_source.dart';
+import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/main.dart' as app;
 import 'package:sudoku/presentation/screens/completion_screen.dart';
+import 'package:sudoku/presentation/screens/daily_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
 import 'package:sudoku/presentation/widgets/hint_panel.dart';
+
+import '../test/support/daily_reference.dart';
 
 Future<File> _savedGame() async {
   final dir = await getApplicationDocumentsDirectory();
@@ -91,6 +97,64 @@ void main() {
     // O histórico voltou: a dica pode ser desfeita.
     final undo = tester.getSemantics(find.byKey(GameToolbar.undoKey));
     expect(undo, isSemantics(isEnabled: true, hasEnabledState: true));
+  });
+
+  testWidgets('os tabuleiros fixos do diário são os mesmos neste aparelho', (
+    tester,
+  ) async {
+    for (final (date, level, _, givens) in dailyBoards) {
+      final puzzle = DailyPuzzle(DailyDate.tryParse(date)!, level);
+      final board = await const EngineDailySource().generate(puzzle);
+      expect(board.givens.join(), givens, reason: '$puzzle');
+    }
+  });
+
+  testWidgets('diário: jogar, reabrir o app, continuar e concluir, sem tocar '
+      'na partida normal', (tester) async {
+    final documents = await getApplicationDocumentsDirectory();
+    final marks = File('${documents.path}/${FileDailyRepository.fileName}');
+    final games = Directory('${documents.path}/daily');
+    if (marks.existsSync()) marks.deleteSync();
+    if (games.existsSync()) games.deleteSync(recursive: true);
+
+    await _open(tester);
+    await _start(tester);
+    await _hint(tester);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await _waitFor(tester, find.byKey(HomeScreen.dailyKey));
+    await tester.pump(const Duration(seconds: 1));
+    final normal = (await _savedGame()).readAsBytesSync();
+
+    // O celular pode estar antes do primeiro dia; o teste usa a data real.
+    Future<void> openToday() async {
+      await tester.tap(find.byKey(HomeScreen.dailyKey));
+      await _waitFor(tester, find.byType(DailyScreen));
+      final row = find.byKey(DailyScreen.levelKey(Difficulty.easy));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await _waitFor(tester, find.byType(GameScreen));
+    }
+
+    await openToday();
+    await _hint(tester);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await _waitFor(tester, find.byType(DailyScreen));
+    expect(games.listSync(), hasLength(1));
+
+    await _open(tester);
+    await openToday();
+    final undo = tester.getSemantics(find.byKey(GameToolbar.undoKey));
+    expect(undo, isSemantics(isEnabled: true, hasEnabledState: true));
+    for (var i = 0; i < 50; i++) {
+      if (find.byKey(GameToolbar.hintKey).evaluate().isEmpty) break;
+      await _hint(tester);
+    }
+    await _waitFor(tester, find.byKey(CompletionScreen.calendarKey));
+    await tester.pump(const Duration(seconds: 1));
+    expect(games.listSync(), isEmpty);
+    expect(marks.readAsStringSync(), endsWith(':1}}'));
+    expect((await _savedGame()).readAsBytesSync(), normal);
   });
 
   testWidgets('concluir apaga a partida salva', (tester) async {

@@ -18,6 +18,7 @@ import 'package:sudoku/presentation/widgets/hint_panel.dart';
 import 'package:sudoku_engine/sudoku_engine.dart' show Solver;
 
 import '../tool/hint_lab/boards.dart';
+import '../tool/hint_lab/device_check.dart';
 import '../tool/hint_lab/hint_lab.dart';
 import 'support/fakes.dart';
 
@@ -111,10 +112,14 @@ void main() {
       final source = file.readAsStringSync();
       expect(source, isNot(contains('hint_lab')), reason: file.path);
       expect(source, isNot(contains(HintLabHome.title)), reason: file.path);
+      expect(source, isNot(contains(DeviceCheckPage.title)), reason: file.path);
       expect(source, isNot(contains("import '../")), reason: file.path);
     }
     final release = File('.github/workflows/release.yml').readAsStringSync();
     expect(release, isNot(contains('hint_lab')));
     expect(release, isNot(contains('ORG_GRADLE_PROJECT')));
+    // O leitor de QR só entra a pedido dos apps de teste.
+    final main = File('android/app/src/main/AndroidManifest.xml');
+    expect(main.readAsStringSync(), isNot(contains('CAMERA')));
   });
 }

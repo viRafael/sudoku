@@ -1,6 +1,6 @@
 // Sudoku Teste: o app completo, mais uma lista de partidas prontas para ver a
-// dica de cada técnica. Nada daqui entra no Sudoku oficial, que parte de
-// lib/main.dart.
+// dica de cada técnica e o teste no celular (diário e leitor de QR). Nada
+// daqui entra no Sudoku oficial, que parte de lib/main.dart.
 //
 //   ORG_GRADLE_PROJECT_teste=true \
 //     flutter build apk --release -t tool/hint_lab/main.dart

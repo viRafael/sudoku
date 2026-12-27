@@ -144,13 +144,18 @@ O workflow "APK de medição" gera o mesmo APK, sob demanda.
 ### Sudoku Teste
 
 `tool/hint_lab` é o app completo mais o botão "Partidas de teste", com uma
-partida pronta para cada técnica da dica. Também instala ao lado do Sudoku.
+partida pronta para cada técnica da dica, e o botão "Teste no celular", que mede
+o desafio diário, confere os tabuleiros fixos e abre o leitor de QR. Também
+instala ao lado do Sudoku. O leitor e a permissão de câmera só existem nele.
 
 ```bash
 ORG_GRADLE_PROJECT_teste=true flutter build apk --release -t tool/hint_lab/main.dart
 ```
 
-O workflow "APK de teste" gera o mesmo APK a cada push num branch `teste/…`.
+Com `teste32` no lugar de `teste` e `--target-platform android-arm`, sai o
+"Sudoku Teste 32", só com o código de 32 bits.
+
+O workflow "APK de teste" gera os dois a cada push num branch `teste/…`.
 
 ### Testes no emulador
 

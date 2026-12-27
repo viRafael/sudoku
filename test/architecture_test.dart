@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../tool/hint_lab/device_check.dart';
 import '../tool/hint_lab/hint_lab.dart';
 
 /// Importações proibidas por camada (tabela de camadas da PRD, AR-06).
@@ -62,9 +63,14 @@ void main() {
     final suffixes = RegExp('applicationIdSuffix = "(.+)"')
         .allMatches(gradle)
         .map((m) => '{ID}${m[1]}');
-    expect(names, hasLength(2));
-    expect(suffixes, hasLength(2));
-    for (final text in [...names, ...suffixes, HintLabHome.title]) {
+    expect(names, hasLength(3));
+    expect(suffixes, hasLength(3));
+    for (final text in [
+      ...names,
+      ...suffixes,
+      HintLabHome.title,
+      DeviceCheckPage.title,
+    ]) {
       expect(checker, contains('"$text"'), reason: text);
     }
   });

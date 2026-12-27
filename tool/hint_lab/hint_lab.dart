@@ -13,6 +13,7 @@ import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 
 import 'boards.dart';
+import 'device_check.dart';
 
 /// Troca a tela inicial pela que tem o botão das partidas de teste e o
 /// controlador pelo que sabe abri-las. O resto do app é o oficial.
@@ -34,12 +35,17 @@ class HintLabController extends GameController {
   }
 }
 
-/// A tela inicial de verdade, com um botão embaixo.
+/// A tela inicial de verdade, com dois botões embaixo.
 class HintLabHome extends StatelessWidget {
   const new({super.key});
 
   static const buttonKey = Key('hint-lab');
+  static const deviceKey = Key('device-check');
   static const title = 'Partidas de teste';
+
+  static void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -57,12 +63,20 @@ class HintLabHome extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: PrimaryButton(
-              key: buttonKey,
-              label: title,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const HintLabPage()),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PrimaryButton(
+                  key: buttonKey,
+                  label: title,
+                  onPressed: () => _open(context, const HintLabPage()),
+                ),
+                GhostButton(
+                  key: deviceKey,
+                  label: DeviceCheckPage.title,
+                  onPressed: () => _open(context, const DeviceCheckPage()),
+                ),
+              ],
             ),
           ),
         ),

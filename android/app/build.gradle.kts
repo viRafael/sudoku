@@ -19,10 +19,12 @@ if (hasReleaseKey) {
 }
 
 // Só estes builds de release saem com a chave de debug, e sempre a pedido: os
-// apps à parte (medicao e teste) e a validação do CI (chaveDebug). Para pedir,
+// apps à parte (medicao, teste e teste32) e a validação do CI (chaveDebug). Para pedir,
 // ORG_GRADLE_PROJECT_<nome>=true no ambiente.
 val useDebugKey =
-    listOf("medicao", "teste", "chaveDebug").any { project.hasProperty(it) }
+    listOf("medicao", "teste", "teste32", "chaveDebug").any { project.hasProperty(it) }
+
+val isTestApp = listOf("teste", "teste32").any { project.hasProperty(it) }
 
 android {
     namespace = "io.github.virafael.sudoku"
@@ -52,6 +54,20 @@ android {
         if (project.hasProperty("teste")) {
             applicationIdSuffix = ".teste"
             manifestPlaceholders["appLabel"] = "Sudoku Teste"
+        }
+        // O mesmo, só com o código de 32 bits, ao lado do outro.
+        if (project.hasProperty("teste32")) {
+            applicationIdSuffix = ".teste32"
+            manifestPlaceholders["appLabel"] = "Sudoku Teste 32"
+        }
+    }
+
+    // Leitor de QR só nos apps de teste, para experimentar a biblioteca antes
+    // de ela entrar no oficial (docs/PLANO_1.2.0.md, etapa 7).
+    if (isTestApp) {
+        sourceSets.getByName("release") {
+            manifest.srcFile("src/teste/AndroidManifest.xml")
+            kotlin.srcDir("src/teste/kotlin")
         }
     }
 
@@ -99,6 +115,12 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+if (isTestApp) {
+    dependencies {
+        implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     }
 }
 

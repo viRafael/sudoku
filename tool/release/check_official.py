@@ -4,7 +4,7 @@
     python3 tool/release/check_official.py app-release.apk app-release.aab
 
 Falha (código 1) se achar o ID ou o nome do Sudoku Teste ou do Sudoku Medição,
-as partidas prontas, a permissão de internet ou uma biblioteca de 64 bits que
+as partidas prontas, a tela de teste, a permissão de internet ou de câmera ou uma biblioteca de 64 bits que
 não sirva para aparelhos com páginas de memória de 16 KB, ou se faltarem as
 licenças. Só usa a biblioteca padrão do Python.
 """
@@ -20,10 +20,18 @@ PAGE = 16 * 1024
 # confere que este script recusa o APK de teste, para a lista não envelhecer.
 FORBIDDEN = [
     f"{ID}.teste",
+    f"{ID}.teste32",
     f"{ID}.medicao",
     "Sudoku Teste",
+    "Sudoku Teste 32",
     "Sudoku Medição",
     "Partidas de teste",
+    "Teste no celular",
+    "io.github.virafael.sudoku/teste",
+    "TesteActivity",
+    # Só no Sudoku Teste, até o leitor de QR entrar no oficial (etapa 13).
+    "android.permission.CAMERA",
+    "com.journeyapps",
 ]
 
 

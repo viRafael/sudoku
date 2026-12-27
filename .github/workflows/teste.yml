@@ -1,7 +1,7 @@
 name: APK de teste
 
-# O app completo com partidas prontas (tool/hint_lab), para testar num celular
-# ao lado do Sudoku. Roda só sob demanda ou num push para um branch teste/…;
+# O app completo com partidas prontas, medição do diário e leitor de QR
+# (tool/hint_lab), para testar num celular ao lado do Sudoku. Roda só sob demanda ou num push para um branch teste/…;
 # não publica nada.
 on:
   push:
@@ -36,38 +36,60 @@ jobs:
       - run: flutter pub get
 
       # Sem android/key.properties: assinado com a chave de debug do runner.
-      - name: APK de release
-        env:
-          ORG_GRADLE_PROJECT_teste: 'true'
+      # O segundo só tem o código de 32 bits: num celular de 64 bits, é o que
+      # faz o app rodar em 32.
+      - name: APKs de release
         run: |
-          flutter build apk --release -t tool/hint_lab/main.dart
+          ORG_GRADLE_PROJECT_teste=true flutter build apk --release \
+            --target-platform android-arm64,android-arm -t tool/hint_lab/main.dart
           cp build/app/outputs/flutter-apk/app-release.apk sudoku-teste.apk
+          ORG_GRADLE_PROJECT_teste32=true flutter build apk --release \
+            --target-platform android-arm -t tool/hint_lab/main.dart
+          cp build/app/outputs/flutter-apk/app-release.apk sudoku-teste-32.apk
 
-      - name: Conferir ID, nome, permissões, chave de debug e partidas prontas
+      - name: Conferir ID, nome, permissões, chave de debug e arquitetura
         run: |
           TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$TOOLS/aapt" dump badging sudoku-teste.apk > badging.txt
-          grep "^package: name='io.github.virafael.sudoku.teste'" badging.txt
-          grep "^application-label:'Sudoku Teste'" badging.txt
-          if grep 'android.permission.INTERNET' badging.txt; then exit 1; fi
-          "$TOOLS/apksigner" verify --print-certs sudoku-teste.apk | tee certs.txt
-          grep -q 'CN=Android Debug' certs.txt
+          check() { # arquivo, ID, nome
+            "$TOOLS/aapt" dump badging "$1" > badging.txt
+            grep "^package: name='$2'" badging.txt
+            grep -x "application-label:'$3'" badging.txt
+            grep "^launchable-activity: name='io.github.virafael.sudoku.TesteActivity'" badging.txt
+            grep "^uses-permission: name='android.permission.CAMERA'" badging.txt
+            grep "uses-feature-not-required: name='android.hardware.camera'" badging.txt
+            if grep 'android.permission.INTERNET' badging.txt; then exit 1; fi
+            "$TOOLS/apksigner" verify --print-certs "$1" | tee certs.txt
+            grep -q 'CN=Android Debug' certs.txt
+          }
+          check sudoku-teste.apk io.github.virafael.sudoku.teste 'Sudoku Teste'
+          check sudoku-teste-32.apk io.github.virafael.sudoku.teste32 'Sudoku Teste 32'
+          unzip -l sudoku-teste.apk | grep 'lib/arm64-v8a/libapp.so'
+          unzip -l sudoku-teste-32.apk | grep 'lib/armeabi-v7a/libapp.so'
+          if unzip -l sudoku-teste-32.apk | grep 'lib/arm64-v8a/'; then exit 1; fi
 
-      # A verificação do CI tem que recusar este APK, pelo ID e pelas partidas.
-      - name: O verificador do oficial recusa este APK
+      # A verificação do CI tem que recusar estes APKs, por cada motivo.
+      - name: O verificador do oficial recusa estes APKs
         run: |
-          if python3 tool/release/check_official.py sudoku-teste.apk > check.txt; then
-            echo '::error::O verificador aceitou o Sudoku Teste como oficial'
-            exit 1
-          fi
-          cat check.txt
-          grep "manifesto com 'io.github.virafael.sudoku.teste'" check.txt
-          grep "manifesto com 'Sudoku Teste'" check.txt
-          grep "libapp.so com 'Partidas de teste'" check.txt
+          for apk in sudoku-teste.apk sudoku-teste-32.apk; do
+            if python3 tool/release/check_official.py "$apk" > check.txt; then
+              echo '::error::O verificador aceitou o Sudoku Teste como oficial'
+              exit 1
+            fi
+            cat check.txt
+            for reason in 'io.github.virafael.sudoku.teste' 'Sudoku Teste' \
+              'TesteActivity' 'android.permission.CAMERA' 'com.journeyapps'; do
+              grep "manifesto com '$reason'" check.txt
+            done
+            for reason in 'Partidas de teste' 'Teste no celular'; do
+              grep "libapp.so com '$reason'" check.txt
+            done
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sudoku-teste
-          path: sudoku-teste.apk
+          path: |
+            sudoku-teste.apk
+            sudoku-teste-32.apk
           if-no-files-found: error
           retention-days: 14

@@ -511,6 +511,10 @@ A ordem deixa a câmera por último: primeiro o teste da biblioteca, depois o du
 - [ ] A tela da câmera fica certa com o layout de tela cheia do Android atual.
 - [ ] Se falhar ou exigir remendos, a escolha passa a ser CameraX + ZXing.
 
+Fica no Sudoku Teste, em "Teste no celular"; o roteiro está em `docs/teste-a34`.
+
+**[T]** Cerca de 1 em 50 códigos sai num desenho que o ZXing não acha numa imagem perfeita e perde em parte dos quadros da câmera. O QR tem oito máscaras, que mudam o desenho sem mudar o conteúdo; com outra máscara, o mesmo código foi lido sempre. Na etapa 13, o app deve evitar as máscaras ruins.
+
 **8. Códigos e validação.** Codec e limite no resolvedor.
 - [ ] Ida e volta de 1.000 tabuleiros por nível.
 - [ ] Um texto acima do limite é recusado antes de ser processado.

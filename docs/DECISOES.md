@@ -200,6 +200,8 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D143 | Um nível concluído não reabre. Dias futuros ficam desligados, e os meses vão do lançamento ao atual. Data do celular antes do primeiro desafio mostra só um aviso | Um tabuleiro por data e nível, sem repetir nas estatísticas. Mudar a data não apaga nada | `OpenDailyPuzzle`, `DailyScreen` |
 | D144 | O calendário só marca o que foi concluído. Nenhum texto fala de sequência, recorde ou dias perdidos, e um teste varre os dois idiomas | Princípio de pouca gamificação do PRD | `DailyScreen`, `daily_screen_test` |
 | D145 | No diário, o tempo começa quando o tabuleiro aparece, sem tocar em "Continuar". O nível e a data ficam no alto do jogo, e a conclusão volta ao calendário | A pessoa acabou de escolher o tabuleiro: outra tela no caminho seria um passo a mais | `GamePlace.startsRunning`, `GameScreen`, `CompletionScreen` |
+| D146 | O teste no celular (tempo do diário, tabuleiros fixos e leitor `zxing-android-embedded`) fica só no Sudoku Teste, com Activity e manifesto próprios em `android/app/src/teste`. O verificador do oficial recusa um pacote com a tela, a biblioteca ou a câmera | Experimentar a biblioteca no A34 antes de ela entrar no app oficial | `device_check.dart`, `TesteActivity`, `check_official.py` |
+| D147 | Uma versão de 32 bits do Sudoku Teste, com outro ID, para conferir os tabuleiros fixos no mesmo celular | O APK comum roda em 64 bits no A34 | `teste.yml`, propriedade `teste32` |
 
 ### Cobertura da PRD
 
