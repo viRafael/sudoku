@@ -1,7 +1,7 @@
 name: Emulador
 
 # O app de verdade num emulador Android: fluxos completos, morte do processo e
-# atualização por cima da v1.0.1.
+# atualização por cima da v1.0.1 e da v1.1.0.
 # Leva vários minutos, então roda só na main, nos branches teste/… e sob
 # demanda, e não segura o release.
 on:
@@ -66,16 +66,25 @@ jobs:
             python3 tool/e2e/kill_and_resume.py "$RUNNER_TEMP/sudoku.apk"
 
   upgrade:
-    name: Atualização da v1.0.1
+    name: Atualização da v${{ matrix.versao }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # formato: schemaVersion da partida salva por essa versão.
+        include:
+          - versao: 1.0.1
+            formato: 1
+          - versao: 1.1.0
+            formato: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Código da v1.0.1
+      - name: Código da versão antiga
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v1.0.1
+          ref: v${{ matrix.versao }}
           path: antigo
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -91,15 +100,17 @@ jobs:
 
       # Os dois em release. A chave de debug mudou de um build para o outro no
       # runner, então os dois são assinados de novo com uma chave descartável,
-      # criada aqui. A v1.0.1 sai desta pasta para o seu pubspec não ficar
+      # criada aqui. A antiga sai desta pasta para o seu pubspec não ficar
       # dentro do atual.
-      - name: APKs da v1.0.1 e da versão atual
+      - name: APKs da versão antiga e da atual
+        env:
+          VERSAO: ${{ matrix.versao }}
         run: |
           mv antigo "$RUNNER_TEMP/antigo"
           ARGS="--release --target-platform android-x64"
-          (cd "$RUNNER_TEMP/antigo" && flutter build apk $ARGS --build-name=1.0.1 --build-number=2003)
+          (cd "$RUNNER_TEMP/antigo" && ORG_GRADLE_PROJECT_chaveDebug=true flutter build apk $ARGS --build-name="$VERSAO" --build-number=2003)
           cp "$RUNNER_TEMP/antigo/build/app/outputs/flutter-apk/app-release.apk" "$RUNNER_TEMP/antigo.apk"
-          ORG_GRADLE_PROJECT_chaveDebug=true flutter build apk $ARGS --build-name=1.1.0 --build-number=2004
+          ORG_GRADLE_PROJECT_chaveDebug=true flutter build apk $ARGS --build-name=1.2.0 --build-number=2004
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/novo.apk"
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
           keytool -genkeypair -keystore "$RUNNER_TEMP/descartavel.jks" -alias teste \
@@ -126,4 +137,4 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: python3 tool/e2e/upgrade.py "$RUNNER_TEMP/antigo.apk" "$RUNNER_TEMP/novo.apk"
+          script: python3 tool/e2e/upgrade.py "$RUNNER_TEMP/antigo.apk" "$RUNNER_TEMP/novo.apk" ${{ matrix.formato }}

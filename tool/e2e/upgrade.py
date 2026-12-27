@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Atualiza o app por cima de uma versão antiga e confere que nada se perdeu.
 
-    python3 tool/e2e/upgrade.py antigo.apk novo.apk
+    python3 tool/e2e/upgrade.py antigo.apk novo.apk FORMATO
+
+FORMATO é o schemaVersion da partida salva pela versão antiga: 1 na v1.0.1 e 2
+na v1.1.0.
 
 Os dois APKs precisam da mesma chave, e o novo, de um versionCode maior. Na
 versão antiga: muda configurações e começa uma partida de Especialista. Depois
-de atualizar: confere a partida casa por casa e as configurações, e resolve a
-partida até o fim só com dicas. No começo, repete a parte da partida salva com
+de atualizar: confere que o arquivo da partida não mudou, a partida casa por
+casa e as configurações, e resolve a partida até o fim só com dicas, que conta
+nas estatísticas sem entrar nos tempos. No começo, repete a parte da partida salva com
 o Fácil, que é rápido.
 
 Precisa de um único emulador no adb, em inglês e com `adb root`, para ler os
@@ -23,6 +27,7 @@ from kill_and_resume import DUMP, PACKAGE, adb, find, launch, pid, tap
 
 DATA = f"/data/data/{PACKAGE}"
 SAVED = f"{DATA}/app_flutter/saved_game.json"
+STATS = f"{DATA}/app_flutter/stats.json"
 PREFS = f"{DATA}/shared_prefs/FlutterSharedPreferences.xml"
 
 
@@ -58,6 +63,10 @@ def saved_game() -> dict:
     return json.loads(adb("shell", "cat", SAVED))
 
 
+def saved_hash() -> str:
+    return adb("shell", "sha256sum", SAVED).split()[0]
+
+
 def preferences() -> dict[str, str]:
     root = ET.fromstring(adb("shell", "cat", PREFS))
     return {e.get("name"): e.get("value") or e.text or "" for e in root}
@@ -91,7 +100,7 @@ def check_board(game: dict, cells: dict[int, str]) -> None:
     print("  ok: pistas, números e anotações iguais aos do arquivo antigo")
 
 
-def play_old(level: str) -> dict:
+def play_old(level: str, schema: int) -> dict:
     """Começa uma partida na versão antiga, com um número e duas anotações."""
     tap(level)
     find("Row 1, column 1", timeout=90)
@@ -110,13 +119,13 @@ def play_old(level: str) -> dict:
     tap("Note 9")
     time.sleep(2)  # o salvamento espera 400 ms
     game = saved_game()
-    check(game["schemaVersion"] == 1, f"{level}: partida salva no formato antigo")
+    check(game["schemaVersion"] == schema, f"{level}: salva no formato {schema}")
     check(len(game["undo"]) == 3, "três jogadas no histórico")
     check(game["board"]["n"].get(str(empty[1])) == 0b100000001, "anotações 1 e 9")
     return game
 
 
-def upgrade(old: str, new: str, level: str) -> dict:
+def upgrade(old: str, new: str, level: str, schema: int) -> dict:
     print(f"{level}: versão antiga")
     adb("uninstall", PACKAGE, check=False)
     adb("install", old)
@@ -126,10 +135,11 @@ def upgrade(old: str, new: str, level: str) -> dict:
     tap("Show timer")
     tap("Hide completed numbers")
     adb("shell", "input", "keyevent", "BACK")
-    before = play_old(level)
+    before = play_old(level, schema)
     settings = preferences()
     code, installed = package_info()
     adb("shell", "am", "force-stop", PACKAGE)
+    saved = saved_hash()
 
     print(f"{level}: atualização")
     adb("install", "-r", new)
@@ -139,6 +149,7 @@ def upgrade(old: str, new: str, level: str) -> dict:
     launch()
     find("Game in progress")
     find(level)
+    check(saved_hash() == saved, "arquivo da partida igual, byte a byte")
     tap("Settings")
     dark = [n for n in nodes() if label(n) == "Dark"]
     check(bool(dark) and dark[0].get("checked") == "true", "tema escuro mantido")
@@ -158,7 +169,7 @@ def upgrade(old: str, new: str, level: str) -> dict:
     tap("Undo")
     time.sleep(2)
     after = saved_game()
-    check(after["schemaVersion"] == 2, "partida convertida para o formato novo")
+    check(after["schemaVersion"] == 2, "partida gravada no formato atual")
     check(len(after["undo"]) == 2 and len(after["redo"]) == 1, "desfazer funciona")
     for key in ("solution", "difficulty", "mistakes"):
         check(after[key] == before[key], f"'{key}' igual")
@@ -189,12 +200,24 @@ def solve_with_hints(game: dict) -> None:
     print(f"  ok: {missing} dicas resolveram a partida: {seen}")
 
 
+def check_stats() -> None:
+    time.sleep(2)
+    levels = json.loads(adb("shell", "cat", STATS))["levels"]
+    check(
+        levels == {"expert": {"done": 1, "timed": 0, "sumMs": 0}},
+        "estatísticas: uma concluída, sem tempo, porque teve dica",
+    )
+    check(not adb("shell", "ls", SAVED, check=False).strip(), "partida apagada")
+
+
 def main() -> None:
     old, new = sys.argv[1:3]
+    schema = int(sys.argv[3])
     adb("root")
     adb("wait-for-device")
-    upgrade(old, new, "Easy")
-    solve_with_hints(upgrade(old, new, "Expert"))
+    upgrade(old, new, "Easy", schema)
+    solve_with_hints(upgrade(old, new, "Expert", schema))
+    check_stats()
     check(bool(pid()), "o app continua aberto")
 
 
