@@ -1,4 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -22,6 +23,13 @@ Future<void> main() async => runApp(
 /// Prepara o Flutter e lê a partida e as configurações salvas.
 Future<List<Override>> loadOverrides() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // O Flutter só lista as licenças dos pacotes Dart. Lida ao abrir a tela.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'ZXing',
+      'zxing-android-embedded',
+    ], await rootBundle.loadString('assets/licenses/apache-2.0.txt'));
+  });
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   final (prefs, documents) = await (

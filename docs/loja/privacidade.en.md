@@ -39,7 +39,8 @@ the level, a random number for the duel and, in the result, your time, your
 mistakes and whether you gave up. It carries no name and nothing that identifies
 you or your phone.
 
-The code leaves the app when you tap send or copy. It is delivered by the
+The other person can read the code as a QR on your screen. Other than that, it
+leaves the app only when you tap send or copy. It is delivered by the
 messaging app you choose, under that app's policy. The app reads the text you
 copied only when you tap "Paste code", and does not keep that text.
 
@@ -47,8 +48,10 @@ copied only when you tap "Paste code", and does not keep that text.
 
 - It does not ask for a name, an email, an account or any sign-up.
 - It has no ads, purchases, trackers or analytics tools.
-- It does not access your location, contacts, photos, camera, microphone or
-  advertising ID.
+- It does not access your location, contacts, photos, microphone or advertising
+  ID.
+- The camera is used only to read a duel's QR code, when you tap Scan. The images
+  are never saved and never leave the device.
 
 ## Retention and deletion
 

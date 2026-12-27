@@ -51,6 +51,7 @@ void main() {
       'io.github.virafael.sudoku/system',
       'bootClock',
       'shareText',
+      'scanQr',
       'wallMs',
       'bootMs',
       'bootCount',

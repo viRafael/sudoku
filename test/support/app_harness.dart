@@ -58,6 +58,7 @@ class Harness {
   final duelRepo = FakeDuelRepository();
   final bootClock = FakeBootClock();
   final sharer = FakeTextSharer();
+  final scanner = FakeQrScanner();
   final feedback = RecordingFeedback();
   final clock = FakeClock();
 
@@ -80,6 +81,7 @@ class Harness {
             const EnginePuzzleChecker(useIsolate: false),
           ),
           bootClockProvider.overrideWithValue(bootClock),
+          qrScannerProvider.overrideWithValue(scanner),
           textSharerProvider.overrideWithValue(sharer),
           puzzleGeneratorProvider.overrideWithValue(generator),
           techniqueFinderProvider.overrideWithValue(

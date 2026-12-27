@@ -22,6 +22,7 @@ import 'package:sudoku/presentation/widgets/note_card.dart';
 class DuelScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
+  static const scanKey = Key('duel-scan');
   static const pasteKey = Key('duel-paste');
   static Key createKey(Difficulty d) => Key('duel-create-${d.name}');
   static Key duelKey(String id) => Key('duel-$id');
@@ -138,6 +139,14 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
               ),
             ),
             PrimaryButton(
+              key: DuelScreen.scanKey,
+              label: l.duelScan,
+              onPressed: _busy
+                  ? null
+                  : () => _run(() => scanDuelCode(context, ref)),
+            ),
+            const SizedBox(height: SudokuTokens.space2),
+            GhostButton(
               key: DuelScreen.pasteKey,
               label: l.duelPaste,
               onPressed: _busy

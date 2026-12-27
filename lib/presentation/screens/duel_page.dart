@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/duel.dart';
 import 'package:sudoku/domain/entities/duel_code.dart';
+import 'package:sudoku/domain/services/duel_codec.dart';
 import 'package:sudoku/domain/usecases/duel_actions.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/duel_controller.dart';
@@ -16,6 +17,7 @@ import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
 import 'package:sudoku/presentation/widgets/note_card.dart';
+import 'package:sudoku/presentation/widgets/qr_view.dart';
 
 /// Um duelo fora do jogo: o convite antes de jogar e o resultado depois. É a
 /// mesma tela para quem convidou e para quem foi convidado.
@@ -27,6 +29,7 @@ class DuelPage extends ConsumerWidget {
   static const copyKey = Key('duel-copy');
   static const rematchKey = Key('duel-rematch');
   static const sendRematchKey = Key('duel-send-rematch');
+  static const scanKey = Key('duel-scan-result');
   static const pasteKey = Key('duel-paste-result');
   static const homeKey = Key('duel-home');
 
@@ -140,6 +143,8 @@ class _InviteState extends ConsumerState<_Invite> {
           const SizedBox(height: SudokuTokens.space4),
         ],
         if (code != null) ...[
+          QrView(text: DuelCodec.encode(code), label: l.duelQrInvite),
+          const SizedBox(height: SudokuTokens.space3),
           _Send(
             label: l.duelSend,
             message: duelMessage(context, duel, code),
@@ -189,6 +194,11 @@ class _Playing extends StatelessWidget {
     return _Page(
       title: l.duelLevel(level),
       children: [
+        if (DuelActions.inviteOf(book, duel.id) case final DuelRematch code
+            when duel.theirs == null) ...[
+          QrView(text: DuelCodec.encode(code), label: l.duelQrInvite),
+          const SizedBox(height: SudokuTokens.space4),
+        ],
         NoteCard('${l.duelInProgress}. ${l.duelClockRunning(level)}.'),
         const SizedBox(height: SudokuTokens.space6),
         PrimaryButton(
@@ -290,6 +300,10 @@ class _ResultState extends ConsumerState<_Result> {
       message: duelMessage(context, duel, duel.report!),
       primary: theirs == null,
     );
+    final qr = QrView(
+      text: DuelCodec.encode(duel.report!),
+      label: l.duelQrResult,
+    );
     return _Page(
       title: l.duelLevel(difficultyLabel(context, duel.level)),
       children: [
@@ -340,8 +354,18 @@ class _ResultState extends ConsumerState<_Result> {
             style: SudokuTokens.body.copyWith(color: t.inkMuted),
           ),
           const SizedBox(height: SudokuTokens.space4),
+          qr,
+          const SizedBox(height: SudokuTokens.space4),
           send,
           _SendRematch(book: widget.book, duel: duel),
+          const SizedBox(height: SudokuTokens.space2),
+          GhostButton(
+            key: DuelPage.scanKey,
+            label: l.duelScan,
+            onPressed: _busy
+                ? null
+                : () => _run(() => scanDuelCode(context, ref)),
+          ),
           const SizedBox(height: SudokuTokens.space2),
           GhostButton(
             key: DuelPage.pasteKey,
@@ -360,7 +384,9 @@ class _ResultState extends ConsumerState<_Result> {
                 ? () => _run(_rematch)
                 : () => context.go(Routes.duelPage(next.id)),
           ),
-          const SizedBox(height: SudokuTokens.space2),
+          const SizedBox(height: SudokuTokens.space4),
+          qr,
+          const SizedBox(height: SudokuTokens.space4),
           send,
         ],
         const SizedBox(height: SudokuTokens.space2),

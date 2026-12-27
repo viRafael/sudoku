@@ -54,7 +54,7 @@ jobs:
             "$TOOLS/aapt" dump badging "$1" > badging.txt
             grep "^package: name='$2'" badging.txt
             grep -x "application-label:'$3'" badging.txt
-            grep "^launchable-activity: name='io.github.virafael.sudoku.TesteActivity'" badging.txt
+            grep "^launchable-activity: name='io.github.virafael.sudoku.MainActivity'" badging.txt
             grep "^uses-permission: name='android.permission.CAMERA'" badging.txt
             grep "uses-feature-not-required: name='android.hardware.camera'" badging.txt
             if grep 'android.permission.INTERNET' badging.txt; then exit 1; fi
@@ -76,8 +76,7 @@ jobs:
               exit 1
             fi
             cat check.txt
-            for reason in 'io.github.virafael.sudoku.teste' 'Sudoku Teste' \
-              'TesteActivity' 'android.permission.CAMERA' 'com.journeyapps'; do
+            for reason in 'io.github.virafael.sudoku.teste' 'Sudoku Teste'; do
               grep "manifesto com '$reason'" check.txt
             done
             for reason in 'Partidas de teste' 'Teste no celular'; do

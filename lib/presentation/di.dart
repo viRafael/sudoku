@@ -13,6 +13,7 @@ import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/daily_puzzle_source.dart';
 import 'package:sudoku/domain/services/puzzle_checker.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
+import 'package:sudoku/domain/services/qr_scanner.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
 import 'package:sudoku/domain/services/text_sharer.dart';
 import 'package:sudoku/domain/services/today.dart';
@@ -57,6 +58,10 @@ final puzzleCheckerProvider = Provider<PuzzleChecker>(
 /// Relógio do aparelho, que continua certo com o app fechado.
 final bootClockProvider = Provider<BootClock>(
   (ref) => _missing('bootClockProvider'),
+);
+
+final qrScannerProvider = Provider<QrScanner>(
+  (ref) => _missing('qrScannerProvider'),
 );
 
 final textSharerProvider = Provider<TextSharer>(

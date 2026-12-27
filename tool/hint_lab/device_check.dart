@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/data/services/engine_daily_source.dart';
+import 'package:sudoku/data/services/system_channel.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/services/daily_puzzle_source.dart';
 
@@ -21,7 +22,6 @@ class DeviceCheckPage extends StatefulWidget {
   });
 
   static const title = 'Teste no celular';
-  static const channel = MethodChannel('io.github.virafael.sudoku/teste');
 
   static const measureKey = Key('device-measure');
   static const boardsKey = Key('device-boards');
@@ -91,7 +91,7 @@ class _DeviceCheckPageState extends State<DeviceCheckPage> {
     String? text;
     String? error;
     try {
-      text = await DeviceCheckPage.channel.invokeMethod<String>('scanQr');
+      text = await const SystemChannel().scan('Aponte para o QR');
     } on PlatformException catch (e) {
       error = e.message ?? e.code;
     } on MissingPluginException {

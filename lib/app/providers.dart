@@ -39,6 +39,7 @@ List<Override> appOverrides({
   duelRepositoryProvider.overrideWithValue(duels),
   puzzleCheckerProvider.overrideWithValue(const EnginePuzzleChecker()),
   bootClockProvider.overrideWithValue(const SystemChannel()),
+  qrScannerProvider.overrideWithValue(const SystemChannel()),
   textSharerProvider.overrideWithValue(const SystemChannel()),
   puzzleGeneratorProvider.overrideWithValue(const EnginePuzzleGenerator()),
   techniqueFinderProvider.overrideWithValue(const EngineTechniqueFinder()),

@@ -24,8 +24,6 @@ if (hasReleaseKey) {
 val useDebugKey =
     listOf("medicao", "teste", "teste32", "chaveDebug").any { project.hasProperty(it) }
 
-val isTestApp = listOf("teste", "teste32").any { project.hasProperty(it) }
-
 android {
     namespace = "io.github.virafael.sudoku"
     compileSdk = flutter.compileSdkVersion
@@ -59,15 +57,6 @@ android {
         if (project.hasProperty("teste32")) {
             applicationIdSuffix = ".teste32"
             manifestPlaceholders["appLabel"] = "Sudoku Teste 32"
-        }
-    }
-
-    // Leitor de QR só nos apps de teste, para experimentar a biblioteca antes
-    // de ela entrar no oficial (docs/PLANO_1.2.0.md, etapa 7).
-    if (isTestApp) {
-        sourceSets.getByName("release") {
-            manifest.srcFile("src/teste/AndroidManifest.xml")
-            kotlin.srcDir("src/teste/kotlin")
         }
     }
 
@@ -126,10 +115,9 @@ kotlin {
     }
 }
 
-if (isTestApp) {
-    dependencies {
-        implementation("com.journeyapps:zxing-android-embedded:4.3.0")
-    }
+dependencies {
+    // Leitor de QR do duelo. Traz o ZXing core.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }
 
 flutter {

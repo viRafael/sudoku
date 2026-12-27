@@ -17,6 +17,7 @@ import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/stats_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
+import 'package:sudoku/presentation/widgets/qr_view.dart';
 import 'package:sudoku/presentation/widgets/sudoku_board.dart';
 
 import '../support/app_harness.dart';
@@ -191,6 +192,67 @@ void main() {
       }
       expect(find.byType(SudokuBoard), findsNothing);
       expect(find.byKey(DuelPage.readyKey), findsOneWidget);
+    });
+
+    testWidgets('escanear abre o convite; voltar e negar não travam', (
+      tester,
+    ) async {
+      final h = await open(tester);
+      await _tap(tester, DuelScreen.scanKey);
+      expect(find.byType(DuelScreen), findsOneWidget);
+      h.scanner.fail = true;
+      await _tap(tester, DuelScreen.scanKey);
+      expect(find.textContaining('Não deu para usar a câmera'), findsOneWidget);
+      h.scanner
+        ..fail = false
+        ..text = _inviteText();
+      await _tap(tester, DuelScreen.scanKey);
+      expect(find.byKey(DuelPage.readyKey), findsOneWidget);
+      expect(find.byType(QrView), findsNothing);
+    });
+
+    testWidgets('o QR do convite tem o mesmo código da mensagem', (
+      tester,
+    ) async {
+      final h = await open(tester, duels: [_duel()]);
+      await _tap(tester, DuelScreen.duelKey(_id));
+      final text = tester.widget<QrView>(find.byType(QrView)).text;
+      await _tap(tester, DuelPage.sendKey);
+      expect(h.sharer.sent.single, endsWith(text));
+    });
+
+    testWidgets('revanche dupla: fica a minha e mostra o código', (
+      tester,
+    ) async {
+      final mine = Duel(
+        id: '0' * 16,
+        role: DuelRole.host,
+        level: Difficulty.hard,
+        givens: puzzleGivens,
+        previous: _id,
+        mine: _result(50),
+      );
+      await open(
+        tester,
+        duels: [
+          _duel(mine: _result(9), theirs: _result(8)),
+          mine,
+        ],
+      );
+      String rematch({required bool started}) => DuelCodec.encode(
+        DuelRematch(
+          'f' * 16,
+          level: Difficulty.hard,
+          givens: puzzleGivens,
+          previous: DuelReport(_id, fromHost: false, result: _result(8)),
+          started: started,
+        ),
+      );
+      await paste(tester, rematch(started: true));
+      expect(find.textContaining('revanches diferentes'), findsOneWidget);
+      await paste(tester, rematch(started: false));
+      expect(find.textContaining('Vale a sua'), findsOneWidget);
+      expect(find.byKey(DuelPage.sendRematchKey), findsOneWidget);
     });
 
     testWidgets('cada código ruim tem a sua mensagem', (tester) async {
@@ -603,8 +665,12 @@ void main() {
       await _tap(tester, DuelScreen.duelKey(_id));
       await _tap(tester, DuelPage.rematchKey);
       expect(find.text('Revanche · Difícil'), findsOneWidget);
-      expect(find.text('Placar 1 a 0'), findsOneWidget);
       await _tap(tester, DuelPage.sendKey);
+      await tester.scrollUntilVisible(
+        find.text('Placar 1 a 0'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       final code = DuelCodec.decode(h.sharer.sent.single) as DuelRematch;
       expect(h.sharer.sent.single, startsWith('Revanche de Sudoku'));
       expect(code.previous.id, _id);

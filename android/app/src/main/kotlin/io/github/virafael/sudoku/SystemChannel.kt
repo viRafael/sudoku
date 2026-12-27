@@ -8,9 +8,9 @@ import android.provider.Settings
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** Relógios do aparelho e envio de texto, para o duelo. */
+/** Relógios do aparelho, envio de texto e leitor de QR, para o duelo. */
 object SystemChannel {
-    fun register(activity: Activity, engine: FlutterEngine) {
+    fun register(activity: Activity, engine: FlutterEngine, scanner: QrScanner) {
         MethodChannel(
             engine.dartExecutor.binaryMessenger,
             "io.github.virafael.sudoku/system",
@@ -37,6 +37,7 @@ object SystemChannel {
                 } catch (e: ActivityNotFoundException) {
                     result.error("share", e.message, null)
                 }
+                "scanQr" -> scanner.scan(call.arguments as? String, result)
                 else -> result.notImplemented()
             }
         }

@@ -58,8 +58,28 @@ Future<void> shareDuelMessage(
 /// Lê o texto copiado e abre o duelo dele, ou diz por que não serve.
 Future<void> pasteDuelCode(BuildContext context, WidgetRef ref) async {
   final data = await Clipboard.getData(Clipboard.kTextPlain);
+  if (!context.mounted) return;
+  await _receive(context, ref, data?.text ?? '');
+}
+
+/// Lê um QR com a câmera e abre o duelo dele. Sem câmera ou sem permissão,
+/// sugere o código de texto.
+Future<void> scanDuelCode(BuildContext context, WidgetRef ref) async {
+  final l = AppLocalizations.of(context);
+  final String? text;
+  try {
+    text = await ref.read(qrScannerProvider).scan(l.duelScanPrompt);
+  } on Object catch (e) {
+    developer.log('câmera falhou', name: 'sudoku.duel', error: e);
+    if (context.mounted) showDuelNotice(context, l.duelNoCamera);
+    return;
+  }
+  if (text != null && context.mounted) await _receive(context, ref, text);
+}
+
+Future<void> _receive(BuildContext context, WidgetRef ref, String text) async {
   final duels = ref.read(duelControllerProvider.notifier);
-  final received = await duels.receive(data?.text ?? '');
+  final received = await duels.receive(text);
   if (!context.mounted) return;
   switch (received) {
     case CodeAccepted(:final id, :final rematch):

@@ -119,8 +119,5 @@ void main() {
     final release = File('.github/workflows/release.yml').readAsStringSync();
     expect(release, isNot(contains('hint_lab')));
     expect(release, isNot(contains('ORG_GRADLE_PROJECT')));
-    // O leitor de QR só entra a pedido dos apps de teste.
-    final main = File('android/app/src/main/AndroidManifest.xml');
-    expect(main.readAsStringSync(), isNot(contains('CAMERA')));
   });
 }

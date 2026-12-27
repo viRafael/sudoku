@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/data/services/system_channel.dart';
 import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/services/daily_puzzle_source.dart';
@@ -57,7 +58,7 @@ void main() {
     String? scanned;
     String? copied;
     messenger
-      ..setMockMethodCallHandler(DeviceCheckPage.channel, (call) async {
+      ..setMockMethodCallHandler(SystemChannel.channel, (call) async {
         expect(call.method, 'scanQr');
         return scanned;
       })
@@ -69,7 +70,7 @@ void main() {
       });
     addTearDown(() {
       messenger
-        ..setMockMethodCallHandler(DeviceCheckPage.channel, null)
+        ..setMockMethodCallHandler(SystemChannel.channel, null)
         ..setMockMethodCallHandler(SystemChannels.platform, null);
     });
     await tester.pumpWidget(

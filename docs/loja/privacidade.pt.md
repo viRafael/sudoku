@@ -39,7 +39,8 @@ tabuleiro, o nível, um número sorteado para o duelo e, no resultado, o seu tem
 os seus erros e se você desistiu. Não leva nome nem nada que identifique você ou
 o celular.
 
-O código sai do app quando você toca em enviar ou copiar. Quem o entrega é o app
+A outra pessoa pode ler o código em QR na sua tela. Fora isso, ele só sai do app
+quando você toca em enviar ou copiar. Quem o entrega é o app
 de mensagens que você escolher, segundo a política dele. O app só lê o texto que
 você copiou quando você toca em "Colar código", e não guarda esse texto.
 
@@ -47,8 +48,10 @@ você copiou quando você toca em "Colar código", e não guarda esse texto.
 
 - Não pede nome, e-mail, conta ou qualquer cadastro.
 - Não tem anúncios, compras, rastreadores nem ferramentas de análise de uso.
-- Não acessa localização, contatos, fotos, câmera, microfone nem o identificador
-  de publicidade.
+- Não acessa localização, contatos, fotos, microfone nem o identificador de
+  publicidade.
+- A câmera só é usada para ler o QR code do duelo, quando você toca em Escanear.
+  As imagens nunca são salvas nem saem do aparelho.
 
 ## Por quanto tempo e como apagar
 

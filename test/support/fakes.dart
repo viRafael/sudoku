@@ -17,6 +17,7 @@ import 'package:sudoku/domain/services/boot_clock.dart';
 import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/daily_puzzle_source.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
+import 'package:sudoku/domain/services/qr_scanner.dart';
 import 'package:sudoku/domain/services/text_sharer.dart';
 import 'package:sudoku/domain/services/today.dart';
 
@@ -277,6 +278,15 @@ class FakeDuelRepository implements DuelRepository {
     _tail = result;
     return result;
   }
+}
+
+class FakeQrScanner implements QrScanner {
+  String? text;
+  bool fail = false;
+
+  @override
+  Future<String?> scan(String prompt) async =>
+      fail ? throw StateError('câmera') : text;
 }
 
 class FakeTextSharer implements TextSharer {

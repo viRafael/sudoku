@@ -19,10 +19,13 @@ import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/main.dart' as app;
 import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/daily_screen.dart';
+import 'package:sudoku/presentation/screens/duel_page.dart';
+import 'package:sudoku/presentation/screens/duel_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
 import 'package:sudoku/presentation/widgets/hint_panel.dart';
+import 'package:sudoku/presentation/widgets/qr_view.dart';
 
 import '../test/support/daily_reference.dart';
 
@@ -80,6 +83,20 @@ void main() {
     await _waitFor(tester, find.byKey(HomeScreen.continueKey));
     await tester.tap(find.byKey(HomeScreen.continueKey));
     await _waitFor(tester, find.byKey(GameScreen.pauseKey));
+  });
+
+  // Passa pelo canal nativo: sem o relógio do aparelho, o duelo não começa.
+  testWidgets('duelo: convite com QR, contagem e tabuleiro', (tester) async {
+    await _open(tester);
+    await tester.tap(find.byKey(HomeScreen.duelKey));
+    await _waitFor(tester, find.byKey(DuelScreen.scanKey));
+    await tester.tap(find.byKey(DuelScreen.createKey(Difficulty.easy)));
+    await _waitFor(tester, find.byType(QrView));
+    await tester.scrollUntilVisible(find.byKey(DuelPage.readyKey), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(DuelPage.readyKey));
+    await _waitFor(tester, find.byKey(GameScreen.giveUpKey));
+    expect(find.byKey(GameScreen.pauseKey), findsNothing);
   });
 
   testWidgets('reabrir o app lê a partida do disco', (tester) async {
