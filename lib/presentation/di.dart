@@ -6,11 +6,13 @@ import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/daily_repository.dart';
 import 'package:sudoku/domain/repositories/duel_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
+import 'package:sudoku/domain/repositories/mode_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
 import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/domain/services/boot_clock.dart';
 import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/daily_puzzle_source.dart';
+import 'package:sudoku/domain/services/mode_puzzles.dart';
 import 'package:sudoku/domain/services/puzzle_checker.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 import 'package:sudoku/domain/services/qr_scanner.dart';
@@ -70,6 +72,14 @@ final textSharerProvider = Provider<TextSharer>(
 
 final puzzleGeneratorProvider = Provider<PuzzleGenerator>(
   (ref) => _missing('puzzleGeneratorProvider'),
+);
+
+final modePuzzlesProvider = Provider<ModePuzzles>(
+  (ref) => _missing('modePuzzlesProvider'),
+);
+
+final modeRepositoryProvider = Provider<ModeRepository>(
+  (ref) => _missing('modeRepositoryProvider'),
 );
 
 final techniqueFinderProvider = Provider<TechniqueFinder>(

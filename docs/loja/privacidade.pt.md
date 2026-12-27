@@ -26,6 +26,7 @@ Para funcionar, o app guarda na área privada dele, no seu aparelho:
   placar, a partida em andamento e os códigos dos convites já usados, para o
   mesmo convite não valer duas vezes. Nas estatísticas, as vitórias, as derrotas
   e o melhor tempo de cada nível;
+- a partida em andamento de cada um dos outros modos, como o treino de técnica;
 - as suas configurações: idioma, tema, destaques, cronômetro, teclado, dicas,
   vibração e som.
 
@@ -40,8 +41,8 @@ os seus erros e se você desistiu. Não leva nome nem nada que identifique você
 o celular.
 
 A outra pessoa pode ler o código em QR na sua tela. Fora isso, ele só sai do app
-quando você toca em enviar ou copiar. Quem o entrega é o app
-de mensagens que você escolher, segundo a política dele. O app só lê o texto que
+quando você toca em enviar ou copiar. Quem o entrega é o app de mensagens que
+você escolher, segundo a política dele. O app só lê o texto que
 você copiou quando você toca em "Colar código", e não guarda esse texto.
 
 ## O que o app não faz

@@ -34,9 +34,11 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 - Desafio diário: um tabuleiro de cada nível por dia, com um calendário sem cobrança
 - Duelo: duas pessoas resolvem o mesmo tabuleiro e comparam o tempo, por QR code ou código de texto, sem conta e sem internet
 
-**Depois da v1.2.0** (só registrado, nada implementado)
-- v1.3.0: treino de técnica, com tabuleiros que pedem a técnica escolhida
-- v1.4.0 em diante: mini 6×6 e diagonal (Sudoku X)
+**Entra na v1.3.0**
+- Treino de técnica: a pessoa escolhe uma técnica, vê uma explicação curta com exemplo e resolve um tabuleiro que precisa dela. Tudo liberado desde o início, sem progresso
+
+**Depois da v1.3.0** (só registrado, nada implementado)
+- v1.4.0: mini 6×6 e diagonal (Sudoku X)
 - Killer: sem data
 
 **Continua fora**
@@ -83,6 +85,8 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF18 | Estatísticas por nível: partidas concluídas, melhor tempo e tempo médio. Partida com dica conta como concluída, mas fica fora dos tempos. Vistas só quando a pessoa procura | Importante |
 | RF19 | Desafio diário: um tabuleiro de cada nível por data, igual para quem tem a mesma versão do app. Dias passados podem ser jogados, a partir do mês do lançamento. Não apaga a partida normal | Importante |
 | RF20 | Duelo por QR code ou código de texto, sem dicas e sem pausa, com uma tentativa por convite e aviso de erro sempre ligado. Vence o menor tempo; erros aparecem, mas não somam tempo. Encerra como desistência 24 horas depois do início | Importante |
+| RF21 | Outros modos: um botão na tela inicial leva a eles, e o clássico continua a um toque. Cada modo salva em arquivo próprio e não apaga outra partida | Importante |
+| RF22 | Treino de técnica: 17 técnicas, todas as que o motor conhece menos a contradição. O tabuleiro não se resolve sem a escolhida e começa quando ela é o próximo passo. As dicas funcionam normalmente. Não conta nas estatísticas | Importante |
 
 ## Regras do jogo
 

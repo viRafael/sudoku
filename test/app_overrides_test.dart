@@ -29,6 +29,7 @@ void main() {
           stats: stats,
           daily: daily,
           duels: duels,
+          modes: FakeModeRepository(),
           settings: settings,
           saved: newSession(),
         ),

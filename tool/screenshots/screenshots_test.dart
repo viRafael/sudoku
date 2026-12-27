@@ -15,8 +15,10 @@ import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/duel.dart';
 import 'package:sudoku/domain/entities/duel_code.dart';
+import 'package:sudoku/domain/entities/game_mode.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
@@ -25,7 +27,9 @@ import 'package:sudoku/presentation/screens/duel_page.dart';
 import 'package:sudoku/presentation/screens/duel_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
+import 'package:sudoku/presentation/screens/modes_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
+import 'package:sudoku/presentation/screens/training_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
 import 'package:sudoku/presentation/widgets/hint_panel.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
@@ -165,6 +169,21 @@ void main() {
         await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.hard)));
         await tester.pumpAndSettle();
         await _shot(tester, '${tag}_03_confirmar_descarte');
+      });
+
+      testWidgets('$tag modos e treino', (tester) async {
+        await Harness(settings: settings).pump(tester);
+        await tester.tap(find.byKey(HomeScreen.modesKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_50_modos');
+        await tester.tap(find.byKey(ModesScreen.modeKey(GameMode.training)));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_51_treino');
+        await tester.tap(
+          find.byKey(TrainingScreen.techniqueKey(HintTechnique.xWing)),
+        );
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_52_treino_explicacao');
       });
 
       testWidgets('$tag estatisticas', (tester) async {

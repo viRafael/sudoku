@@ -1,15 +1,19 @@
 import 'package:meta/meta.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 
 /// Pistas e solução de um puzzle novo.
 @immutable
 final class GeneratedPuzzle {
-  new({required List<int> givens, required List<int> solution})
+  new({required List<int> givens, required List<int> solution, this.technique})
     : givens = List<int>.unmodifiable(givens),
       solution = List<int>.unmodifiable(solution);
 
   final List<int> givens;
   final List<int> solution;
+
+  /// A técnica que ele treina, ou `null` fora do treino.
+  final HintTechnique? technique;
 }
 
 /// Gera puzzles de solução única para um nível.

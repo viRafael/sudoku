@@ -3,6 +3,7 @@ import 'package:sudoku/domain/entities/board_delta.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 
 /// Formato inválido ou versão desconhecida do arquivo salvo.
 final class SaveFormatException implements Exception {
@@ -22,6 +23,7 @@ final class SaveFormatException implements Exception {
 /// {
 ///   "schemaVersion": 2,
 ///   "difficulty": "medium",
+///   "technique": "xWing",                 // só no treino
 ///   "solution": "534678912...",          // 81 dígitos
 ///   "board": {"v": "53..7....", "g": "11001...", "n": {"2": 5}},
 ///   "elapsedMs": 252000,
@@ -48,6 +50,7 @@ abstract final class GameSessionCodec {
   static Map<String, Object?> encode(GameSession s) => {
     'schemaVersion': schemaVersion,
     'difficulty': s.difficulty.name,
+    'technique': ?s.technique?.name,
     'solution': s.solution.join(),
     'board': encodeBoard(s.board),
     'elapsedMs': s.elapsed.inMilliseconds,
@@ -78,6 +81,10 @@ abstract final class GameSessionCodec {
         difficulty: difficulty,
         board: decodeBoard(map['board']),
         solution: solution,
+        technique: switch (map['technique']) {
+          null => null,
+          final name => HintTechnique.values.byName(name as String),
+        },
         elapsed: Duration(milliseconds: elapsedMs),
         isPaused: map['isPaused']! as bool,
         mistakes: mistakes,

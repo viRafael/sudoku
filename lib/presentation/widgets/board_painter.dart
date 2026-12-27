@@ -24,6 +24,20 @@ class HintMarks {
     this.linked = false,
   });
 
+  /// O que explica o passo [index] de [hint] em [board].
+  factory step(LogicHint hint, int index, Board board) {
+    final step = hint.steps[index];
+    return HintMarks(
+      units: step.units,
+      pattern: step.pattern,
+      candidates: hint.candidatesAt(index, board),
+      used: step.used.toSet(),
+      crossedOut: step.eliminated.toSet(),
+      lettered: letteredTechniques.contains(step.technique),
+      linked: step.technique == HintTechnique.xyChain,
+    );
+  }
+
   /// Linhas (0 a 8), colunas (9 a 17) e blocos (18 a 26) contornados.
   final List<int> units;
 

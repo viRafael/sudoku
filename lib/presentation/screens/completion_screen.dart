@@ -61,7 +61,7 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
     if (session == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
-    final level = difficultyLabel(context, session.difficulty);
+    final level = sessionLabel(context, session);
     final place = ref.watch(gamePlaceProvider);
     final puzzle = place.puzzle;
 
@@ -75,7 +75,7 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
       if (!context.mounted) return;
       setState(() => _starting = false);
       if (ok) {
-        context.go(Routes.game);
+        context.go(place.play);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -143,7 +143,9 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                   if (puzzle == null)
                     PrimaryButton(
                       key: CompletionScreen.newGameKey,
-                      label: l.newGameLevel(level),
+                      label: session.technique == null
+                          ? l.newGameLevel(level)
+                          : l.trainingAnother,
                       onPressed: _starting ? null : newGame,
                     )
                   else
@@ -153,6 +155,11 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                       onPressed: () => goFromGame(context, ref, place.exit),
                     ),
                   const SizedBox(height: SudokuTokens.space2),
+                  if (session.technique != null)
+                    GhostButton(
+                      label: l.trainingOther,
+                      onPressed: () => goFromGame(context, ref, place.exit),
+                    ),
                   GhostButton(
                     label: l.backToHome,
                     onPressed: () => goFromGame(context, ref, Routes.home),

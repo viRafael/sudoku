@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/daily_game_scope.dart';
@@ -10,8 +11,11 @@ import 'package:sudoku/presentation/screens/duel_page.dart';
 import 'package:sudoku/presentation/screens/duel_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
+import 'package:sudoku/presentation/screens/mode_game_scope.dart';
+import 'package:sudoku/presentation/screens/modes_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
 import 'package:sudoku/presentation/screens/stats_screen.dart';
+import 'package:sudoku/presentation/screens/training_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = createRouter();
@@ -68,6 +72,47 @@ GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
           ],
         ),
         GoRoute(
+          path: Routes.modes.substring(1),
+          builder: (context, state) => const ModesScreen(),
+          routes: [
+            GoRoute(
+              path: ':mode',
+              redirect: (context, state) =>
+                  Routes.mode(state.pathParameters) == null
+                  ? Routes.modes
+                  : null,
+              builder: (context, state) => const TrainingScreen(),
+              routes: [
+                GoRoute(
+                  path: 'learn/:technique',
+                  redirect: (context, state) =>
+                      _technique(state) == null ? Routes.modes : null,
+                  builder: (context, state) =>
+                      TechniqueScreen(technique: _technique(state)!),
+                ),
+                // Jogo e conclusão dividem a mesma partida, separada das
+                // outras.
+                ShellRoute(
+                  builder: (context, state, child) => ModeGameScope(
+                    mode: Routes.mode(state.pathParameters)!,
+                    child: child,
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'play',
+                      builder: (context, state) => const GameScreen(),
+                    ),
+                    GoRoute(
+                      path: 'done',
+                      builder: (context, state) => const CompletionScreen(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(
           path: Routes.daily.substring(1),
           builder: (context, state) => const DailyScreen(),
           routes: [
@@ -100,6 +145,9 @@ GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
     ),
   ],
 );
+
+HintTechnique? _technique(GoRouterState state) =>
+    HintTechnique.trainable.asNameMap()[state.pathParameters['technique']];
 
 String? _onlyDailyPuzzles(BuildContext context, GoRouterState state) =>
     Routes.dailyPuzzle(state.pathParameters) == null ? Routes.daily : null;

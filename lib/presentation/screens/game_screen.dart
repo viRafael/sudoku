@@ -121,7 +121,7 @@ class GameScreen extends ConsumerWidget {
                       onPressed: leave,
                     ),
                     title: _Title(
-                      level: difficultyLabel(context, session.difficulty),
+                      level: sessionLabel(context, session),
                       place: place,
                     ),
                     // As configurações pausam o jogo, o que o duelo não faz.
@@ -238,9 +238,11 @@ class GameScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: SudokuTokens.space2),
                                   GhostButton(
-                                    label: place.puzzle == null
-                                        ? l.backToHome
-                                        : l.backToCalendar,
+                                    label: place.puzzle != null
+                                        ? l.backToCalendar
+                                        : place.mode != null
+                                        ? l.back
+                                        : l.backToHome,
                                     onPressed: leave,
                                   ),
                                 ] else ...[
@@ -315,9 +317,10 @@ class _Title extends StatelessWidget {
     if (date == null) {
       return Semantics(
         header: true,
-        child: place.duelId == null
-            ? Text(level)
-            : FittedBox(fit: BoxFit.scaleDown, child: Text(l.duelLevel(level))),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(place.duelId == null ? level : l.duelLevel(level)),
+        ),
       );
     }
     return Semantics(

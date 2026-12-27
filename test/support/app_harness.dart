@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/app/app.dart';
+import 'package:sudoku/data/services/engine_mode_puzzles.dart';
 import 'package:sudoku/data/services/engine_puzzle_checker.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
@@ -55,6 +56,7 @@ class Harness {
   final dailyRepo = FakeDailyRepository();
   final dailySource = FakeDailySource();
   final today = FakeToday();
+  final modeRepo = FakeModeRepository();
   final duelRepo = FakeDuelRepository();
   final bootClock = FakeBootClock();
   final sharer = FakeTextSharer();
@@ -76,6 +78,8 @@ class Harness {
           dailyRepositoryProvider.overrideWithValue(dailyRepo),
           dailyPuzzleSourceProvider.overrideWithValue(dailySource),
           todayProvider.overrideWithValue(today),
+          modeRepositoryProvider.overrideWithValue(modeRepo),
+          modePuzzlesProvider.overrideWithValue(const EngineModePuzzles()),
           duelRepositoryProvider.overrideWithValue(duelRepo),
           puzzleCheckerProvider.overrideWithValue(
             const EnginePuzzleChecker(useIsolate: false),

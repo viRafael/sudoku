@@ -3,6 +3,7 @@ import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/board_delta.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 
 /// Estado completo de uma partida.
 ///
@@ -16,6 +17,7 @@ final class GameSession {
     required this.difficulty,
     required this.board,
     required List<int> solution,
+    this.technique,
     this.elapsed = Duration.zero,
     this.isPaused = false,
     this.mistakes = 0,
@@ -37,13 +39,19 @@ final class GameSession {
     required Difficulty difficulty,
     required List<int> givens,
     required List<int> solution,
+    HintTechnique? technique,
   }) => GameSession(
     difficulty: difficulty,
     board: Board.fromGivens(givens),
     solution: solution,
+    technique: technique,
   );
 
+  /// No treino, não diz nada: quem define a partida é a [technique].
   final Difficulty difficulty;
+
+  /// A técnica treinada, ou `null` fora do treino.
+  final HintTechnique? technique;
   final Board board;
 
   /// Solução única do puzzle (81 valores de 1 a 9).
@@ -212,6 +220,7 @@ final class GameSession {
     List<BoardDelta>? redoStack,
   }) => GameSession(
     difficulty: difficulty,
+    technique: technique,
     board: board ?? this.board,
     solution: solution,
     elapsed: elapsed ?? this.elapsed,
@@ -227,6 +236,7 @@ final class GameSession {
   bool operator ==(Object other) =>
       other is GameSession &&
       other.difficulty == difficulty &&
+      other.technique == technique &&
       other.board == board &&
       _listEquals(other.solution, solution) &&
       other.elapsed == elapsed &&
@@ -241,6 +251,7 @@ final class GameSession {
   @override
   int get hashCode => Object.hash(
     difficulty,
+    technique,
     board,
     Object.hashAll(solution),
     elapsed,

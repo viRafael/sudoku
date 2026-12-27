@@ -212,6 +212,9 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D155 | Um canal próprio lê os relógios e abre o envio de texto, sem biblioteca nova. Se o envio falhar, a mensagem é copiada | São duas chamadas simples do Android | `SystemChannel` |
 | D156 | Se as duas pessoas criarem revanche, vale a que já começou ou, se nenhuma começou, a de menor identificador. O código da revanche passa a dizer se ela já começou. Se as duas começaram, o app só avisa | Os dois celulares chegam à mesma escolha em qualquer ordem de leitura. Quem ficou com a própria envia o código dela | `DuelActions.receive`, `DuelRematch.started` |
 | D157 | O leitor de QR (`zxing-android-embedded`) entra no app oficial, sem esperar o teste no A34. A câmera só abre ao tocar em "Escanear"; sem ela, o código de texto continua. O QR é preto no branco e usa a máscara com menos falsos cantos. Substitui a D146 no que toca à câmera | Pedido do Rafael em 2026-12-27: velocidade antes de provas. Se a biblioteca falhar no aparelho, a troca por CameraX fica em `QrScanner.kt` | `QrScanner`, `ScanActivity`, `QrView` |
+| D158 | O treino usa uma lista pronta de tabuleiros para todas as técnicas, e não só para as raras. Cada partida troca os números e embaralha linhas e colunas | Abre na hora em qualquer celular, e a condição "não se resolve sem a técnica" é conferida por teste. São pelo menos 10 tabuleiros por técnica | `Trainer`, `tool/find_training.dart` |
+| D159 | "O único lugar de um número" é um treino só, no bloco, na linha ou na coluna | O texto da dica já é o mesmo, e nenhum tabuleiro achado precisa só da versão do bloco | `Trainer.familyOf` |
+| D160 | Trocar de técnica com um treino em andamento pede confirmação e substitui só o treino | Mesma regra do clássico (RF16) | `startModeGame` |
 
 ### Cobertura da PRD
 
@@ -239,6 +242,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | RF18 estatísticas | `GameStats`, `CompleteGame`, `StatsScreen` | `game_stats_test`, `file_stats_repository_test`, `stats_screen_test` |
 | RF19 desafio diário | `EngineDailySource`, `OpenDailyPuzzle`, `FileDailyRepository`, `DailyScreen` | `engine_daily_source_test`, `daily_date_test`, `file_daily_repository_test`, `daily_screen_test`, `check_dates.dart` |
 | RF20 duelo | `DuelActions`, `DuelCodec`, `DuelTimer`, `DuelScreen`, `DuelPage`, `DuelGameScope` | `duel_codec_test`, `duel_test`, `duel_screen_test`, `duel_files_test` |
+| RF21, RF22 modos e treino | `ModeRepository`, `ModeGameScope`, `Trainer`, `TrainingScreen` | `trainer_test`, `mode_repository_test`, `training_screen_test` |
 | RNF01–RNF04 sem anúncios, login, rede ou compras | dependências e manifesto | CI (sem `INTERNET`) e revisão do `pubspec.yaml` |
 | RNF05 desempenho | geração em `Isolate.run`, < 12 ms no PC | **não medido em aparelho** |
 | RNF06 tamanho | D71 | APK universal 50 MB; separados não medidos |

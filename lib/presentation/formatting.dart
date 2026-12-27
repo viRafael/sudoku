@@ -28,6 +28,13 @@ String difficultyLabel(BuildContext context, Difficulty d) {
   };
 }
 
+/// O que nomeia a partida: a técnica, no treino, ou o nível.
+String sessionLabel(BuildContext context, GameSession session) =>
+    switch (session.technique) {
+      final t? => AppLocalizations.of(context).hintTechnique(t.name),
+      null => difficultyLabel(context, session.difficulty),
+    };
+
 /// Descrição da célula para o leitor de tela: "Linha 1, coluna 3: 4".
 String describeCell(
   AppLocalizations l,

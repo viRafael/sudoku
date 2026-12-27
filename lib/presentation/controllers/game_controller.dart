@@ -558,7 +558,12 @@ class GameController extends Notifier<GameState?> {
       final place = ref.read(gamePlaceProvider);
       final done = CompleteGame(
         ref.read(gameRepositoryProvider),
-        place.duelId == null ? ref.read(statsRepositoryProvider) : null,
+        switch (place) {
+          GamePlace(duelId: _?) => null,
+          GamePlace(:final mode?) =>
+            ref.read(modeRepositoryProvider).statsOf(mode),
+          _ => ref.read(statsRepositoryProvider),
+        },
         mark: switch (place) {
           GamePlace(:final puzzle?) => (counted) => daily.complete(
             puzzle,

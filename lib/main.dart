@@ -11,6 +11,7 @@ import 'package:sudoku/app/providers.dart';
 import 'package:sudoku/data/repositories/file_daily_repository.dart';
 import 'package:sudoku/data/repositories/file_duel_repository.dart';
 import 'package:sudoku/data/repositories/file_game_repository.dart';
+import 'package:sudoku/data/repositories/file_mode_repository.dart';
 import 'package:sudoku/data/repositories/file_stats_repository.dart';
 import 'package:sudoku/data/repositories/prefs_settings_repository.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
@@ -54,6 +55,7 @@ Future<List<Override>> loadOverrides() async {
     stats: FileStatsRepository(documents),
     daily: FileDailyRepository(documents),
     duels: FileDuelRepository(documents),
+    modes: FileModeRepository(documents),
     settings: settings,
     saved: saved,
     wallpaperColor: wallpaperColor,

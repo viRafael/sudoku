@@ -207,15 +207,7 @@ HintMarks _marksFor(
       final index = open.step;
       final step = hint.steps[index ?? 0];
       if (index == null) return HintMarks(units: step.units);
-      return HintMarks(
-        units: step.units,
-        pattern: step.pattern,
-        candidates: hint.candidatesAt(index, session.board),
-        used: step.used.toSet(),
-        crossedOut: step.eliminated.toSet(),
-        lettered: letteredTechniques.contains(step.technique),
-        linked: step.technique == HintTechnique.xyChain,
-      );
+      return HintMarks.step(hint, index, session.board);
   }
 }
 

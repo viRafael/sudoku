@@ -1,5 +1,7 @@
 import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
+import 'package:sudoku/domain/entities/game_mode.dart';
+import 'package:sudoku/domain/entities/hint.dart';
 
 /// Caminhos das telas.
 abstract final class Routes {
@@ -10,6 +12,17 @@ abstract final class Routes {
   static const stats = '/stats';
   static const daily = '/daily';
   static const duels = '/duel';
+
+  static const modes = '/modes';
+
+  /// Tela de um modo à parte do clássico.
+  static GameMode? mode(Map<String, String> parameters) =>
+      GameMode.values.asNameMap()[parameters['mode']];
+  static String modePage(GameMode m) => '$modes/${m.name}';
+  static String modeGame(GameMode m) => '${modePage(m)}/play';
+  static String modeDone(GameMode m) => '${modePage(m)}/done';
+  static String learn(HintTechnique t) =>
+      '${modePage(GameMode.training)}/learn/${t.name}';
 
   /// Convite ou resultado do duelo [id].
   static String duelPage(String id) => '$duels/$id';

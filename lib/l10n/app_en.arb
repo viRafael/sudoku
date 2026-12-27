@@ -739,6 +739,39 @@
   "dailyRestarted": "The completed days couldn't be read, so the marks started over. Your games weren't affected.",
   "dailyUnavailable": "Couldn't read the completed days right now.",
   "backToCalendar": "Back to calendar",
+  "otherModes": "Other modes",
+  "modesHelp": "Each mode keeps its own game. The classic one does not change.",
+  "modeName": "{mode, select, training{Technique practice} other{}}",
+  "@modeName": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "modeAbout": "{mode, select, training{Pick a technique and solve a board that needs it.} other{}}",
+  "@modeAbout": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "trainingHelp": "From simplest to hardest. All of them are open.",
+  "trainingAbout": "{technique, select, hiddenSingleBox{Look for a number missing from a box, row or column. If the same number elsewhere blocks every empty cell but one, it goes there.} nakedSingle{Take an empty cell and rule out the numbers already in its row, column and box. If only one is left, that is it.} pointing{Inside a box, a number sometimes fits only in cells of one row or column. It will be in one of them, so it leaves the rest of that row or column.} claiming{Along a row or column, a number sometimes fits only in cells of one box. It will be in one of them, so it leaves the rest of the box.} nakedPair{Two cells in the same row, column or box take only the same two numbers. Both stay there, so they leave the other cells.} xWing{In two rows, a number fits only two cells, and they share the same two columns. It takes one cell in each column, so it leaves the rest of them. Rows and columns can be swapped.} hiddenPair{Two numbers fit only the same two cells of a row, column or box. Those cells belong to them, and their other candidates go away.} nakedTriple{Three cells in the same row, column or box share only three possible numbers. All three stay there, so they leave the other cells.} swordfish{It is the X-Wing with three rows and three columns. In three rows, a number fits only the same three columns, so it leaves the rest of them. Rows and columns can be swapped.} hiddenTriple{Three numbers fit only the same three cells of a row, column or box. Those cells belong to them, and their other candidates go away.} skyscraper{In two rows, a number fits only two cells, and one end of each row shares a column. At least one of the other two ends has the number, so it leaves the cells that see both. Rows and columns can be swapped.} twoStringKite{A row and a column each have only two places for a number, and they meet in a box. At least one of the outer ends has the number, so it leaves the cells that see both.} xyWing{A cell with two candidates, A and B, sees two others: one with A and C, one with B and C. One of those two will be C, so C leaves the cells that see both.} xyzWing{A cell with three candidates sees two others, each with two of them. One number appears in all three cells and goes in one of them, so it leaves the cells that see all three.} wWing{Two cells that do not see each other have the same two candidates. One of them has only two places in some row, column or box, and each place sees one of the cells. So one cell takes the other candidate, which leaves the cells that see both.} uniqueRectangle{Four cells form a rectangle across two boxes, and three of them take only the same two numbers. If the fourth took one of them too, there would be two solutions. So it rules out both.} xyChain{It is a trail of cells with two candidates, each sharing a number with the next. One of the ends has the number both share, so it leaves the cells that see both.} other{}}",
+  "@trainingAbout": {
+    "placeholders": {
+      "technique": {
+        "type": "String"
+      }
+    }
+  },
+  "trainingExample": "Example",
+  "trainingExampleBoard": "Example board",
+  "trainingStart": "Practice",
+  "trainingNote": "The board starts close to the technique. Hints work as usual, and practice does not count in your stats.",
+  "trainingAnother": "Another board",
+  "trainingOther": "Pick another technique",
   "duel": "Duel",
   "duelIntro": "You both play the same board. The shortest time wins.",
   "duelCreate": "Create an invite",

@@ -21,7 +21,15 @@ enum HintTechnique {
   wWing,
   uniqueRectangle,
   xyChain,
-  contradiction,
+  contradiction;
+
+  /// Técnicas que dá para treinar, da mais simples à mais difícil. Ver o
+  /// único lugar de um número é uma só, no bloco, na linha ou na coluna; a
+  /// contradição é tentativa e erro.
+  static final List<HintTechnique> trainable = List.unmodifiable([
+    for (final t in values)
+      if (t != hiddenSingleLine && t != contradiction) t,
+  ]);
 }
 
 /// Um candidato: um número que ainda pode ficar numa célula.

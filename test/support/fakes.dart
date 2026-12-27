@@ -5,12 +5,14 @@ import 'package:sudoku/domain/entities/daily_progress.dart';
 import 'package:sudoku/domain/entities/daily_puzzle.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/duel.dart';
+import 'package:sudoku/domain/entities/game_mode.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/daily_repository.dart';
 import 'package:sudoku/domain/repositories/duel_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
+import 'package:sudoku/domain/repositories/mode_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
 import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/domain/services/boot_clock.dart';
@@ -140,6 +142,18 @@ class FakeStatsRepository implements StatsRepository {
     stored = change(stored);
     return const Ok(null);
   }
+}
+
+class FakeModeRepository implements ModeRepository {
+  final Map<GameMode, FakeGameRepository> games = {
+    for (final m in GameMode.values) m: FakeGameRepository(),
+  };
+
+  @override
+  FakeGameRepository gameOf(GameMode mode) => games[mode]!;
+
+  @override
+  FakeStatsRepository? statsOf(GameMode mode) => null;
 }
 
 class FakeDailyRepository implements DailyRepository {

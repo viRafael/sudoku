@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 import 'package:sudoku/domain/entities/daily_puzzle.dart';
+import 'package:sudoku/domain/entities/game_mode.dart';
 import 'package:sudoku/domain/entities/game_rules.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/services/clock.dart';
+import 'package:sudoku/domain/services/puzzle_generator.dart';
 import 'package:sudoku/presentation/controllers/daily_providers.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
+import 'package:sudoku/presentation/controllers/mode_providers.dart';
 import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/di.dart';
 import 'package:sudoku/presentation/routes.dart';
@@ -20,8 +23,10 @@ class GamePlace {
   const new({
     required this.exit,
     required this.done,
+    this.play = Routes.game,
     this.puzzle,
     this.duelId,
+    this.mode,
     this.rules = GameRules.normal,
     this.startsRunning = true,
   });
@@ -29,15 +34,28 @@ class GamePlace {
   new daily(DailyPuzzle this.puzzle)
     : exit = Routes.daily,
       done = Routes.dailyDone(puzzle),
+      play = Routes.dailyGame(puzzle),
       duelId = null,
+      mode = null,
       rules = GameRules.normal,
       startsRunning = true;
 
   new duel(String this.duelId)
     : exit = Routes.home,
       done = Routes.duelPage(duelId),
+      play = Routes.duelGame(duelId),
       puzzle = null,
+      mode = null,
       rules = GameRules.duel,
+      startsRunning = true;
+
+  new mode(GameMode this.mode)
+    : exit = Routes.modePage(mode),
+      done = Routes.modeDone(mode),
+      play = Routes.modeGame(mode),
+      puzzle = null,
+      duelId = null,
+      rules = GameRules.normal,
       startsRunning = true;
 
   /// A partida normal, aberta pela tela inicial.
@@ -50,6 +68,9 @@ class GamePlace {
   /// Caminho da tela a que "voltar" leva.
   final String exit;
 
+  /// Caminho da tela de jogo.
+  final String play;
+
   /// Caminho da tela de conclusão.
   final String done;
 
@@ -58,6 +79,9 @@ class GamePlace {
 
   /// Identificador do duelo, ou `null` fora dele.
   final String? duelId;
+
+  /// O modo à parte, ou `null` no clássico, no diário e no duelo.
+  final GameMode? mode;
   final GameRules rules;
 
   /// O tempo corre assim que a partida abre. A normal é lida junto com o app e
@@ -79,24 +103,27 @@ Settings _gameSettings(Ref ref) {
 }
 
 /// Vai da partida, ou da conclusão dela, para [path]. No desafio diário, o
-/// calendário volta com o que acabou de mudar.
+/// calendário volta com o que acabou de mudar, e a tela de um modo também.
 void goFromGame(BuildContext context, WidgetRef ref, String path) {
-  if (ref.read(gamePlaceProvider).puzzle != null) {
+  final place = ref.read(gamePlaceProvider);
+  if (place.puzzle != null) {
     ref
       ..invalidate(dailyProgressProvider)
       ..invalidate(dailySavedProvider);
   }
+  if (place.mode case final mode?) ref.invalidate(modeSavedProvider(mode));
   context.go(path);
 }
 
 /// Uma partida separada da normal: controlador, estado e arquivo próprios. O
 /// resto (configurações, estatísticas) continua o do app. Com [clock], o tempo
-/// também é outro.
+/// também é outro; com [generator], a próxima partida sai dele.
 List<Override> isolatedGame({
   required GamePlace place,
   required GameRepository games,
   required GameSession session,
   Clock? clock,
+  PuzzleGenerator? generator,
 }) => [
   gamePlaceProvider.overrideWithValue(place),
   gameRepositoryProvider.overrideWithValue(games),
@@ -104,6 +131,7 @@ List<Override> isolatedGame({
   gameSettingsProvider.overrideWith(_gameSettings),
   gameControllerProvider.overrideWith(GameController.new),
   if (clock != null) clockProvider.overrideWithValue(clock),
+  if (generator != null) puzzleGeneratorProvider.overrideWithValue(generator),
 ];
 
 /// Abre [session] como partida separada para as telas em [child], já correndo.
@@ -115,6 +143,7 @@ class GameScope extends StatefulWidget {
     required this.session,
     required this.child,
     this.clock,
+    this.generator,
     super.key,
   });
 
@@ -122,6 +151,7 @@ class GameScope extends StatefulWidget {
   final GameRepository games;
   final GameSession session;
   final Clock? clock;
+  final PuzzleGenerator? generator;
   final Widget child;
 
   @override
@@ -136,6 +166,7 @@ class _GameScopeState extends State<GameScope> {
       games: widget.games,
       session: widget.session,
       clock: widget.clock,
+      generator: widget.generator,
     ),
   );
 
