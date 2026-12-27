@@ -352,6 +352,27 @@ void main() {
       await counted(ana, 0, 1);
     });
 
+    test('a revanche não troca um resultado já recebido', () async {
+      final id = await invited();
+      await ana.play(id, 100);
+      await bruno.play(id, 90);
+      await bruno.accept(await ana.report(id));
+      final other = DuelRematch(
+        '00000000000000ff',
+        level: Difficulty.hard,
+        givens: puzzleGivens,
+        previous: DuelReport(
+          id,
+          fromHost: true,
+          result: const DuelResult(time: Duration(seconds: 1)),
+        ),
+      );
+      await bruno.accept(DuelCodec.encode(other));
+      expect((await bruno.duel(id)).theirs!.time.inSeconds, 100);
+      expect((await bruno.duel(id)).outcome, DuelOutcome.won);
+      await counted(bruno, 1, 0);
+    });
+
     test('resultado que chega antes de jogar espera', () async {
       final id = await invited();
       await bruno.play(id, 90);
@@ -388,6 +409,34 @@ void main() {
             .refuse(report),
         CodeRefusal.unknownDuel,
       );
+    });
+
+    test('tabuleiros que só o resolvedor recusa', () async {
+      final many = List.of(puzzleGivens)..fillRange(0, 27, 0);
+      final none = List.of(puzzleGivens)..[2] = 1;
+      // Uma busca maior que o limite de passos.
+      final hard = [
+        for (final c
+            in '.....5.8....6.1.43..........1.5........1.6...'
+                    '3.......553.....61........4.........'
+                .split(''))
+          int.tryParse(c) ?? 0,
+      ];
+      for (final givens in [many, none, hard]) {
+        expect(DuelCodec.looksPlayable(givens), isTrue);
+        final invite = DuelInvite(
+          '00000000000000ff',
+          level: Difficulty.easy,
+          givens: givens,
+        );
+        final watch = Stopwatch()..start();
+        expect(
+          await ana.refuse(DuelCodec.encode(invite)),
+          CodeRefusal.badPuzzle,
+        );
+        expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+      }
+      expect(ana.duelsFile.existsSync(), isFalse);
     });
 
     test('cada motivo tem a sua resposta e nada é gravado', () async {

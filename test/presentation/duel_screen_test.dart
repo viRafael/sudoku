@@ -202,7 +202,7 @@ void main() {
         ],
       );
       final invite = _inviteText();
-      final two = List.of(puzzleGivens)..fillRange(0, 40, 0);
+      final two = List.of(puzzleGivens)..fillRange(0, 27, 0);
       String report(String id, int seconds) => DuelCodec.encode(
         DuelReport(id, fromHost: false, result: _result(seconds)),
       );
