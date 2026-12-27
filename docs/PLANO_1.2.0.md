@@ -1,6 +1,7 @@
 # Plano da v1.2.0: estatísticas, desafio diário e duelo
 
-2026-12-26 · Proposta para aprovação. Nada do app foi alterado.
+2026-12-26 · **Aprovado**, com as decisões da seção 9 e os ajustes do Rafael já
+incorporados ao texto.
 
 Como ler as marcas:
 
@@ -19,7 +20,7 @@ Como ler as marcas:
 7. O tempo do duelo vem do relógio do Android que conta desde a inicialização. Só um reinício obriga a usar a hora do celular.
 8. Leitura de QR com ZXing, sem ML Kit, que envia dados de uso ao Google.
 9. Bibliotecas novas: três. Permissão nova: só `CAMERA`, com câmera opcional.
-10. São 14 etapas pequenas, e 6 perguntas esperam sua resposta (seção 9).
+10. São 15 etapas pequenas. O duelo começa pelo teste da biblioteca de QR e para para revisão antes da câmera.
 
 ## 2. O que muda no código
 
@@ -68,7 +69,7 @@ Como ler as marcas:
 
 | Arquivo | Mudança |
 |---|---|
-| `di.dart`, `app/providers.dart`, `main.dart` | Provedores novos. O diário e o duelo só são lidos ao abrir essas telas; um duelo em andamento é lido na abertura |
+| `di.dart`, `app/providers.dart`, `main.dart` | Provedores novos. O diário e o duelo só são lidos ao abrir essas telas; o cartão de um duelo em andamento é lido depois do primeiro quadro |
 | `controllers/game_controller.dart` | Obedece a `GameRules`: sem pausa, sem dica |
 | `controllers/{stats,daily,duel}_controller.dart` (novos) | Estado de cada tela |
 | `app/router.dart` | Rotas novas. Diário e duelo ficam num `ShellRoute` com escopo próprio |
@@ -96,7 +97,7 @@ Como ler as marcas:
 | `saved_game.json` | Partida normal, igual a hoje | igual a hoje |
 | `daily/2026-12-27-hard.json` | Partida do diário em andamento, no mesmo formato | 1 a 6 KB **[S]** |
 | `daily.json` | Dias concluídos | cerca de 16 bytes por dia; 6 KB por ano |
-| `stats.json` | Totais | menos de 1 KB |
+| `stats.json` | Totais | cerca de 1 KB |
 | `duels.json` | Duelos e identificadores já usados | cerca de 300 bytes por duelo |
 | `duel_game.json` | Tabuleiro do duelo em andamento, no mesmo formato | 1 a 6 KB **[S]** |
 
@@ -108,12 +109,13 @@ Todos ficam fora do backup, porque `data_extraction_rules.xml` exclui a pasta in
 {
   "schemaVersion": 1,
   "levels": {"hard": {"done": 12, "timed": 9, "sumMs": 8100000, "bestMs": 612000}},
-  "duels": {"won": 3, "lost": 2, "bestMs": {"hard": 754000}},
-  "last": ["p:9f3a01c2", "d:3a9107c45e22b86d"]
+  "recent": ["530070000600195000…"]
 }
 ```
 
-`last` guarda as 8 últimas partidas registradas. Se o app morrer entre registrar e apagar o salvamento, a mesma partida não conta duas vezes. A identificação sai das pistas, então o arquivo da partida não precisa de campo novo.
+`done` conta todas as partidas concluídas. `timed`, `sumMs` e `bestMs` só olham as que não tiveram dica. O desafio diário soma no nível dele. Os totais de duelos entram na etapa 11, num campo opcional, sem mudar a versão.
+
+`recent` guarda as pistas das 8 últimas partidas registradas. Se o app morrer entre registrar e apagar o salvamento, a mesma partida não conta duas vezes, e o arquivo da partida não precisa de campo novo.
 
 `daily.json` (cada nível é um bit; 5 = Fácil e Difícil):
 
@@ -160,7 +162,7 @@ Um código é `SUDOKU:` seguido de letras maiúsculas e dígitos (Base32). Não 
 | Resultado **[T]** | 18 | 36 | versão 2, 25×25 |
 | Revanche (calculado) | 61 | 105 | versão 5, 37×37 |
 
-A versão do QR vem da tabela de capacidade do padrão. Falta ler um QR real num aparelho **[S]**, etapa 8.
+A versão do QR vem da tabela de capacidade do padrão. Falta ler um QR real num aparelho **[S]**, etapa 7.
 
 Exemplo de convite, gerado pelo protótipo:
 
@@ -175,7 +177,9 @@ Exemplo de resultado (12:34, 2 erros):
 SUDOKU:CI5JCB6ELYRLQ3IAALZAEACMDCIB6
 ```
 
-A solução não viaja: o app a calcula ao validar. A ordem da validação é: achar o código no texto, conferir o CRC, a versão, o tamanho, o nível, as pistas (17 a 80, sem repetição) e a solução única, com limite de passos e em Isolate.
+O texto colado não é confiável. Antes de qualquer outra coisa, o app recusa um texto com mais de 2.000 caracteres e um código com mais de 200. A mensagem de convite tem menos de 300, então sobra espaço para o que o app de mensagem acrescentar.
+
+A solução não viaja: o app a calcula ao validar. A ordem da validação é: limitar o tamanho, achar o código no texto, conferir o CRC, a versão, o tamanho, o nível, as pistas (17 a 80, sem repetição) e a solução única, com limite de passos e em Isolate.
 
 | Problema | Mensagem |
 |---|---|
@@ -202,7 +206,7 @@ A solução não viaja: o app a calcula ao validar. A ordem da validação é: a
 └──────────────────────────────┘
 ```
 
-Jogar continua a um toque. Com fonte grande, os dois botões se empilham. Um duelo em andamento aparece num segundo cartão: "Duelo em andamento · o tempo está correndo".
+Os quatro níveis continuam a um toque. Cada botão entra junto com o seu modo, para nenhum levar a uma tela vazia. Com fonte grande, os dois botões se empilham. Um duelo em andamento aparece num segundo cartão: "Duelo em andamento · o tempo está correndo".
 
 ### Estatísticas
 
@@ -260,7 +264,9 @@ Caminho: Início > Desafio diário > nível > jogo > conclusão. O título do jo
 │ [Escanear]  [Colar código]   │   │ tocam em Pronto juntos.      │
 │                              │   │ [Enviar código]  [Copiar]    │
 │ Aguardando resultado         │   │ Dicas e pausa não valem.     │
-│ Difícil · 12:34            > │   │ Só há uma tentativa.         │
+│ Difícil · 12:34            > │   │ Só há uma tentativa. O duelo │
+│                              │   │ termina sozinho 24 horas     │
+│                              │   │ depois do início.            │
 │                              │   │ [        Pronto        ]     │
 └──────────────────────────────┘   └──────────────────────────────┘
 ```
@@ -321,6 +327,8 @@ O teste mostrou um cuidado: sair da rota descarta o controlador e a gravação p
 
 **Recomendo B.** A semente sai de data × 4 + nível. Um teste compara tabuleiros fixos: se o motor mudar, ele falha, e a mudança vira escolha consciente. Isso atende à sua regra, que fala da mesma versão. O diário já aberto não muda, porque o tabuleiro está salvo.
 
+**Nenhum sorteio do diário usa o `Random` do Dart.** Hoje `EnginePuzzleGenerator.drawProfile` sorteia se o Difícil terá teto de 3,8 **[C]**. No diário, esse sorteio e qualquer outro saem do mesmo gerador estável, a partir da mesma semente. Os tabuleiros de referência incluem datas de Difícil com e sem teto.
+
 **[T]** Em 1.000 sementes seguidas por nível, todos os tabuleiros saíram diferentes e nenhuma geração falhou. O pior precisou de 134 tentativas.
 
 O diário limita por tentativas, nunca por tempo. O limite de 10 s de hoje (`generateWithin`) daria erro só nos celulares lentos. Como uma data ruim falharia sempre, a etapa 5 gera todas as datas até 2035.
@@ -332,6 +340,7 @@ O diário limita por tentativas, nunca por tempo. O limite de 10 s de hoje (`gen
 - A tela confere a data ao abrir e quando o app volta.
 - Mudar a data só dá acesso a outro dia. Nada é apagado, e um dia concluído continua concluído.
 - Cada dia e nível tem seu arquivo, então o diário de hoje não apaga o de ontem.
+- Dias passados podem ser jogados, a partir do mês do lançamento.
 - As contas do calendário usam datas UTC, para o horário de verão não pular nem repetir um dia.
 
 ### 5.4 Tempo do duelo
@@ -348,6 +357,8 @@ O diário limita por tentativas, nunca por tempo. O limite de 10 s de hoje (`gen
 2. Tempo = relógio atual − início, enquanto o número de inicializações for o mesmo.
 3. A cada gravação da partida, o app guarda o último tempo conhecido.
 4. Se o aparelho reiniciou, o tempo é o último conhecido mais a diferença da hora do celular, nunca negativa. O resultado leva a marca "tempo aproximado".
+
+**Limite de 24 horas.** Quando o tempo do duelo chega a 24 horas, ele encerra como desistência. A conta usa o mesmo relógio, então vale com o app fechado: a mudança aparece na próxima abertura, e a derrota é registrada uma vez só. O convite avisa.
 
 Hora alterada **e** reinício no mesmo duelo podem dar um tempo errado. Aceito, porque trapaça está fora do escopo.
 
@@ -376,6 +387,7 @@ São duas mensagens por rodada. Sem revanche, Ana envia só o resultado dela. Ca
 | Caso | O que acontece |
 |---|---|
 | Mesmo tempo em segundos | "Empate". Não conta vitória nem derrota |
+| Duelo abandonado | Encerra como desistência 24 horas depois do início, mesmo com o app fechado |
 | Os dois desistem | "Ninguém terminou". Cada um registra a própria derrota |
 | Convite repetido, não jogado | Abre a tela "Pronto" |
 | Convite repetido, em andamento | Volta ao duelo, com o tempo correndo |
@@ -409,18 +421,22 @@ Se o arquivo estiver ilegível, ele é renomeado para `stats.unreadable.json`. A
 | **`zxing-android-embedded` 4.3.0 + ZXing `core`** | 152 KB + 608 KB | Só `CAMERA`, com a câmera já opcional. Sem versão nova desde outubro de 2021 |
 | CameraX + ZXing `core`, código nosso | cerca de 2,5 MB | Mantido pelo Google, mas exige mais Kotlin |
 
-**Recomendo `zxing-android-embedded`**, atrás da interface `QrScanner`. O risco é a idade dela. Por isso a etapa 8 começa com um teste no A34 e no emulador. Se falhar, troco por CameraX + ZXing, e o resto do duelo não muda. O código de texto funciona sem câmera em qualquer caso.
+**Recomendo `zxing-android-embedded`**, atrás da interface `QrScanner`. O risco é a idade dela. Por isso o duelo começa por um teste curto no A34, inclusive com o layout de tela cheia (*edge-to-edge*) do Android atual. Se ela falhar ou exigir remendos, troco por CameraX + ZXing sem insistir, e o resto do duelo não muda. O código de texto funciona sem câmera em qualquer caso.
 
-### 5.10 Relógio e envio de texto
+As imagens da câmera nunca são salvas nem saem do aparelho: cada quadro é lido na memória e descartado.
+
+### 5.10 Relógio, envio de texto e abertura do app
 
 Um canal pequeno em `MainActivity.kt` faz as duas coisas. A alternativa para enviar, `share_plus`, traria várias dependências para abrir uma tela que o Android já tem. Copiar e colar usam `Clipboard`, do próprio Flutter.
 
-### 5.11 Regras suas que merecem atenção
+Diário e duelo em andamento não podem atrasar a abertura. A tela inicial aparece primeiro, e o cartão do duelo é lido depois do primeiro quadro. As estatísticas só são lidas quando a tela delas abre. O tempo de abertura no A34 é medido antes da etapa 4 e depois das etapas 6 e 12 (`adb shell am start -W`, 20 aberturas a frio, mediana).
 
-1. **Chutar compensa no duelo.** O aviso de erro está sempre ligado e errar não custa tempo. Testar números até acertar pode vencer quem raciocina. Veja a pergunta 5.
-2. **Um "melhor tempo" único nos duelos mistura níveis.** O Fácil sempre ganharia. Proponho um por nível, mostrando só os níveis já jogados.
+### 5.11 Regras que mereceram atenção
+
+1. **Chutar compensa no duelo.** O aviso de erro está sempre ligado e errar não custa tempo. Testar números até acertar pode vencer quem raciocina. Decidido: errar não soma tempo, e os erros aparecem ao lado do resultado.
+2. **Um "melhor tempo" único nos duelos mistura níveis.** O Fácil sempre ganharia. Decidido: um por nível, só dos níveis já jogados.
 3. **Vitórias e derrotas dependem da troca dos dois resultados.** Com uma leitura só, um dos celulares não registra. Não há como evitar sem rede.
-4. **Dicas ilimitadas distorcem os tempos.** Uma partida resolvida só com dicas bateria o recorde. Veja a pergunta 1.
+4. **Dicas ilimitadas distorcem os tempos.** Uma partida resolvida só com dicas bateria o recorde. Decidido: ela conta como concluída, mas fica fora do melhor tempo e da média.
 
 Nenhuma regra conflita com os princípios.
 
@@ -436,7 +452,9 @@ Nenhuma regra conflita com os princípios.
 | Virada do dia | `Today` falso: meia-noite, troca de fuso, data para trás, horário de verão, 29 de fevereiro |
 | Tempo do duelo errado | `BootClock` falso para cada caso; no emulador, matar o app, mudar a hora e reiniciar |
 | Código malformado trava o app | Milhares de códigos aleatórios, cortados e alterados; os tabuleiros difíceis do protótipo com limite de 1 s no A34 |
-| Leitor antigo falha no Android novo | Teste no A34 e no emulador, no início da etapa 8 |
+| Leitor antigo falha no Android novo | Teste curto no A34, com tela cheia, antes do resto do duelo |
+| Abertura mais lenta | Medição no A34 antes e depois do diário e do duelo |
+| Texto colado enorme | Texto de 10 MB recusado pelo tamanho, sem travar |
 | QR ruim de ler | A34 com outro celular: brilho baixo e tema escuro |
 | Permissão a mais | Lista fechada em `check_official.py`, com um teste que reprova um pacote alterado |
 | Aparelho sem câmera | `aapt` confere a câmera opcional; emulador sem câmera mostra só "Colar código" |
@@ -484,23 +502,28 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 
 ### Bloco C: duelo
 
-**7. Códigos e validação.** Codec e limite no resolvedor.
+A ordem deixa a câmera por último: primeiro o teste da biblioteca, depois o duelo inteiro com código de texto, **parada para revisão** e só então o QR no app.
+
+**7. Teste curto da biblioteca de QR.** Um app descartável, com ID próprio, no A34.
+- [ ] Lê um convite e uma revanche da tela de outro celular, em modo avião.
+- [ ] A tela da câmera fica certa com o layout de tela cheia do Android atual.
+- [ ] Se falhar ou exigir remendos, a escolha passa a ser CameraX + ZXing.
+
+**8. Códigos e validação.** Codec e limite no resolvedor.
 - [ ] Ida e volta de 1.000 tabuleiros por nível.
+- [ ] Um texto acima do limite é recusado antes de ser processado.
 - [ ] Nenhum código malformado lança exceção ou passa de 1 s no A34.
 - [ ] Um código de versão mais nova mostra a mensagem própria.
-
-**8. QR e câmera.** Começa pelo teste da biblioteca.
-- [ ] O A34 lê o convite e a revanche na tela de outro celular, em modo avião.
-- [ ] A permissão só aparece ao tocar em "Escanear"; negar leva ao código de texto.
-- [ ] O pacote tem só as permissões previstas. O aumento do APK é medido e informado.
 
 **9. Relógio do duelo.**
 - [ ] App morto por 1 minuto: diferença de até 1 s.
 - [ ] Hora alterada em 1 hora: o tempo não muda.
 - [ ] Reinício: tempo coerente e marcado como aproximado.
+- [ ] 24 horas depois do início, com o app fechado, o duelo abre encerrado como desistência, contada uma vez.
 
 **10. Convite, contagem e partida.**
 - [ ] Sem pausa e sem dica; o aviso de erro fica ligado e a configuração pessoal não muda.
+- [ ] O convite avisa do limite de 24 horas.
 - [ ] Fechar o app na contagem consome a tentativa; repetir o convite não abre outra.
 - [ ] As partidas normal e diária ficam idênticas depois de um duelo.
 
@@ -509,10 +532,19 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 - [ ] Ler o mesmo resultado duas vezes conta uma vez.
 
 **12. Revanche e placar.**
-- [ ] Três rodadas no mesmo lugar, com duas leituras por rodada depois do primeiro convite.
 - [ ] Três rodadas a distância, com duas mensagens por rodada depois do primeiro convite.
+- [ ] A abertura do app não ficou mais lenta que na medida anterior ao diário.
 
-**13. Fechamento.** Privacidade, textos da loja, capturas, atualização e roteiro no A34.
+**Parada para revisão do Rafael.**
+
+**13. QR e câmera no app.**
+- [ ] O A34 lê o convite e a revanche na tela de outro celular, em modo avião.
+- [ ] Três rodadas no mesmo lugar, com duas leituras por rodada depois do primeiro convite.
+- [ ] A permissão só aparece ao tocar em "Escanear"; negar leva ao código de texto.
+- [ ] O pacote tem só as permissões previstas. O aumento do APK é medido e informado.
+- [ ] A política de privacidade diz, em português e inglês: "A câmera só é usada para ler o QR code do duelo, quando você toca em Escanear. As imagens nunca são salvas nem saem do aparelho."
+
+**14. Fechamento.** Privacidade, textos da loja, capturas, atualização e roteiro no A34.
 - [ ] Atualizar da v1.1.0 mantém a partida e as configurações.
 - [ ] A política de privacidade explica a câmera, as estatísticas e os códigos.
 - [ ] Você aprova o teste no A34. Tag e push só quando você pedir.
@@ -523,19 +555,19 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 |---|---|---|---|---|
 | `qr` 4.0.1 (Dart) | Montar o QR; o desenho é nosso | BSD-3-Clause | pequeno, não medido **[S]** | nenhuma, é Dart puro |
 | `zxing-android-embedded` 4.3.0 | Tela da câmera | Apache-2.0 | 152 KB | `CAMERA` |
-| ZXing `core` (3.5.3 medida; a versão final sai da etapa 8) | Ler o QR | Apache-2.0 | 608 KB | nenhuma **[S]**, é um `.jar` sem manifesto |
+| ZXing `core` (3.5.3 medida; a versão final sai da etapa 7) | Ler o QR | Apache-2.0 | 608 KB | nenhuma **[S]**, é um `.jar` sem manifesto |
 
-São tamanhos dos arquivos publicados. O aumento real do APK deve ficar abaixo de 1 MB **[S]** e será medido na etapa 8. As dependências da `qr` já estão no app (`meta`). As duas bibliotecas de Android precisam ser incluídas à mão na tela de licenças, porque o Flutter só lista pacotes Dart **[S]**.
+São tamanhos dos arquivos publicados. O aumento real do APK deve ficar abaixo de 1 MB **[S]** e será medido na etapa 13. As dependências da `qr` já estão no app (`meta`). As duas bibliotecas de Android precisam ser incluídas à mão na tela de licenças, porque o Flutter só lista pacotes Dart **[S]**.
 
-A `INTERNET` continua removida no manifesto principal **[C]**. O `required="false"` foi lido no manifesto da biblioteca, no ramo principal dela; a etapa 8 confere no APK pronto.
+A `INTERNET` continua removida no manifesto principal **[C]**. O `required="false"` foi lido no manifesto da biblioteca, no ramo principal dela; a etapa 13 confere no APK pronto.
 
 Fontes: [ML Kit, dados coletados](https://developers.google.com/ml-kit/android-data-disclosure) · [ML Kit, termos](https://developers.google.com/ml-kit/terms) · [SystemClock](https://developer.android.com/reference/android/os/SystemClock) · [BOOT_COUNT](https://developer.android.com/reference/android/provider/Settings.Global) · [câmera opcional](https://developer.android.com/guide/topics/manifest/uses-feature-element) · [zxing-android-embedded](https://github.com/journeyapps/zxing-android-embedded) · [qr](https://pub.dev/packages/qr) · [mobile_scanner](https://pub.dev/packages/mobile_scanner)
 
-## 9. Perguntas para você
+## 9. Decisões do Rafael (2026-12-26)
 
-1. **Partidas com dica entram nos tempos?** Recomendo que contem como concluídas, mas fiquem fora do melhor tempo e da média.
-2. **O desafio diário soma nas estatísticas do nível?** Recomendo que sim: é uma partida daquele nível.
-3. **Dá para jogar dias passados?** Recomendo que sim, a partir do mês do lançamento. Sem isso, um dia perdido fica perdido, o que já é uma forma de cobrança.
-4. **O melhor tempo dos duelos pode ser por nível?** Recomendo que sim, pelo motivo da seção 5.11.
-5. **Errar no duelo continua sem custo?** Recomendo manter sua regra na v1.2.0, com os erros ao lado do tempo. Se chutar virar problema, a alternativa é somar 10 s por erro.
-6. **O início pode ganhar dois botões e um ícone?** Recomendo que sim, como no desenho. A alternativa é pôr as estatísticas dentro das configurações e deixar só os dois botões.
+1. Partida com dica conta como concluída, mas fica fora do melhor tempo e da média.
+2. O desafio diário soma nas estatísticas do nível.
+3. Dias passados podem ser jogados, a partir do mês do lançamento.
+4. Melhor tempo de duelo por nível, só dos níveis já jogados.
+5. Erro no duelo não soma tempo. Aparece ao lado do resultado.
+6. Início com dois botões e um ícone. Os quatro níveis continuam a um toque.

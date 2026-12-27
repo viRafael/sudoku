@@ -178,6 +178,14 @@ Seis avaliações independentes, cada uma com um perfil (usuário novo, jogador 
 | D128 | Grupo "Sobre" no fim das configurações, com as licenças das bibliotecas na página pronta do Flutter (`showLicensePage`) | As licenças BSD e MIT pedem o aviso junto do app; a lista do Flutter se atualiza sozinha com as dependências | `SettingsScreen` |
 | D129 | Material da Play Store em `docs/loja`: textos, política de privacidade, imagens, regras do Google com links e lista do que falta. As imagens saem de `tool/store/build.sh`, com as telas de verdade. O ícone de 512 usa a Roboto do Flutter; o do app usa a Noto Sans | Revisar tudo antes de criar a conta, e regerar quando uma tela mudar | `docs/loja`, `tool/store` |
 
+## v1.2.0
+
+O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.2.0.md).
+
+| # | Decisão | Motivo | Onde |
+|---|---|---|---|
+| D130 | Estatísticas, desafio diário e duelo entram no escopo. Rede, contas, ranking, sequências de dias e notificações continuam fora. Revê a parte da D92 que recusava estatísticas | Pedido na pesquisa com jogadores; os princípios do PRD continuam valendo | `PRD.md`, RF18 a RF20 e RNF12 |
+
 ### Cobertura da PRD
 
 | Requisito | Onde | Verificado por |

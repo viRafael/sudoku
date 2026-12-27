@@ -193,7 +193,7 @@ O [PRD](docs/PRD.md) define o app como um Sudoku simples, offline e sem
 distrações. Por isso, estas propostas não entram sem antes mudar o PRD:
 
 - anúncios, login, analytics, compras ou qualquer acesso à rede;
-- pontuação, estatísticas, conquistas ou rankings;
+- pontuação, conquistas, rankings, sequências de dias ou notificações;
 - tutorial ou telas intermediárias;
 - ocultar o tabuleiro na pausa (o PRD pede o tabuleiro esmaecido).
 

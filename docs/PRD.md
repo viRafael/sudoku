@@ -15,7 +15,7 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 ## Escopo
 
 **Entra na v1**
-- Um único modo: Sudoku clássico 9×9
+- Um único tipo de tabuleiro: Sudoku clássico 9×9
 - Quatro níveis: Fácil, Médio, Difícil e Especialista
 - Lápis e borracha para anotações
 - Dicas sem limite de uso
@@ -29,13 +29,17 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 - Tema claro e escuro, com paleta definida no Design System
 - Idiomas: inglês e português do Brasil
 
-**Fica fora da v1**
-- Multiplayer, contas e sincronização em nuvem
-- Ranking, conquistas, moedas e sequências de dias
+**Entra na v1.2.0** (detalhes no [plano](PLANO_1.2.0.md))
+- Estatísticas discretas: por nível, partidas concluídas, melhor tempo e tempo médio. Só no aparelho
+- Desafio diário: um tabuleiro de cada nível por dia, com um calendário sem cobrança
+- Duelo: duas pessoas resolvem o mesmo tabuleiro e comparam o tempo, por QR code ou código de texto, sem conta e sem internet
+
+**Continua fora**
+- Multiplayer pela internet ou ao vivo, contas e sincronização em nuvem
+- Ranking, conquistas, pontos, moedas, sequências de dias e notificações
 - Modos extras (Sudoku X, Killer, Samurai etc.)
 - Versão para computador ou iPhone
 - Anúncios em qualquer forma
-- Estatísticas de partidas
 
 ## Fluxos principais
 - **Abrir o app.** A tela inicial mostra direto os quatro níveis.
@@ -67,10 +71,13 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF11 | Cronômetro opcional, visível por padrão, pausado ao sair do app | Importante |
 | RF12 | Salvar a partida automaticamente, retomada por botão na tela inicial (a confirmar) | Essencial |
 | RF13 | Tela de conclusão com tempo e opção de nova partida | Essencial |
-| RF14 | Nenhuma pontuação, moeda, conquista, ranking ou sequência. O contador de erros é apenas informativo | Essencial |
+| RF14 | Nenhuma pontuação, moeda, conquista, ranking ou sequência. O contador de erros e as estatísticas são apenas informativos | Essencial |
 | RF15 | Configurações: idioma, tema, destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números, vibração e som | Importante |
 | RF16 | Ao escolher um nível com partida salva, pedir confirmação e apagar a partida anterior | Essencial |
 | RF17 | Interface em português e inglês, com detecção do idioma do celular | Essencial |
+| RF18 | Estatísticas por nível: partidas concluídas, melhor tempo e tempo médio. Partida com dica conta como concluída, mas fica fora dos tempos. Vistas só quando a pessoa procura | Importante |
+| RF19 | Desafio diário: um tabuleiro de cada nível por data, igual para quem tem a mesma versão do app. Dias passados podem ser jogados, a partir do mês do lançamento. Não apaga a partida normal | Importante |
+| RF20 | Duelo por QR code ou código de texto, sem dicas e sem pausa, com uma tentativa por convite e aviso de erro sempre ligado. Vence o menor tempo; erros aparecem, mas não somam tempo. Encerra como desistência 24 horas depois do início | Importante |
 
 ## Regras do jogo
 
@@ -110,11 +117,13 @@ Não existe número provisório: todo número inserido é definitivo, e o rascun
 | RNF09 | Tudo acessível em poucos toques, sem menus aninhados | Revisão de fluxos |
 | RNF10 | Textos prontos para inglês e português do Brasil | Nenhum texto fixo no código |
 | RNF11 | Android 8 (API 26) ou superior | Build testado nessa versão |
+| RNF12 | Imagens da câmera nunca são salvas nem saem do aparelho, e o app instala em aparelhos sem câmera | Revisão do código e permissões do pacote |
 
 ## Telas
 - **Tela inicial.** Logo discreto, os quatro níveis em botões grandes no fundo da tela e acesso às configurações. Se houver partida salva, a opção de continuar aparece em destaque.
 - **Tela de jogo.** Tabuleiro 9×9, teclado numérico, botões de lápis, borracha, dica, desfazer e refazer, e o cronômetro quando ativo.
 - **Tela de conclusão.** Tempo da partida, uma miniatura do tabuleiro resolvido e botões de nova partida e de voltar à tela inicial.
+- **Estatísticas.** Aberta por um ícone na tela inicial. Totais por nível, sem gráficos nem comparações.
 - **Configurações.** Idioma, tema, cores do papel de parede (opcional, Android 12 ou mais novo), destaques (erros, números iguais, linha, coluna e bloco), cronômetro, ocultar números completos, vibração e som.
 
 Sem menus laterais, abas ou telas intermediárias.
@@ -173,7 +182,8 @@ Cada caso de uso tem uma única responsabilidade e uma classe própria:
 
 ### Persistência
 - **Configurações:** shared_preferences.
-- **Partida salva:** um único arquivo JSON no diretório de documentos do app, com versão do esquema para migrações futuras. Se o arquivo estiver corrompido, ele é descartado e o app inicia sem partida salva.
+- **Partida salva:** um único arquivo JSON no diretório de documentos do app, com versão do esquema para migrações futuras. Se o arquivo estiver corrompido, ele é guardado à parte e o app inicia sem partida salva.
+- **Estatísticas, desafio diário e duelo:** cada um em arquivo próprio, para um problema num deles não afetar os outros nem a partida.
 
 ### Erros e robustez
 - Os repositórios retornam resultados tipados, e exceções de I/O não chegam à interface.
