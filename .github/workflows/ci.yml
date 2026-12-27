@@ -43,6 +43,9 @@ jobs:
       - name: Testes do app
         run: flutter test --coverage
 
+      - name: Testes da trava do mês do lançamento
+        run: python3 tool/release/check_first_day_test.py
+
       # O dia do desafio diário é o do celular. Fusos que mudam a hora no meio
       # do ano, em Santiago à meia-noite, e o que está 14 horas à frente.
       - name: Datas em outros fusos
