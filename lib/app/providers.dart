@@ -2,11 +2,14 @@ import 'dart:ui' show Color;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:sudoku/data/services/engine_daily_source.dart';
+import 'package:sudoku/data/services/engine_puzzle_checker.dart';
 import 'package:sudoku/data/services/engine_puzzle_generator.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
+import 'package:sudoku/data/services/system_channel.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/daily_repository.dart';
+import 'package:sudoku/domain/repositories/duel_repository.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
 import 'package:sudoku/domain/repositories/stats_repository.dart';
@@ -23,6 +26,7 @@ List<Override> appOverrides({
   required SettingsRepository settingsRepository,
   required StatsRepository stats,
   required DailyRepository daily,
+  required DuelRepository duels,
   required Settings settings,
   required GameSession? saved,
   Color? wallpaperColor,
@@ -32,6 +36,10 @@ List<Override> appOverrides({
   statsRepositoryProvider.overrideWithValue(stats),
   dailyRepositoryProvider.overrideWithValue(daily),
   dailyPuzzleSourceProvider.overrideWithValue(const EngineDailySource()),
+  duelRepositoryProvider.overrideWithValue(duels),
+  puzzleCheckerProvider.overrideWithValue(const EnginePuzzleChecker()),
+  bootClockProvider.overrideWithValue(const SystemChannel()),
+  textSharerProvider.overrideWithValue(const SystemChannel()),
   puzzleGeneratorProvider.overrideWithValue(const EnginePuzzleGenerator()),
   techniqueFinderProvider.overrideWithValue(const EngineTechniqueFinder()),
   wallpaperColorProvider.overrideWithValue(wallpaperColor),

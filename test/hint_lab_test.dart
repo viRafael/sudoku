@@ -35,6 +35,7 @@ Future<void> _pump(WidgetTester tester, Settings settings) async {
           settingsRepository: FakeSettingsRepository(),
           stats: FakeStatsRepository(),
           daily: FakeDailyRepository(),
+          duels: FakeDuelRepository(),
           settings: settings,
           saved: null,
         ),

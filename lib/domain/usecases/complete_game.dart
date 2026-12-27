@@ -24,16 +24,18 @@ final class CompletedGame {
 ///   app morrer no meio, a partida volta como "em andamento" em vez de sumir
 ///   sem ser contada, e concluí-la de novo não conta outra vez
 ///   (`GameStats.recent`). Uma falha ao contar não impede a remoção.
-/// - No desafio diário, a marca do dia entra entre as duas coisas.
+/// - No desafio diário, a marca do dia entra entre as duas coisas. No duelo, o
+///   resultado entra no mesmo lugar, e os totais são outros: `_stats` é `null`.
 /// - Sem o salvamento, a tela inicial não oferece "Continuar". O repositório
 ///   põe a remoção na fila depois de qualquer gravação em andamento (AR-02).
 class CompleteGame {
   const new(this._repository, this._stats, {this._mark});
 
   final GameRepository _repository;
-  final StatsRepository _stats;
+  final StatsRepository? _stats;
 
-  /// Marca o desafio diário como concluído depois que `counted` terminar.
+  /// Marca o desafio diário como concluído, ou encerra o duelo, depois que
+  /// `counted` terminar.
   /// `null` na partida normal.
   final Future<Result<void>> Function(Future<void> counted)? _mark;
 
@@ -49,7 +51,8 @@ class CompleteGame {
   }
 
   Future<Result<void>> _finish(GameSession done) async {
-    final counted = _stats.update((s) => s.record(done));
+    final counted =
+        _stats?.update((s) => s.record(done)) ?? Future<void>.value();
     // Pedido já, sem esperar a contagem: um calendário aberto logo em seguida
     // entra na fila depois da marca.
     final marked = await _mark?.call(counted);

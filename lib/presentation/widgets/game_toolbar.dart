@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 
-/// Barra de ações: desfazer, refazer, lápis e dica.
+/// Barra de ações: desfazer, refazer, lápis e, onde ela vale, dica.
 class GameToolbar extends StatelessWidget {
   const new({
     required this.pencil,
@@ -21,7 +21,9 @@ class GameToolbar extends StatelessWidget {
   final VoidCallback onUndo;
   final VoidCallback onRedo;
   final VoidCallback onPencil;
-  final VoidCallback onHint;
+
+  /// `null` numa partida sem dica: o botão não aparece.
+  final VoidCallback? onHint;
 
   static const undoKey = Key('tool-undo');
   static const redoKey = Key('tool-redo');
@@ -52,12 +54,13 @@ class GameToolbar extends StatelessWidget {
         isToggle: true,
         onTap: onPencil,
       ),
-      _Tool(
-        key: hintKey,
-        icon: Icons.lightbulb_outline,
-        label: l.hint,
-        onTap: onHint,
-      ),
+      if (onHint != null)
+        _Tool(
+          key: hintKey,
+          icon: Icons.lightbulb_outline,
+          label: l.hint,
+          onTap: onHint,
+        ),
     ];
     // Rótulos curtos em largura fixa: a fonte do sistema amplia até 1,3×,
     // sem cortar as palavras (DS-09).

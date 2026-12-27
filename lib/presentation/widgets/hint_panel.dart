@@ -5,7 +5,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
-import 'package:sudoku/presentation/controllers/settings_controller.dart';
+import 'package:sudoku/presentation/controllers/game_place.dart';
 import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 import 'package:sudoku/presentation/widgets/buttons.dart';
@@ -63,7 +63,7 @@ class _HintPanelState extends ConsumerState<HintPanel> {
     final open = state?.hint;
     if (state == null || open == null) return const SizedBox.shrink();
     final showErrors = ref.watch(
-      settingsControllerProvider.select((s) => s.highlightErrors),
+      gameSettingsProvider.select((s) => s.highlightErrors),
     );
     final l = AppLocalizations.of(context);
     final t = SudokuTokens.of(context);

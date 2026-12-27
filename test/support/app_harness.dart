@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/app/app.dart';
+import 'package:sudoku/data/services/engine_puzzle_checker.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
@@ -54,6 +55,9 @@ class Harness {
   final dailyRepo = FakeDailyRepository();
   final dailySource = FakeDailySource();
   final today = FakeToday();
+  final duelRepo = FakeDuelRepository();
+  final bootClock = FakeBootClock();
+  final sharer = FakeTextSharer();
   final feedback = RecordingFeedback();
   final clock = FakeClock();
 
@@ -71,6 +75,12 @@ class Harness {
           dailyRepositoryProvider.overrideWithValue(dailyRepo),
           dailyPuzzleSourceProvider.overrideWithValue(dailySource),
           todayProvider.overrideWithValue(today),
+          duelRepositoryProvider.overrideWithValue(duelRepo),
+          puzzleCheckerProvider.overrideWithValue(
+            const EnginePuzzleChecker(useIsolate: false),
+          ),
+          bootClockProvider.overrideWithValue(bootClock),
+          textSharerProvider.overrideWithValue(sharer),
           puzzleGeneratorProvider.overrideWithValue(generator),
           techniqueFinderProvider.overrideWithValue(
             const EngineTechniqueFinder(),
@@ -85,6 +95,19 @@ class Harness {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  /// Deixa o tempo passar em todos os relógios, um segundo por vez.
+  Future<void> wait(WidgetTester tester, Duration time) async {
+    for (var left = time; left > Duration.zero;) {
+      const second = Duration(seconds: 1);
+      final step = left < second ? left : second;
+      clock.advance(step);
+      bootClock.advance(step);
+      await tester.pump(step);
+      left -= step;
+    }
+    await tester.pump();
   }
 
   /// O contêiner do Riverpod da árvore montada por [pump].

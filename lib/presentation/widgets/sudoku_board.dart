@@ -4,7 +4,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
-import 'package:sudoku/presentation/controllers/settings_controller.dart';
+import 'package:sudoku/presentation/controllers/game_place.dart';
 import 'package:sudoku/presentation/formatting.dart';
 import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
@@ -93,7 +93,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
     final state = ref.watch(gameControllerProvider);
     if (state == null) return const SizedBox.shrink();
     final (showErrors, sameNumbers, units, showConflicts) = ref.watch(
-      settingsControllerProvider.select(
+      gameSettingsProvider.select(
         (s) => (
           s.highlightErrors,
           s.highlightSameNumbers,

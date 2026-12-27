@@ -21,8 +21,8 @@ import 'package:sudoku/domain/usecases/save_game.dart';
 import 'package:sudoku/domain/usecases/start_new_game.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
 import 'package:sudoku/domain/usecases/undo_move.dart';
+import 'package:sudoku/presentation/controllers/duel_controller.dart';
 import 'package:sudoku/presentation/controllers/game_place.dart';
-import 'package:sudoku/presentation/controllers/settings_controller.dart';
 import 'package:sudoku/presentation/di.dart';
 
 /// O que acabou de acontecer na partida. A interface usa para anunciar ao
@@ -196,7 +196,7 @@ class GameController extends Notifier<GameState?> {
       _runningSince = null;
     });
     // Sair do modo "número primeiro" solta o número preso.
-    ref.listen(settingsControllerProvider.select((s) => s.numberFirst), (
+    ref.listen(gameSettingsProvider.select((s) => s.numberFirst), (
       _,
       numberFirst,
     ) {
@@ -207,10 +207,18 @@ class GameController extends Notifier<GameState?> {
     });
     final saved = ref.read(initialGameProvider);
     if (saved == null || saved.isCompleted) return null;
+    final place = ref.read(gamePlaceProvider);
+    if (!place.rules.canPause) {
+      // O relógio desta partida já dá o tempo decorrido: nada a somar.
+      _runningSince = Duration.zero;
+      return GameState(
+        session: saved.copyWith(elapsed: Duration.zero, isPaused: false),
+      );
+    }
     // Uma partida salva sempre volta pausada. "Continuar" a retoma; as que têm
     // tela própria já abrem correndo, se o app estiver à vista.
     final paused = const PauseGame()(saved, Duration.zero);
-    if (!ref.read(gamePlaceProvider).startsRunning || !_appVisible) {
+    if (!place.startsRunning || !_appVisible) {
       return GameState(session: paused);
     }
     _runningSince = clock.now();
@@ -218,6 +226,11 @@ class GameController extends Notifier<GameState?> {
   }
 
   GameSession? get _session => state?.session;
+
+  /// Termina quando a conclusão da partida estiver gravada.
+  Future<void> get finished => _finishing ?? Future.value();
+
+  int get mistakes => _session?.mistakes ?? 0;
 
   /// Há uma partida que pode ser continuada.
   bool get hasActiveGame {
@@ -300,10 +313,14 @@ class GameController extends Notifier<GameState?> {
     _startClock();
   }
 
-  /// Pausa e salva na hora.
+  /// Pausa e salva na hora. Numa partida sem pausa, só salva.
   void pause() {
     final s = _session;
     if (s == null || s.isPaused || s.isCompleted) return;
+    if (!ref.read(gamePlaceProvider).rules.canPause) {
+      unawaited(_saveNow());
+      return;
+    }
     final running = _stopClock();
     _set(const PauseGame()(s, running), save: false);
     unawaited(_saveNow());
@@ -328,7 +345,7 @@ class GameController extends Notifier<GameState?> {
   void inputNumber(int n) {
     final st = state;
     if (st == null || st.session.isPaused) return;
-    final settings = ref.read(settingsControllerProvider);
+    final settings = ref.read(gameSettingsProvider);
     final feedback = ref.read(feedbackServiceProvider);
     if (settings.numberFirst) {
       state = st.copyWith(
@@ -350,7 +367,7 @@ class GameController extends Notifier<GameState?> {
   /// Insere ou anota [n] na célula [index].
   void _enter(int index, int n) {
     final st = state!;
-    final settings = ref.read(settingsControllerProvider);
+    final settings = ref.read(gameSettingsProvider);
     final feedback = ref.read(feedbackServiceProvider);
     final before = st.session;
     final after = st.pencil
@@ -395,7 +412,7 @@ class GameController extends Notifier<GameState?> {
     final st = state;
     final index = st?.selected;
     if (st == null || index == null || st.session.isPaused) return;
-    final settings = ref.read(settingsControllerProvider);
+    final settings = ref.read(gameSettingsProvider);
     final feedback = ref.read(feedbackServiceProvider);
     final next = const EraseEntry()(st.session, index);
     if (identical(next, st.session)) {
@@ -425,7 +442,7 @@ class GameController extends Notifier<GameState?> {
     if (st == null) return;
     final next = const FillNotes()(st.session);
     if (identical(next, st.session)) return;
-    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
+    ref.read(feedbackServiceProvider).tap(ref.read(gameSettingsProvider));
     _set(next, event: _event(GameEventKind.notesFilled, null));
   }
 
@@ -437,7 +454,8 @@ class GameController extends Notifier<GameState?> {
   void hint() {
     final st = state;
     if (st == null || st.hint != null) return;
-    final settings = ref.read(settingsControllerProvider);
+    if (!ref.read(gamePlaceProvider).rules.canHint) return;
+    final settings = ref.read(gameSettingsProvider);
     if (settings.explainHints ||
         (!settings.highlightErrors && _hasMistake(st.session))) {
       final found = FindHint(ref.read(techniqueFinderProvider))(st.session);
@@ -459,7 +477,7 @@ class GameController extends Notifier<GameState?> {
     final st = state;
     final open = st?.hint;
     if (st == null || open == null || !open.hasNext) return;
-    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
+    ref.read(feedbackServiceProvider).tap(ref.read(gameSettingsProvider));
     final step = open.step == null ? 0 : open.step! + 1;
     state = st.copyWith(hint: () => OpenHint(open.hint, step));
     _set(st.session.countHint(open.hint.cell));
@@ -478,8 +496,7 @@ class GameController extends Notifier<GameState?> {
     final open = st?.hint;
     if (st == null || open == null) return;
     final located =
-        open.step != null ||
-        ref.read(settingsControllerProvider).highlightErrors;
+        open.step != null || ref.read(gameSettingsProvider).highlightErrors;
     state = st.copyWith(
       hint: () => null,
       selected: open.hint is MistakeHint && located
@@ -493,7 +510,7 @@ class GameController extends Notifier<GameState?> {
     final result = const RequestHint()(st.session, selected: cell);
     final index = result.index;
     if (index == null) return;
-    ref.read(feedbackServiceProvider).tap(ref.read(settingsControllerProvider));
+    ref.read(feedbackServiceProvider).tap(ref.read(gameSettingsProvider));
     state = st.copyWith(selected: () => index);
     _set(result.session, event: _event(GameEventKind.hint, index));
   }
@@ -538,12 +555,20 @@ class GameController extends Notifier<GameState?> {
     if (st == null || identical(next, st.session)) return;
     if (!st.session.isCompleted) {
       final daily = ref.read(dailyRepositoryProvider);
+      final place = ref.read(gamePlaceProvider);
       final done = CompleteGame(
         ref.read(gameRepositoryProvider),
-        ref.read(statsRepositoryProvider),
-        mark: switch (ref.read(gamePlaceProvider).puzzle) {
-          final puzzle? => (counted) => daily.complete(puzzle, after: counted),
-          null => null,
+        place.duelId == null ? ref.read(statsRepositoryProvider) : null,
+        mark: switch (place) {
+          GamePlace(:final puzzle?) => (counted) => daily.complete(
+            puzzle,
+            after: counted,
+          ),
+          GamePlace(:final duelId?) =>
+            (_) => ref
+                .read(duelControllerProvider.notifier)
+                .finish(duelId, mistakes: next.mistakes),
+          _ => null,
         },
       )(next, _running);
       if (done != null) {
@@ -556,9 +581,7 @@ class GameController extends Notifier<GameState?> {
         pinned != null &&
         next.remaining(
               pinned,
-              countMistakes: !ref
-                  .read(settingsControllerProvider)
-                  .highlightErrors,
+              countMistakes: !ref.read(gameSettingsProvider).highlightErrors,
             ) ==
             0;
     state = st.copyWith(
@@ -576,6 +599,12 @@ class GameController extends Notifier<GameState?> {
     _stopClock();
     _saveTimer?.cancel();
     _unsaved = null;
+    // Antes do estado: a tela pode esperar por [finished] assim que souber.
+    _finishing = done.cleared.then((result) {
+      if (result case Err(:final error)) {
+        developer.log('remoção falhou', name: 'sudoku.game', error: error);
+      }
+    });
     state = st.copyWith(
       session: done.session,
       selected: () => null,
@@ -584,14 +613,7 @@ class GameController extends Notifier<GameState?> {
       hint: () => null,
       pencil: false,
     );
-    ref
-        .read(feedbackServiceProvider)
-        .completed(ref.read(settingsControllerProvider));
-    _finishing = done.cleared.then((result) {
-      if (result case Err(:final error)) {
-        developer.log('remoção falhou', name: 'sudoku.game', error: error);
-      }
-    });
+    ref.read(feedbackServiceProvider).completed(ref.read(gameSettingsProvider));
   }
 
   void _startClock() => _runningSince = ref.read(clockProvider).now();

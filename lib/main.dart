@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku/app/app.dart';
 import 'package:sudoku/app/providers.dart';
 import 'package:sudoku/data/repositories/file_daily_repository.dart';
+import 'package:sudoku/data/repositories/file_duel_repository.dart';
 import 'package:sudoku/data/repositories/file_game_repository.dart';
 import 'package:sudoku/data/repositories/file_stats_repository.dart';
 import 'package:sudoku/data/repositories/prefs_settings_repository.dart';
@@ -40,10 +41,11 @@ Future<List<Override>> loadOverrides() async {
   return appOverrides(
     games: games,
     settingsRepository: settingsRepository,
-    // Só são lidos ao concluir uma partida ou abrir as telas deles: não
-    // atrasam a abertura.
+    // Só são lidos ao concluir uma partida ou abrir as telas deles, e os
+    // duelos depois do primeiro quadro: não atrasam a abertura.
     stats: FileStatsRepository(documents),
     daily: FileDailyRepository(documents),
+    duels: FileDuelRepository(documents),
     settings: settings,
     saved: saved,
     wallpaperColor: wallpaperColor,
