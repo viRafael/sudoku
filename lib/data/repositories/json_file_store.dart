@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 
@@ -24,6 +25,7 @@ class JsonFileStore<T extends Object> {
     this.fileName, {
     required this._encode,
     required this._decode,
+    this._whenUnreadable,
   });
 
   final Directory _directory;
@@ -34,6 +36,9 @@ class JsonFileStore<T extends Object> {
 
   /// Lança qualquer exceção se o texto não servir.
   final T Function(String text) _decode;
+
+  /// Valor no lugar de um arquivo ilegível. Sem ele, é como não haver nada.
+  final T Function()? _whenUnreadable;
 
   /// Nome da cópia de um arquivo ilegível: `x.json` vira `x.unreadable.json`.
   static String unreadableNameFor(String fileName) =>
@@ -55,11 +60,26 @@ class JsonFileStore<T extends Object> {
   File get _unreadable =>
       File('${_directory.path}/${unreadableNameFor(fileName)}');
 
-  Future<Result<T?>> load() => _enqueue(() async {
-    final String text;
+  Future<Result<T?>> load() => _enqueue(_read);
+
+  /// Lê, aplica [change] ao valor atual (`null` se não houver) e grava, tudo
+  /// num passo só da fila. Não grava se nada mudou nem se a leitura falhar.
+  Future<Result<void>> update(T Function(T? current) change) =>
+      _enqueue(() async {
+        switch (await _read()) {
+          case Err(:final error, :final stackTrace):
+            return Err(error, stackTrace);
+          case Ok(value: final current):
+            final next = change(current);
+            return next == current ? const Ok(null) : await _write(next);
+        }
+      });
+
+  Future<Result<T?>> _read() async {
+    final List<int> bytes;
     try {
       if (!_file.existsSync()) return const Ok(null);
-      text = await _file.readAsString();
+      bytes = await _file.readAsBytes();
     } on Object catch (e, st) {
       _log('$fileName: leitura falhou', e, st);
       _loadFailed = true;
@@ -67,13 +87,14 @@ class JsonFileStore<T extends Object> {
     }
     _loadFailed = false;
     try {
-      return Ok(_decode(text));
+      // Bytes que não são UTF-8 são conteúdo ilegível, não erro de E/S.
+      return Ok(_decode(utf8.decode(bytes)));
     } on Object catch (e, st) {
       _log('$fileName ilegível; guardado à parte', e, st);
       await _moveAside();
-      return const Ok(null);
+      return Ok(_whenUnreadable?.call());
     }
-  });
+  }
 
   Future<Result<void>> save(T value) {
     _pending = value;

@@ -17,12 +17,14 @@ void main() {
     tester,
   ) async {
     final games = FakeGameRepository();
+    final stats = FakeStatsRepository();
     const settings = Settings(theme: AppTheme.dark, sound: true);
     await tester.pumpWidget(
       ProviderScope(
         overrides: appOverrides(
           games: games,
           settingsRepository: FakeSettingsRepository(),
+          stats: stats,
           settings: settings,
           saved: newSession(),
         ),
@@ -35,5 +37,7 @@ void main() {
     expect(c.read(gameControllerProvider), isNotNull);
     expect(c.read(settingsControllerProvider), settings);
     expect(identical(c.read(gameRepositoryProvider), games), isTrue);
+    expect(identical(c.read(statsRepositoryProvider), stats), isTrue);
+    expect(stats.loads, 0, reason: 'abrir o app não lê as estatísticas');
   });
 }

@@ -1,9 +1,11 @@
 import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 
@@ -101,6 +103,29 @@ class FakeGameRepository implements GameRepository {
   Future<Result<void>> clear() async {
     clears++;
     stored = null;
+    return const Ok(null);
+  }
+}
+
+class FakeStatsRepository implements StatsRepository {
+  GameStats stored = GameStats();
+  bool fail = false;
+  int loads = 0;
+
+  /// Segura a próxima operação até o teste liberar.
+  Future<void>? gate;
+
+  @override
+  Future<Result<GameStats>> load() async {
+    loads++;
+    return fail ? Err(StateError('leitura')) : Ok(stored);
+  }
+
+  @override
+  Future<Result<void>> update(GameStats Function(GameStats) change) async {
+    await gate;
+    if (fail) return Err(StateError('gravação'));
+    stored = change(stored);
     return const Ok(null);
   }
 }

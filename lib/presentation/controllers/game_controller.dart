@@ -166,6 +166,9 @@ class GameController extends Notifier<GameState?> {
   AppLifecycleListener? _lifecycle;
   bool _starting = false;
   bool _saveFailed = false;
+
+  /// Registro e remoção da última partida concluída, enquanto não terminam.
+  Future<void>? _finishing;
   int _hideCount = 0;
   int _serial = 0;
 
@@ -230,6 +233,9 @@ class GameController extends Notifier<GameState?> {
     if (_starting) return false;
     _starting = true;
     try {
+      // A remoção da partida concluída não pode apagar a que vai ser criada.
+      await _finishing;
+      if (!ref.mounted) return false;
       final result = await StartNewGame(
         ref.read(puzzleGeneratorProvider),
         ref.read(gameRepositoryProvider),
@@ -509,10 +515,10 @@ class GameController extends Notifier<GameState?> {
     final st = state;
     if (st == null || identical(next, st.session)) return;
     if (!st.session.isCompleted) {
-      final done = CompleteGame(ref.read(gameRepositoryProvider))(
-        next,
-        _running,
-      );
+      final done = CompleteGame(
+        ref.read(gameRepositoryProvider),
+        ref.read(statsRepositoryProvider),
+      )(next, _running);
       if (done != null) {
         _onCompleted(st, done);
         return;
@@ -553,13 +559,11 @@ class GameController extends Notifier<GameState?> {
     ref
         .read(feedbackServiceProvider)
         .completed(ref.read(settingsControllerProvider));
-    unawaited(
-      done.cleared.then((result) {
-        if (result case Err(:final error)) {
-          developer.log('remoção falhou', name: 'sudoku.game', error: error);
-        }
-      }),
-    );
+    _finishing = done.cleared.then((result) {
+      if (result case Err(:final error)) {
+        developer.log('remoção falhou', name: 'sudoku.game', error: error);
+      }
+    });
   }
 
   void _startClock() => _runningSince = ref.read(clockProvider).now();

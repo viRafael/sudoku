@@ -7,6 +7,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/presentation/di.dart';
 
 /// Liga as interfaces de `presentation/di.dart` às implementações de `data`.
@@ -18,12 +19,14 @@ import 'package:sudoku/presentation/di.dart';
 List<Override> appOverrides({
   required GameRepository games,
   required SettingsRepository settingsRepository,
+  required StatsRepository stats,
   required Settings settings,
   required GameSession? saved,
   Color? wallpaperColor,
 }) => [
   gameRepositoryProvider.overrideWithValue(games),
   settingsRepositoryProvider.overrideWithValue(settingsRepository),
+  statsRepositoryProvider.overrideWithValue(stats),
   puzzleGeneratorProvider.overrideWithValue(const EnginePuzzleGenerator()),
   techniqueFinderProvider.overrideWithValue(const EngineTechniqueFinder()),
   wallpaperColorProvider.overrideWithValue(wallpaperColor),

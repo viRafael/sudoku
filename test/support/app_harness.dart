@@ -50,6 +50,7 @@ class Harness {
   final FakePuzzleGenerator generator;
   final gameRepo = FakeGameRepository();
   final settingsRepo = FakeSettingsRepository();
+  final statsRepo = FakeStatsRepository();
   final feedback = RecordingFeedback();
   final clock = FakeClock();
 
@@ -63,6 +64,7 @@ class Harness {
         overrides: [
           gameRepositoryProvider.overrideWithValue(gameRepo),
           settingsRepositoryProvider.overrideWithValue(settingsRepo),
+          statsRepositoryProvider.overrideWithValue(statsRepo),
           puzzleGeneratorProvider.overrideWithValue(generator),
           techniqueFinderProvider.overrideWithValue(
             const EngineTechniqueFinder(),

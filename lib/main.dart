@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sudoku/app/app.dart';
 import 'package:sudoku/app/providers.dart';
 import 'package:sudoku/data/repositories/file_game_repository.dart';
+import 'package:sudoku/data/repositories/file_stats_repository.dart';
 import 'package:sudoku/data/repositories/prefs_settings_repository.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
 import 'package:sudoku/domain/usecases/resume_saved_game.dart';
@@ -38,6 +39,8 @@ Future<List<Override>> loadOverrides() async {
   return appOverrides(
     games: games,
     settingsRepository: settingsRepository,
+    // Só é lido ao concluir uma partida ou abrir a tela: não atrasa a abertura.
+    stats: FileStatsRepository(documents),
     settings: settings,
     saved: saved,
     wallpaperColor: wallpaperColor,

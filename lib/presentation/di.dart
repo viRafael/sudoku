@@ -5,6 +5,7 @@ import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/repositories/game_repository.dart';
 import 'package:sudoku/domain/repositories/settings_repository.dart';
+import 'package:sudoku/domain/repositories/stats_repository.dart';
 import 'package:sudoku/domain/services/clock.dart';
 import 'package:sudoku/domain/services/puzzle_generator.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
@@ -24,6 +25,10 @@ final gameRepositoryProvider = Provider<GameRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => _missing('settingsRepositoryProvider'),
+);
+
+final statsRepositoryProvider = Provider<StatsRepository>(
+  (ref) => _missing('statsRepositoryProvider'),
 );
 
 final puzzleGeneratorProvider = Provider<PuzzleGenerator>(

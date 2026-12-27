@@ -32,6 +32,7 @@ Future<void> _pump(WidgetTester tester, Settings settings) async {
         ...appOverrides(
           games: FakeGameRepository(),
           settingsRepository: FakeSettingsRepository(),
+          stats: FakeStatsRepository(),
           settings: settings,
           saved: null,
         ),

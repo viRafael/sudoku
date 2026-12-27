@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku/domain/core/result.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
@@ -12,6 +15,7 @@ import 'package:sudoku/domain/usecases/erase_entry.dart';
 import 'package:sudoku/domain/usecases/fill_notes.dart';
 import 'package:sudoku/domain/usecases/find_hint.dart';
 import 'package:sudoku/domain/usecases/load_settings.dart';
+import 'package:sudoku/domain/usecases/open_stats.dart';
 import 'package:sudoku/domain/usecases/pause_game.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/redo_move.dart';
@@ -455,7 +459,7 @@ void main() {
   group('CompleteGame', () {
     test('apaga o salvamento da partida concluída', () async {
       final repo = FakeGameRepository()..stored = almostSolved();
-      final done = CompleteGame(repo)(
+      final done = CompleteGame(repo, FakeStatsRepository())(
         place(almostSolved(), 2, 4),
         Duration.zero,
       );
@@ -469,7 +473,7 @@ void main() {
         2,
         4,
       );
-      final done = CompleteGame(FakeGameRepository())(
+      final done = CompleteGame(FakeGameRepository(), FakeStatsRepository())(
         played,
         const Duration(seconds: 20),
       )!.session;
@@ -481,10 +485,64 @@ void main() {
     test('tabuleiro incompleto ou com erro não conclui nada', () {
       final repo = FakeGameRepository()..stored = newSession();
       final wrong = place(almostSolved(), 2, 1);
-      expect(CompleteGame(repo)(newSession(), Duration.zero), isNull);
-      expect(CompleteGame(repo)(wrong, Duration.zero), isNull);
+      expect(
+        CompleteGame(repo, FakeStatsRepository())(newSession(), Duration.zero),
+        isNull,
+      );
+      expect(
+        CompleteGame(repo, FakeStatsRepository())(wrong, Duration.zero),
+        isNull,
+      );
       expect(repo.clears, 0);
       expect(repo.stored, isNotNull);
+    });
+
+    test('conta a partida antes de apagar o salvamento', () async {
+      final gate = Completer<void>();
+      final repo = FakeGameRepository()..stored = almostSolved();
+      final stats = FakeStatsRepository()..gate = gate.future;
+      final done = CompleteGame(repo, stats)(
+        place(almostSolved(), 2, 4),
+        const Duration(minutes: 5),
+      )!;
+      await pumpEventQueue();
+      expect(repo.stored, isNotNull, reason: 'ainda não foi contada');
+      gate.complete();
+      await done.cleared;
+      expect(repo.stored, isNull);
+      expect(stats.stored[Difficulty.easy].best, const Duration(minutes: 5));
+    });
+
+    test('falha nas estatísticas não segura a partida concluída', () async {
+      final repo = FakeGameRepository()..stored = almostSolved();
+      final done = CompleteGame(repo, FakeStatsRepository()..fail = true)(
+        place(almostSolved(), 2, 4),
+        Duration.zero,
+      )!;
+      expect((await done.cleared).isOk, isTrue);
+      expect(repo.stored, isNull);
+    });
+  });
+
+  group('OpenStats', () {
+    test('devolve o que está salvo, sem gravar', () async {
+      final repo = FakeStatsRepository();
+      final before = repo.stored;
+      expect((await OpenStats(repo)()).valueOrNull, before);
+      expect(identical(repo.stored, before), isTrue);
+    });
+
+    test('o aviso de recomeço aparece uma vez só', () async {
+      final repo = FakeStatsRepository()..stored = GameStats(restarted: true);
+      expect((await OpenStats(repo)()).valueOrNull!.restarted, isTrue);
+      expect((await OpenStats(repo)()).valueOrNull!.restarted, isFalse);
+    });
+
+    test('falha de leitura vira Err', () async {
+      expect(
+        (await OpenStats(FakeStatsRepository()..fail = true)()).isOk,
+        isFalse,
+      );
     });
   });
 

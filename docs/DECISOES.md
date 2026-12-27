@@ -186,6 +186,9 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 |---|---|---|---|
 | D130 | Estatísticas, desafio diário e duelo entram no escopo. Rede, contas, ranking, sequências de dias e notificações continuam fora. Revê a parte da D92 que recusava estatísticas | Pedido na pesquisa com jogadores; os princípios do PRD continuam valendo | `PRD.md`, RF18 a RF20 e RNF12 |
 | D131 | A gravação atômica, a fila e a cópia do arquivo ilegível saem de `FileGameRepository` para `JsonFileStore`, que cada arquivo novo reutiliza. O `saved_game.json` continua igual, byte a byte | Estatísticas, diário e duelo precisam da mesma segurança, e cada um fica no seu arquivo. Um teste compara com um arquivo gravado pelo código da v1.1.0 | `JsonFileStore`, `saved_game_bytes_test` |
+| D132 | Estatísticas em `stats.json`, só com totais por nível: concluídas, soma dos tempos e melhor tempo. Partida com dica conta como concluída, mas fica fora dos tempos | Responde ao que foi pedido sem virar histórico. Com dicas sem limite, uma partida resolvida só com elas bateria o recorde | `GameStats`, `StatsCodec` |
+| D133 | A partida é contada **antes** de o salvamento ser apagado, e o arquivo guarda as pistas das 8 últimas contadas. Uma partida nova espera esse fim | Se o app morrer no meio, a partida volta em vez de sumir, e concluí-la de novo não conta duas vezes. O arquivo da partida não precisou mudar | `CompleteGame`, `GameStats.recent`, `GameController.startNew` |
+| D134 | `stats.json` ilegível vira `stats.unreadable.json`, a contagem recomeça e a tela avisa uma vez. Se só a leitura falhar, nada é gravado por cima. Bytes que não são UTF-8 contam como arquivo ilegível, inclusive na partida salva | Um problema nas estatísticas não pode afetar a partida nem apagar números que ainda estão no disco | `JsonFileStore`, `FileStatsRepository`, `OpenStats` |
 
 ### Cobertura da PRD
 
