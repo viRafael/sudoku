@@ -665,5 +665,15 @@
   "licenses": "Open-source licenses",
   "@licenses": {
     "description": "Row that opens the list of licenses of the libraries used"
-  }
+  },
+  "stats": "Statistics",
+  "statsCompleted": "Completed",
+  "statsBest": "Best time",
+  "statsAverage": "Average time",
+  "statsLevelEmpty": "No games yet",
+  "statsEmpty": "No games yet. The ones you finish from now on will show up here.",
+  "statsOnlyHints": "No times: every game used a hint",
+  "statsTimesNote": "Times only count games without hints.",
+  "statsRestarted": "Your earlier statistics couldn't be read, so the count started over. Your games weren't affected.",
+  "statsUnavailable": "Couldn't read the statistics right now."
 }

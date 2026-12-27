@@ -19,6 +19,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
   static const continueKey = Key('home-continue');
   static const settingsKey = Key('home-settings');
+  static const statsKey = Key('home-stats');
   static Key levelKey(Difficulty d) => Key('level-${d.name}');
 
   @override
@@ -141,11 +142,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                       ),
-                      trailing: IconAction(
-                        key: HomeScreen.settingsKey,
-                        icon: Icons.settings_outlined,
-                        tooltip: l.settings,
-                        onPressed: () => context.push(Routes.settings),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconAction(
+                            key: HomeScreen.statsKey,
+                            icon: Icons.bar_chart,
+                            tooltip: l.stats,
+                            onPressed: () => context.push(Routes.stats),
+                          ),
+                          IconAction(
+                            key: HomeScreen.settingsKey,
+                            icon: Icons.settings_outlined,
+                            tooltip: l.settings,
+                            onPressed: () => context.push(Routes.settings),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: SudokuTokens.space3),

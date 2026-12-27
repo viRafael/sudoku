@@ -189,6 +189,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D132 | Estatísticas em `stats.json`, só com totais por nível: concluídas, soma dos tempos e melhor tempo. Partida com dica conta como concluída, mas fica fora dos tempos | Responde ao que foi pedido sem virar histórico. Com dicas sem limite, uma partida resolvida só com elas bateria o recorde | `GameStats`, `StatsCodec` |
 | D133 | A partida é contada **antes** de o salvamento ser apagado, e o arquivo guarda as pistas das 8 últimas contadas. Uma partida nova espera esse fim | Se o app morrer no meio, a partida volta em vez de sumir, e concluí-la de novo não conta duas vezes. O arquivo da partida não precisou mudar | `CompleteGame`, `GameStats.recent`, `GameController.startNew` |
 | D134 | `stats.json` ilegível vira `stats.unreadable.json`, a contagem recomeça e a tela avisa uma vez. Se só a leitura falhar, nada é gravado por cima. Bytes que não são UTF-8 contam como arquivo ilegível, inclusive na partida salva | Um problema nas estatísticas não pode afetar a partida nem apagar números que ainda estão no disco | `JsonFileStore`, `FileStatsRepository`, `OpenStats` |
+| D135 | Tela de estatísticas aberta por um ícone ao lado das configurações, em blocos por nível, sem gráfico nem comparação. Só é lida ao abrir a tela. Os botões do diário e do duelo entram com os seus modos | Informação só para quem procura; blocos cabem com fonte 2x e são lidos em ordem pelo leitor de tela. Quem só quer jogar não ganha nenhum passo | `StatsScreen`, `HomeScreen` |
 
 ### Cobertura da PRD
 
@@ -213,6 +214,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | RF15 configurações | `SettingsScreen` | `settings_screen_test` |
 | RF16 confirmação de descarte | `confirmDiscard` | `home_screen_test` |
 | RF17 pt e en | `SudokuApp.resolveLocale` | `unit_test`, `settings_screen_test` |
+| RF18 estatísticas | `GameStats`, `CompleteGame`, `StatsScreen` | `game_stats_test`, `file_stats_repository_test`, `stats_screen_test` |
 | RNF01–RNF04 sem anúncios, login, rede ou compras | dependências e manifesto | CI (sem `INTERNET`) e revisão do `pubspec.yaml` |
 | RNF05 desempenho | geração em `Isolate.run`, < 12 ms no PC | **não medido em aparelho** |
 | RNF06 tamanho | D71 | APK universal 50 MB; separados não medidos |

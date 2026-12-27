@@ -6,6 +6,7 @@ import 'package:sudoku/presentation/screens/completion_screen.dart';
 import 'package:sudoku/presentation/screens/game_screen.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
+import 'package:sudoku/presentation/screens/stats_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = createRouter();
@@ -13,8 +14,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// Rotas declarativas (go_router). Jogo, conclusão e configurações ficam
-/// sobre a tela inicial, então "voltar" sempre leva ao início.
+/// Rotas declarativas (go_router). Todas as outras telas ficam sobre a tela
+/// inicial, então "voltar" sempre leva ao início.
 GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
   routes: [
     GoRoute(
@@ -32,6 +33,10 @@ GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
         GoRoute(
           path: Routes.settings.substring(1),
           builder: (context, state) => const SettingsScreen(),
+        ),
+        GoRoute(
+          path: Routes.stats.substring(1),
+          builder: (context, state) => const StatsScreen(),
         ),
       ],
     ),

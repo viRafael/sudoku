@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
@@ -61,6 +62,30 @@ GameSession _midGame() {
   return s;
 }
 
+/// Um pouco de cada caso: nível com tempos, nível só com dicas e níveis vazios.
+GameStats _stats() {
+  var s = GameStats();
+  void add(Difficulty d, int seconds, {int hints = 0}) {
+    s = s.record(
+      GameSession.start(
+        difficulty: d,
+        givens: List.of(puzzleSolution)..[s.recent.length] = 0,
+        solution: puzzleSolution,
+      ).copyWith(
+        elapsed: Duration(seconds: seconds),
+        hintsUsed: hints,
+      ),
+    );
+  }
+
+  add(Difficulty.easy, 190);
+  add(Difficulty.easy, 414);
+  add(Difficulty.medium, 903);
+  add(Difficulty.medium, 4210);
+  add(Difficulty.hard, 1200, hints: 2);
+  return s;
+}
+
 Future<void> _openGame(WidgetTester tester) async {
   await tester.tap(find.byKey(HomeScreen.continueKey));
   await tester.pumpAndSettle();
@@ -85,6 +110,38 @@ void main() {
         await tester.tap(find.byKey(HomeScreen.levelKey(Difficulty.hard)));
         await tester.pumpAndSettle();
         await _shot(tester, '${tag}_03_confirmar_descarte');
+      });
+
+      testWidgets('$tag estatisticas', (tester) async {
+        final h = Harness(settings: settings);
+        await h.pump(tester);
+        await tester.tap(find.byKey(HomeScreen.statsKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_25_estatisticas_vazias');
+        await tester.tap(find.byIcon(Icons.arrow_back));
+        await tester.pumpAndSettle();
+        h.statsRepo.stored = _stats();
+        await tester.tap(find.byKey(HomeScreen.statsKey));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_26_estatisticas');
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final small in [false, true]) {
+          if (small) tester.view.physicalSize = const Size(360, 720);
+          await tester.pumpAndSettle();
+          final size = small ? '_360x720' : '';
+          await _shot(tester, '${tag}_27_estatisticas_fonte_2x$size');
+        }
+        await tester.drag(find.byType(ListView), const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        await _shot(tester, '${tag}_28_estatisticas_fonte_2x_fim');
+      });
+
+      testWidgets('$tag inicio com fonte 2x', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await Harness(saved: _midGame(), settings: settings).pump(tester);
+        await _shot(tester, '${tag}_12_inicio_fonte_2x');
       });
 
       testWidgets('$tag jogo', (tester) async {

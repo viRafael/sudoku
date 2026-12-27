@@ -61,18 +61,18 @@ Depois de instalar, você pode desativar de novo a permissão do passo 3.
 
 ### Atualizar
 
-Baixe o APK da versão nova e instale por cima, do mesmo jeito. A partida salva e
-as configurações continuam. Use sempre o mesmo tipo de arquivo: um celular com o
+Baixe o APK da versão nova e instale por cima, do mesmo jeito. A partida salva,
+as estatísticas e as configurações continuam. Use sempre o mesmo tipo de arquivo: um celular com o
 `arm64-v8a` instalado não aceita o `armeabi-v7a` por cima.
 
-Desinstalar o app apaga a partida salva. Os dados não vão para o backup na
+Desinstalar o app apaga a partida salva e as estatísticas. Os dados não vão para o backup na
 nuvem, de propósito.
 
 ## Privacidade
 
 Nada sai do celular. O app não tem permissão de internet (o CI confere isso em
-cada build), não usa analytics e fica fora do backup do Google. A partida é
-guardada num arquivo dentro da área privada do app.
+cada build), não usa analytics e fica fora do backup do Google. A partida e
+as estatísticas são guardadas em arquivos dentro da área privada do app.
 
 ## Contribuir
 

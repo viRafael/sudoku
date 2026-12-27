@@ -4,4 +4,5 @@ abstract final class Routes {
   static const game = '/game';
   static const done = '/done';
   static const settings = '/settings';
+  static const stats = '/stats';
 }

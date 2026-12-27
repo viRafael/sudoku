@@ -127,5 +127,15 @@
   "listOr": "{first} ou {last}",
   "hintBoxAt": "{n} ({place, select, b1{em cima, à esquerda} b2{em cima, no centro} b3{em cima, à direita} b4{meio, à esquerda} b5{centro} b6{meio, à direita} b7{embaixo, à esquerda} b8{embaixo, no centro} other{embaixo, à direita}})",
   "about": "Sobre",
-  "licenses": "Licenças de código aberto"
+  "licenses": "Licenças de código aberto",
+  "stats": "Estatísticas",
+  "statsCompleted": "Concluídas",
+  "statsBest": "Melhor tempo",
+  "statsAverage": "Tempo médio",
+  "statsLevelEmpty": "Nenhuma partida ainda",
+  "statsEmpty": "Nenhuma partida ainda. As que você concluir a partir de agora aparecem aqui.",
+  "statsOnlyHints": "Sem tempos: todas tiveram dica",
+  "statsTimesNote": "Os tempos contam só partidas sem dica.",
+  "statsRestarted": "Não foi possível ler as estatísticas anteriores, e a contagem recomeçou. Suas partidas não foram afetadas.",
+  "statsUnavailable": "Não foi possível ler as estatísticas agora."
 }

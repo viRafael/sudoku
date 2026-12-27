@@ -16,6 +16,9 @@ Para funcionar, o app guarda na área privada dele, no seu aparelho:
 
 - a partida em andamento: tabuleiro, anotações, jogadas para desfazer, tempo,
   erros e dicas usadas;
+- as estatísticas: por nível, quantas partidas você concluiu, o melhor tempo e
+  a soma dos tempos, além das pistas das 8 últimas partidas concluídas, para
+  nenhuma ser contada duas vezes;
 - as suas configurações: idioma, tema, destaques, cronômetro, teclado, dicas,
   vibração e som.
 
@@ -31,8 +34,8 @@ os deixe fora do backup na nuvem e da transferência para outro aparelho.
 
 ## Por quanto tempo e como apagar
 
-A partida é apagada quando você a termina ou começa outra. Para apagar tudo,
-limpe os dados do app nas configurações do Android ou desinstale o app.
+A partida é apagada quando você a termina ou começa outra. As estatísticas e as
+configurações ficam até você apagar os dados do app. Para apagar tudo, limpe os dados do app nas configurações do Android ou desinstale o app.
 
 ## Crianças
 

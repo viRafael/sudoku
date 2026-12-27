@@ -44,15 +44,15 @@ Como ler as marcas:
 | `entities/game_rules.dart` (novo) | O que a partida permite: pausa, dica, aviso de erro obrigatório |
 | `repositories/` | `StatsRepository`, `DailyRepository`, `DuelRepository` |
 | `services/` | `Today`, `BootClock`, `DailyPuzzleSource`, `DuelCodec`, `PuzzleChecker`, `QrScanner`, `TextSharer` |
-| `usecases/complete_game.dart` | Registra o resultado **antes** de apagar o salvamento |
-| `usecases/` (novos) | `RecordResult`, `OpenDailyPuzzle`, `CreateDuel`, `ReceiveDuelCode`, `StartDuel`, `GiveUpDuel`, `CreateRematch` |
+| `usecases/complete_game.dart` | Registra o resultado **antes** de apagar o salvamento, com `GameStats.record` |
+| `usecases/` (novos) | `OpenStats`, `OpenDailyPuzzle`, `CreateDuel`, `ReceiveDuelCode`, `StartDuel`, `GiveUpDuel`, `CreateRematch` |
 
 ### Dados (`lib/data`)
 
 | Arquivo | Mudança |
 |---|---|
 | `repositories/json_file_store.dart` (novo) | Fila, gravação atômica e cópia do ilegível, extraídas de `FileGameRepository` |
-| `repositories/file_game_repository.dart` | Passa a usar o arquivo acima e recebe o nome, com `saved_game.json` como padrão |
+| `repositories/file_game_repository.dart` | Passa a usar o arquivo acima. O nome continua fixo em `saved_game.json` até a etapa 4, a primeira que precisa de outro |
 | `repositories/file_{stats,daily,duel}_repository.dart` (novos) | Um arquivo e um codec cada |
 | `codecs/game_session_codec.dart` | **Não muda** |
 | `codecs/duel_code_codec.dart` (novo) | Convite, resultado e revanche |
@@ -214,15 +214,17 @@ Os quatro níveis continuam a um toque. Cada botão entra junto com o seu modo, 
 ┌──────────────────────────────┐
 │ ←        Estatísticas        │
 │ Fácil                        │
-│   Concluídas 14              │
-│   Melhor 03:10 · Média 05:02 │
+│   Concluídas              14 │
+│   Melhor tempo         03:10 │
+│   Tempo médio          05:02 │
 │ Médio                        │
 │   Nenhuma partida ainda      │
 │ …                            │
 │ Duelos                       │
 │   3 vitórias · 2 derrotas    │
 │   Melhor: Difícil 12:34      │
-│ Tempos de partidas sem dica. │
+│ Os tempos contam só partidas │
+│ sem dica.                    │
 └──────────────────────────────┘
 ```
 
@@ -468,22 +470,22 @@ Cada etapa é um ou mais commits locais, com todos os testes passando. Paro no f
 ### Preparação
 
 **0. Escopo nos documentos.** PRD, DECISOES e CONTRIBUTING.
-- [ ] O PRD descreve as três novidades e mantém rede, contas, ranking e sequência de dias de fora.
+- [x] O PRD descreve as três novidades e mantém rede, contas, ranking e sequência de dias de fora.
 
 **1. Gravação reutilizável.** `JsonFileStore` extraído de `FileGameRepository`.
-- [ ] `file_game_repository_test` passa sem nenhuma edição.
-- [ ] O arquivo gravado é idêntico, byte a byte, ao da v1.1.0.
+- [x] `file_game_repository_test` passa sem nenhuma edição.
+- [x] O arquivo gravado é idêntico, byte a byte, ao da v1.1.0.
 
 ### Bloco A: estatísticas
 
-**2. Registro.** Entidade, arquivo e `RecordResult`.
-- [ ] Concluir soma 1 no nível certo; desistir ou descartar não soma.
-- [ ] Repetir a conclusão da mesma partida não soma de novo.
-- [ ] Arquivo ilegível vira cópia, e a partida termina normalmente.
+**2. Registro.** Entidade, arquivo e registro em `CompleteGame`.
+- [x] Concluir soma 1 no nível certo; desistir ou descartar não soma.
+- [x] Repetir a conclusão da mesma partida não soma de novo.
+- [x] Arquivo ilegível vira cópia, e a partida termina normalmente.
 
 **3. Tela.**
-- [ ] Abre pelo ícone do início; com zero partidas, mostra "Nenhuma partida ainda".
-- [ ] Sem estouro em 360×720 com fonte 2x, em português e inglês, nos dois temas.
+- [x] Abre pelo ícone do início; com zero partidas, mostra "Nenhuma partida ainda".
+- [x] Sem estouro em 360×720 com fonte 2x, em português e inglês, nos dois temas.
 
 ### Bloco B: desafio diário
 
