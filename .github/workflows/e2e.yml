@@ -137,4 +137,8 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: python3 tool/e2e/upgrade.py "$RUNNER_TEMP/antigo.apk" "$RUNNER_TEMP/novo.apk" ${{ matrix.formato }}
+          # Cada linha roda num shell próprio. A abertura só é comparada com a
+          # versão publicada mais nova.
+          script: |
+            python3 tool/e2e/upgrade.py "$RUNNER_TEMP/antigo.apk" "$RUNNER_TEMP/novo.apk" ${{ matrix.formato }}
+            if [ "${{ matrix.versao }}" = 1.1.0 ]; then python3 tool/e2e/startup.py "$RUNNER_TEMP/antigo.apk" "$RUNNER_TEMP/novo.apk"; fi
