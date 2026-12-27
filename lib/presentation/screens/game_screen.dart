@@ -5,7 +5,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/controllers/duel_controller.dart';
 import 'package:sudoku/presentation/controllers/game_controller.dart';
@@ -260,6 +259,7 @@ class GameScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: SudokuTokens.space3),
                                   NumberPad(
+                                    count: session.variant.size,
                                     remaining: remaining,
                                     hideCompleted:
                                         settings.hideCompletedNumbers,
@@ -415,8 +415,8 @@ class _StatusLine extends ConsumerWidget {
       final i = event!.cell!;
       text = l.hintPlaced(
         state.session.board[i].value,
-        Board.rowOf(i) + 1,
-        Board.colOf(i) + 1,
+        state.session.variant.rowOf(i) + 1,
+        state.session.variant.colOf(i) + 1,
       );
     } else if (state.pencil) {
       text = l.pencilOn;
@@ -497,8 +497,8 @@ class _Announcer extends ConsumerWidget {
         );
         return;
       }
-      final row = Board.rowOf(i) + 1;
-      final col = Board.colOf(i) + 1;
+      final row = st.session.variant.rowOf(i) + 1;
+      final col = st.session.variant.colOf(i) + 1;
       final value = st.session.board[i].value;
       final settings = ref.read(gameSettingsProvider);
       final showErrors = settings.highlightErrors;

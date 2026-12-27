@@ -53,12 +53,12 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
       generateWithin(timeLimit, profile, seed);
 
   /// Gera um puzzle em no máximo [limit], mais a tentativa em andamento.
-  @visibleForTesting
   static engine.Puzzle generateWithin(
     Duration limit,
     engine.GenerationProfile profile,
-    int seed,
-  ) {
+    int seed, {
+    int attempts = maxAttempts,
+  }) {
     // O mesmo Random em todas as tentativas: cada uma usa uma grade nova.
     final random = Random(seed);
     final watch = Stopwatch()..start();
@@ -70,22 +70,24 @@ class EnginePuzzleGenerator implements PuzzleGenerator {
         maxAttempts: 1,
       ),
       canContinue: () => watch.elapsed < limit,
+      attempts: attempts,
     );
   }
 
-  /// Repete [attempt] enquanto ela falhar na geração, até [maxAttempts] vezes
+  /// Repete [attempt] enquanto ela falhar na geração, até [attempts] vezes
   /// ou até [canContinue] negar; aí deixa a exceção passar. Outros erros passam
   /// na hora.
   @visibleForTesting
   static T retry<T>(
     T Function() attempt, {
     required bool Function() canContinue,
+    int attempts = maxAttempts,
   }) {
     for (var n = 1; ; n++) {
       try {
         return attempt();
       } on engine.GenerationException {
-        if (n >= maxAttempts || !canContinue()) rethrow;
+        if (n >= attempts || !canContinue()) rethrow;
       }
     }
   }

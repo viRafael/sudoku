@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 
 import '../support/fakes.dart';
@@ -67,14 +68,14 @@ void main() {
     });
 
     test('geometria de linha, coluna e bloco', () {
-      expect(Board.rowOf(40), 4);
-      expect(Board.colOf(40), 4);
-      expect(Board.boxOf(40), 4);
-      expect(Board.boxOf(80), 8);
-      expect(Board.sharesUnit(0, 8), isTrue); // linha
-      expect(Board.sharesUnit(0, 72), isTrue); // coluna
-      expect(Board.sharesUnit(0, 20), isTrue); // bloco
-      expect(Board.sharesUnit(0, 40), isFalse);
+      expect(Variant.classic.rowOf(40), 4);
+      expect(Variant.classic.colOf(40), 4);
+      expect(Variant.classic.boxOf(40), 4);
+      expect(Variant.classic.boxOf(80), 8);
+      expect(Variant.classic.sharesUnit(0, 8), isTrue); // linha
+      expect(Variant.classic.sharesUnit(0, 72), isTrue); // coluna
+      expect(Variant.classic.sharesUnit(0, 20), isTrue); // bloco
+      expect(Variant.classic.sharesUnit(0, 40), isFalse);
     });
   });
 

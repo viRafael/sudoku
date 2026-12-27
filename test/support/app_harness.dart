@@ -79,7 +79,9 @@ class Harness {
           dailyPuzzleSourceProvider.overrideWithValue(dailySource),
           todayProvider.overrideWithValue(today),
           modeRepositoryProvider.overrideWithValue(modeRepo),
-          modePuzzlesProvider.overrideWithValue(const EngineModePuzzles()),
+          modePuzzlesProvider.overrideWithValue(
+            const EngineModePuzzles(useIsolate: false),
+          ),
           duelRepositoryProvider.overrideWithValue(duelRepo),
           puzzleCheckerProvider.overrideWithValue(
             const EnginePuzzleChecker(useIsolate: false),

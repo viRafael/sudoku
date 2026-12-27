@@ -215,6 +215,11 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | D158 | O treino usa uma lista pronta de tabuleiros para todas as técnicas, e não só para as raras. Cada partida troca os números e embaralha linhas e colunas | Abre na hora em qualquer celular, e a condição "não se resolve sem a técnica" é conferida por teste. São pelo menos 10 tabuleiros por técnica | `Trainer`, `tool/find_training.dart` |
 | D159 | "O único lugar de um número" é um treino só, no bloco, na linha ou na coluna | O texto da dica já é o mesmo, e nenhum tabuleiro achado precisa só da versão do bloco | `Trainer.familyOf` |
 | D160 | Trocar de técnica com um treino em andamento pede confirmação e substitui só o treino | Mesma regra do clássico (RF16) | `startModeGame` |
+| D161 | O mini tem Fácil, Médio e Difícil, sem Especialista | Num 6×6 as cadeias existem, mas quase tudo se vê de uma vez: o nível só confundiria | `GameMode.mini` |
+| D162 | Na diagonal, a técnica do retângulo único não é usada | Trocar os dois números de lugar repetiria um deles numa diagonal, então o argumento da solução única não vale | `Rater`, `_uniqueRectangle` |
+| D163 | O Difícil e o Especialista da diagonal saem de uma lista de 60 tabuleiros cada, virados e com os números trocados. Os outros níveis são gerados na hora | Gerar um Especialista leva 0,6 s num PC, e até 3,6 s: num celular passaria do limite de 10 s | `DiagonalStock`, `tool/find_diagonals.dart` |
+| D164 | As diagonais são um traço fino sob os números, que só aparece nos cantos das casas ocupadas. O leitor de tela diz "na diagonal" | Não depende só da cor e não atrapalha a leitura | `BoardPainter._drawDiagonals` |
+| D165 | A partida guarda a variante só fora do clássico, e as estatísticas de cada modo ficam em `modes/<modo>-stats.json` | O arquivo do clássico continua idêntico, byte a byte | `GameSessionCodec`, `FileModeRepository` |
 
 ### Cobertura da PRD
 
@@ -243,6 +248,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | RF19 desafio diário | `EngineDailySource`, `OpenDailyPuzzle`, `FileDailyRepository`, `DailyScreen` | `engine_daily_source_test`, `daily_date_test`, `file_daily_repository_test`, `daily_screen_test`, `check_dates.dart` |
 | RF20 duelo | `DuelActions`, `DuelCodec`, `DuelTimer`, `DuelScreen`, `DuelPage`, `DuelGameScope` | `duel_codec_test`, `duel_test`, `duel_screen_test`, `duel_files_test` |
 | RF21, RF22 modos e treino | `ModeRepository`, `ModeGameScope`, `Trainer`, `TrainingScreen` | `trainer_test`, `mode_repository_test`, `training_screen_test` |
+| RF23, RF24, RF25 mini e diagonal | `Variant`, `EngineVariantGenerator`, `VariantScreen` | `variant_test` (motor e dados), `variant_screen_test` |
 | RNF01–RNF04 sem anúncios, login, rede ou compras | dependências e manifesto | CI (sem `INTERNET`) e revisão do `pubspec.yaml` |
 | RNF05 desempenho | geração em `Isolate.run`, < 12 ms no PC | **não medido em aparelho** |
 | RNF06 tamanho | D71 | APK universal 50 MB; separados não medidos |

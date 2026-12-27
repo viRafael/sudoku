@@ -6,6 +6,7 @@ import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 
 /// Um tabuleiro no meio da partida: as pistas, os números de agora e a
@@ -121,7 +122,7 @@ GameSession labGame(HintTechnique technique) {
     solution: _parse(board.solution),
   ).copyWith(
     board: Board([
-      for (var i = 0; i < Board.cellCount; i++)
+      for (var i = 0; i < Variant.classic.cellCount; i++)
         if (givens[i] != 0) Cell.given(givens[i]) else Cell(value: now[i]),
     ]),
   );

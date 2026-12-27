@@ -33,7 +33,7 @@ final class BoardDelta {
 
   /// O que muda de [from] para [to].
   factory between(Board from, Board to) => BoardDelta([
-    for (var i = 0; i < Board.cellCount; i++)
+    for (var i = 0; i < from.cells.length; i++)
       if (from[i] != to[i]) CellChange(i, from[i], to[i]),
   ]);
 
@@ -45,7 +45,7 @@ final class BoardDelta {
     for (final c in changes) {
       cells[c.index] = c.after;
     }
-    return Board(cells);
+    return Board(cells, variant: board.variant);
   }
 
   /// Desfaz a jogada sobre [board].
@@ -54,7 +54,7 @@ final class BoardDelta {
     for (final c in changes) {
       cells[c.index] = c.before;
     }
-    return Board(cells);
+    return Board(cells, variant: board.variant);
   }
 
   @override

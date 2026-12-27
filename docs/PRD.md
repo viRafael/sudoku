@@ -37,8 +37,11 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 **Entra na v1.3.0**
 - Treino de técnica: a pessoa escolhe uma técnica, vê uma explicação curta com exemplo e resolve um tabuleiro que precisa dela. Tudo liberado desde o início, sem progresso
 
-**Depois da v1.3.0** (só registrado, nada implementado)
-- v1.4.0: mini 6×6 e diagonal (Sudoku X)
+**Entra na v1.4.0**
+- Mini 6×6: números de 1 a 6, em blocos de 2 linhas por 3 colunas
+- Diagonal (Sudoku X): 9×9 em que as duas diagonais também não repetem números
+
+**Depois da v1.4.0** (só registrado, nada implementado)
 - Killer: sem data
 
 **Continua fora**
@@ -87,6 +90,9 @@ O app substitui os problemas que motivaram o projeto: anúncios em toda etapa, c
 | RF20 | Duelo por QR code ou código de texto, sem dicas e sem pausa, com uma tentativa por convite e aviso de erro sempre ligado. Vence o menor tempo; erros aparecem, mas não somam tempo. Encerra como desistência 24 horas depois do início | Importante |
 | RF21 | Outros modos: um botão na tela inicial leva a eles, e o clássico continua a um toque. Cada modo salva em arquivo próprio e não apaga outra partida | Importante |
 | RF22 | Treino de técnica: 17 técnicas, todas as que o motor conhece menos a contradição. O tabuleiro não se resolve sem a escolhida e começa quando ela é o próximo passo. As dicas funcionam normalmente. Não conta nas estatísticas | Importante |
+| RF23 | Mini 6×6, só com os níveis que fazem sentido num tabuleiro pequeno. Solução única, sem tentativa e erro, com dicas que explicam | Importante |
+| RF24 | Diagonal: as duas diagonais aparecem traçadas no tabuleiro, sem depender só da cor. Solução única, sem tentativa e erro, com dicas que explicam | Importante |
+| RF25 | Mini e diagonal têm estatísticas próprias, separadas das do clássico. Duelo e diário continuam só no clássico | Importante |
 
 ## Regras do jogo
 

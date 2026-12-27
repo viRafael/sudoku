@@ -26,7 +26,8 @@ To work, the app keeps the following in its private storage on your device:
   game in progress and the codes of invites already used, so that the same invite
   does not count twice. In your statistics, wins, losses and the best time for
   each level;
-- the game in progress in each of the other modes, such as technique practice;
+- the game in progress in each of the other modes (technique practice, mini 6×6
+  and diagonal) and the statistics for mini and diagonal;
 - your settings: language, theme, highlights, timer, keypad, hints, vibration
   and sound.
 

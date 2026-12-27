@@ -141,7 +141,11 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
             // não cria um nó sem rótulo por cima delas (QA-06).
             excludeFromSemantics: true,
             onTapDown: (details) {
-              final index = BoardPainter.cellAt(details.localPosition, size);
+              final index = BoardPainter.cellAt(
+                details.localPosition,
+                size,
+                variant: session.variant,
+              );
               if (index != null) controller.selectCell(index);
             },
             child: Stack(
@@ -180,6 +184,7 @@ class _SudokuBoardState extends ConsumerState<SudokuBoard>
                 ),
                 Positioned.fill(
                   child: BoardSemantics(
+                    variant: session.variant,
                     selected: selected,
                     labelFor: labelFor,
                     onTap: controller.selectCell,

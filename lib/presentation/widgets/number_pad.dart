@@ -2,13 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 
-/// Teclado numérico 5×2: números de 1 a 9 e a borracha. Sem estado: recebe
-/// quantos faltam de cada número e se o lápis está ligado, e emite eventos.
+/// Teclado numérico em duas fileiras: números de 1 a [count] e a borracha. Sem
+/// estado: recebe quantos faltam de cada número e se o lápis está ligado, e
+/// emite eventos.
 class NumberPad extends StatelessWidget {
   const new({
     required this.onNumber,
     required this.onErase,
     required this.remaining,
+    this.count = 9,
     this.hideCompleted = true,
     this.pencil = false,
     this.numberFirst = false,
@@ -16,6 +18,8 @@ class NumberPad extends StatelessWidget {
     super.key,
   });
 
+  /// Maior número: 9 ou 6.
+  final int count;
   final ValueChanged<int> onNumber;
   final VoidCallback onErase;
 
@@ -50,7 +54,10 @@ class NumberPad extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = SudokuTokens.of(context);
     final l = AppLocalizations.of(context);
-    Widget slot(Widget child) => Expanded(
+    // Cinco teclas por fileira, ou quatro no 6×6, com a borracha em dobro.
+    final first = (count + 1) ~/ 2 + (count == 9 ? 0 : 1);
+    Widget slot(Widget child, {int flex = 1}) => Expanded(
+      flex: flex,
       child: SizedBox(height: keyHeight, child: child),
     );
     Widget key(int n) {
@@ -117,10 +124,10 @@ class NumberPad extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          row([for (var n = 1; n <= 5; n++) key(n)]),
+          row([for (var n = 1; n <= first; n++) key(n)]),
           const SizedBox(height: SudokuTokens.space2),
           row([
-            for (var n = 6; n <= 9; n++) key(n),
+            for (var n = first + 1; n <= count; n++) key(n),
             slot(
               // Borracha com nome, como as outras ferramentas (NU-06).
               _Key(
@@ -148,6 +155,7 @@ class NumberPad extends StatelessWidget {
                   ),
                 ),
               ),
+              flex: count == 9 ? 1 : 2,
             ),
           ]),
         ],

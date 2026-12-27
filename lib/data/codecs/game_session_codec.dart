@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 
 /// Formato inválido ou versão desconhecida do arquivo salvo.
 final class SaveFormatException implements Exception {
@@ -24,6 +25,7 @@ final class SaveFormatException implements Exception {
 ///   "schemaVersion": 2,
 ///   "difficulty": "medium",
 ///   "technique": "xWing",                 // só no treino
+///   "variant": "mini",                    // só fora do clássico
 ///   "solution": "534678912...",          // 81 dígitos
 ///   "board": {"v": "53..7....", "g": "11001...", "n": {"2": 5}},
 ///   "elapsedMs": 252000,
@@ -51,6 +53,7 @@ abstract final class GameSessionCodec {
     'schemaVersion': schemaVersion,
     'difficulty': s.difficulty.name,
     'technique': ?s.technique?.name,
+    if (s.variant != Variant.classic) 'variant': s.variant.name,
     'solution': s.solution.join(),
     'board': encodeBoard(s.board),
     'elapsedMs': s.elapsed.inMilliseconds,
@@ -66,7 +69,11 @@ abstract final class GameSessionCodec {
   static GameSession decode(Object? json) {
     try {
       final map = _migrate(_asMap(json));
-      final solution = _digits(map['solution'], allowEmpty: false);
+      final variant = switch (map['variant']) {
+        null => Variant.classic,
+        final name => Variant.values.byName(name as String),
+      };
+      final solution = _digits(map['solution'], variant, allowEmpty: false);
       final difficultyName = map['difficulty']! as String;
       final difficulty = Difficulty.values.firstWhere(
         (d) => d.name == difficultyName,
@@ -79,7 +86,7 @@ abstract final class GameSessionCodec {
       }
       final session = GameSession(
         difficulty: difficulty,
-        board: decodeBoard(map['board']),
+        board: decodeBoard(map['board'], variant),
         solution: solution,
         technique: switch (map['technique']) {
           null => null,
@@ -112,7 +119,7 @@ abstract final class GameSessionCodec {
     final values = StringBuffer();
     final givens = StringBuffer();
     final notes = <String, int>{};
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < board.cells.length; i++) {
       final c = board[i];
       values.write(c.isEmpty ? '.' : c.value);
       givens.write(c.isGiven ? '1' : '0');
@@ -121,19 +128,19 @@ abstract final class GameSessionCodec {
     return {'v': values.toString(), 'g': givens.toString(), 'n': notes};
   }
 
-  static Board decodeBoard(Object? json) {
+  static Board decodeBoard(Object? json, [Variant variant = Variant.classic]) {
     final map = _asMap(json);
-    final values = _digits(map['v'], allowEmpty: true);
+    final values = _digits(map['v'], variant, allowEmpty: true);
     final givens = map['g']! as String;
-    if (givens.length != Board.cellCount ||
+    if (givens.length != variant.cellCount ||
         givens.split('').any((ch) => ch != '0' && ch != '1')) {
       throw const SaveFormatException('marcas de pista inválidas');
     }
     final notes = _asMap(map['n']);
     return Board([
-      for (var i = 0; i < Board.cellCount; i++)
+      for (var i = 0; i < variant.cellCount; i++)
         _cell(values[i], isGiven: givens[i] == '1', notes: notes['$i']),
-    ]);
+    ], variant: variant);
   }
 
   static List<int> _encodeDelta(BoardDelta delta) => [
@@ -227,9 +234,15 @@ abstract final class GameSessionCodec {
     return json.cast<String, Object?>();
   }
 
-  static List<int> _digits(Object? raw, {required bool allowEmpty}) {
-    if (raw is! String || raw.length != Board.cellCount) {
-      throw const SaveFormatException('tabuleiro precisa ter 81 posições');
+  static List<int> _digits(
+    Object? raw,
+    Variant variant, {
+    required bool allowEmpty,
+  }) {
+    if (raw is! String || raw.length != variant.cellCount) {
+      throw SaveFormatException(
+        'tabuleiro precisa ter ${variant.cellCount} posições',
+      );
     }
     return [
       for (final ch in raw.split(''))

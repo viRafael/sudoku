@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/daily_progress.dart';
@@ -22,6 +23,7 @@ import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/entities/settings.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 import 'package:sudoku/domain/usecases/toggle_note.dart';
+import 'package:sudoku/presentation/controllers/game_controller.dart';
 import 'package:sudoku/presentation/screens/daily_screen.dart';
 import 'package:sudoku/presentation/screens/duel_page.dart';
 import 'package:sudoku/presentation/screens/duel_screen.dart';
@@ -30,6 +32,7 @@ import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/screens/modes_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
 import 'package:sudoku/presentation/screens/training_screen.dart';
+import 'package:sudoku/presentation/screens/variant_screen.dart';
 import 'package:sudoku/presentation/widgets/game_toolbar.dart';
 import 'package:sudoku/presentation/widgets/hint_panel.dart';
 import 'package:sudoku/presentation/widgets/number_pad.dart';
@@ -185,6 +188,31 @@ void main() {
         await tester.pumpAndSettle();
         await _shot(tester, '${tag}_52_treino_explicacao');
       });
+
+      for (final mode in [GameMode.mini, GameMode.diagonal]) {
+        testWidgets('$tag modo ${mode.name}', (tester) async {
+          await Harness(settings: settings).pump(tester);
+          Future<void> tap(Key key) async {
+            await tester.tap(find.byKey(key));
+            await tester.pumpAndSettle();
+          }
+
+          await tap(HomeScreen.modesKey);
+          await tap(ModesScreen.modeKey(mode));
+          await _shot(tester, '${tag}_60_${mode.name}');
+          await tap(VariantScreen.levelKey(Difficulty.medium));
+          final c = ProviderScope.containerOf(
+            tester.element(find.byType(GameScreen)),
+          ).read(gameControllerProvider.notifier)..fillNotes();
+          await tapCell(tester, 0);
+          await tester.pumpAndSettle();
+          await _shot(tester, '${tag}_61_${mode.name}_jogo');
+          c.undo();
+          await tap(GameToolbar.hintKey);
+          await tap(HintPanel.nextKey);
+          await _shot(tester, '${tag}_62_${mode.name}_dica');
+        });
+      }
 
       testWidgets('$tag estatisticas', (tester) async {
         final h = Harness(settings: settings);

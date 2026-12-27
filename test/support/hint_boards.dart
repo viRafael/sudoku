@@ -2,6 +2,7 @@ import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 
 import 'fakes.dart';
 
@@ -16,7 +17,7 @@ GameSession _midGame(String givens, String now, String solution) {
     solution: parseGrid(solution),
   ).copyWith(
     board: Board([
-      for (var i = 0; i < Board.cellCount; i++)
+      for (var i = 0; i < Variant.classic.cellCount; i++)
         if (fixed[i] != 0) Cell.given(fixed[i]) else Cell(value: values[i]),
     ]),
   );

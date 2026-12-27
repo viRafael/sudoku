@@ -240,7 +240,10 @@ _Content _contentFor(
       }
       return _Content(
         title: l.hintMistakeTitle,
-        body: l.hintMistakeAt(session.board[cell].value, cellName(l, cell)),
+        body: l.hintMistakeAt(
+          session.board[cell].value,
+          cellName(l, cell, session.variant),
+        ),
       );
     case final LogicHint hint:
       final k = index ?? 0;
@@ -250,14 +253,15 @@ _Content _contentFor(
         title: l.hintTechnique(step.technique.name),
         steps: total == 1 ? null : l.hintStepOf(k + 1, total),
         body: index == null
-            ? hintLookText(l, step)
+            ? hintLookText(l, step, session.variant)
             : hintWhyText(
                 l,
                 step,
                 hint.candidatesAt(k, session.board),
                 isFirst: k == 0,
+                variant: session.variant,
               ),
-        extra: index == null ? '' : hintBoardText(l, step),
+        extra: index == null ? '' : hintBoardText(l, step, session.variant),
         next: index == null
             ? l.hintWhyButton
             : open.hasNext

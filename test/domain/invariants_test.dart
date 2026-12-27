@@ -3,6 +3,7 @@ import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/board_delta.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/domain/usecases/place_number.dart';
 
 import '../support/fakes.dart';
@@ -86,10 +87,10 @@ void main() {
 
   test('vizinhos: 20 células, sem a própria', () {
     for (final i in [0, 40, 80]) {
-      final peers = Board.peersOf(i);
+      final peers = Variant.classic.peersOf(i);
       expect(peers.length, 20);
       expect(peers, isNot(contains(i)));
-      expect(peers.every((p) => Board.sharesUnit(p, i)), isTrue);
+      expect(peers.every((p) => Variant.classic.sharesUnit(p, i)), isTrue);
     }
   });
 }

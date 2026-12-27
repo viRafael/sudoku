@@ -1,7 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sudoku/domain/entities/board.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/presentation/screens/home_screen.dart';
 import 'package:sudoku/presentation/widgets/board_semantics.dart';
 
@@ -15,7 +15,7 @@ void main() {
     expect(BoardSemantics.jumpBox(0, -1), 60, reason: 'bloco 1 para o 9');
     expect(BoardSemantics.jumpRow(2, 1), 11);
     expect(BoardSemantics.jumpRow(2, -1), 74);
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < Variant.classic.cellCount; i++) {
       expect(BoardSemantics.jumpBox(BoardSemantics.jumpBox(i, 1), -1), i);
       expect(BoardSemantics.jumpRow(BoardSemantics.jumpRow(i, 1), -1), i);
     }
@@ -25,7 +25,7 @@ void main() {
     var frontier = {0};
     final seen = {0};
     var steps = 0;
-    while (seen.length < Board.cellCount) {
+    while (seen.length < Variant.classic.cellCount) {
       steps++;
       frontier = {
         for (final i in frontier) ...[

@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku/domain/core/result.dart';
-import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/game_stats.dart';
 import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/entities/settings.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
 import 'package:sudoku/domain/usecases/complete_game.dart';
 import 'package:sudoku/domain/usecases/erase_entry.dart';
@@ -43,13 +43,13 @@ int wrongValueAt(GameSession s, int i) => s.solution[i] == 1 ? 2 : 1;
 bool isDeducible(GameSession s, int i) {
   Set<int> cands(int k) => {
     for (var v = 1; v <= 9; v++)
-      if (!Board.peersOf(k).any((p) => s.board[p].value == v)) v,
+      if (!Variant.classic.peersOf(k).any((p) => s.board[p].value == v)) v,
   };
   if (cands(i).length == 1) return true;
   final units = <bool Function(int)>[
-    (k) => Board.rowOf(k) == Board.rowOf(i),
-    (k) => Board.colOf(k) == Board.colOf(i),
-    (k) => Board.boxOf(k) == Board.boxOf(i),
+    (k) => Variant.classic.rowOf(k) == Variant.classic.rowOf(i),
+    (k) => Variant.classic.colOf(k) == Variant.classic.colOf(i),
+    (k) => Variant.classic.boxOf(k) == Variant.classic.boxOf(i),
   ];
   for (final v in cands(i)) {
     for (final inUnit in units) {
@@ -67,7 +67,8 @@ class _NoFinder implements TechniqueFinder {
   const new();
 
   @override
-  LogicHint? explain(List<int> values) => null;
+  LogicHint? explain(List<int> values, {Variant variant = Variant.classic}) =>
+      null;
 }
 
 void main() {
@@ -90,9 +91,14 @@ void main() {
 
     test('tira o número do rascunho dos vizinhos, numa jogada só', () {
       var s = newSession();
-      final peers = Board.peersOf(empty).where((i) => s.board[i].isEmpty);
+      final peers = Variant.classic
+          .peersOf(empty)
+          .where((i) => s.board[i].isEmpty);
       final far = List.generate(81, (i) => i).firstWhere(
-        (i) => i != empty && s.board[i].isEmpty && !Board.sharesUnit(i, empty),
+        (i) =>
+            i != empty &&
+            s.board[i].isEmpty &&
+            !Variant.classic.sharesUnit(i, empty),
       );
       for (final p in [...peers, far]) {
         s = note(s, p, answer);
@@ -182,7 +188,7 @@ void main() {
     test('anota em cada célula vazia o que cabe nela, num passo só', () {
       final s = place(note(newSession(), 2, 9), 3, 2);
       final filled = fill(s);
-      for (var i = 0; i < Board.cellCount; i++) {
+      for (var i = 0; i < Variant.classic.cellCount; i++) {
         final cell = filled.board[i];
         if (!s.board[i].isEmpty) {
           expect(cell, s.board[i]);
@@ -190,7 +196,8 @@ void main() {
         }
         expect(cell.noteList, [
           for (var v = 1; v <= 9; v++)
-            if (!Board.peersOf(i).any((p) => s.board[p].value == v)) v,
+            if (!Variant.classic.peersOf(i).any((p) => s.board[p].value == v))
+              v,
         ]);
       }
       expect(filled.mistakes, s.mistakes);
@@ -302,7 +309,9 @@ void main() {
     test('conta as dicas e limpa o rascunho dos vizinhos', () {
       var s = newSession();
       final value = s.solution[empty];
-      final peer = Board.peersOf(empty).firstWhere((i) => s.board[i].isEmpty);
+      final peer = Variant.classic
+          .peersOf(empty)
+          .firstWhere((i) => s.board[i].isEmpty);
       s = const ToggleNote()(s, peer, value);
       final r = hint(s, selected: empty);
       expect(r.session.hintsUsed, 1);

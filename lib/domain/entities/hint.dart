@@ -49,7 +49,9 @@ final class HintStep {
 
   final HintTechnique technique;
 
-  /// Onde olhar: 0 a 8 são as linhas, 9 a 17 as colunas e 18 a 26 os blocos.
+  /// Onde olhar: 0 a 8 são as linhas, 9 a 17 as colunas, 18 a 26 os blocos e
+  /// 27 e 28 as diagonais: a que desce para a direita e a que sobe. Vale em
+  /// qualquer tabuleiro: o 6×6 só usa os seis primeiros de cada.
   final List<int> units;
 
   /// Células que formam o padrão, na ordem em que a explicação as cita.
@@ -107,9 +109,9 @@ final class LogicHint extends Hint {
         for (final c in step.eliminated) c.cell,
       })
         i: [
-          for (var v = 1; v <= 9; v++)
+          for (var v = 1; v <= board.variant.size; v++)
             if (!gone.contains((cell: i, value: v)) &&
-                !Board.peersOf(i).any((p) => board[p].value == v))
+                !board.variant.peersOf(i).any((p) => board[p].value == v))
               v,
         ],
     };

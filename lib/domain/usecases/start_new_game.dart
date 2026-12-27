@@ -26,6 +26,7 @@ class StartNewGame {
       givens: puzzle.givens,
       solution: puzzle.solution,
       technique: puzzle.technique,
+      variant: puzzle.variant,
     );
     await _repository.save(session);
     return Ok(session);

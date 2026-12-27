@@ -155,9 +155,11 @@ class _CompletionScreenState extends ConsumerState<CompletionScreen> {
                       onPressed: () => goFromGame(context, ref, place.exit),
                     ),
                   const SizedBox(height: SudokuTokens.space2),
-                  if (session.technique != null)
+                  if (place.mode != null)
                     GhostButton(
-                      label: l.trainingOther,
+                      label: session.technique != null
+                          ? l.trainingOther
+                          : l.modeOtherLevel,
                       onPressed: () => goFromGame(context, ref, place.exit),
                     ),
                   GhostButton(

@@ -152,8 +152,13 @@ class FakeModeRepository implements ModeRepository {
   @override
   FakeGameRepository gameOf(GameMode mode) => games[mode]!;
 
+  final Map<GameMode, FakeStatsRepository> stats = {
+    for (final m in GameMode.values)
+      if (m != GameMode.training) m: FakeStatsRepository(),
+  };
+
   @override
-  FakeStatsRepository? statsOf(GameMode mode) => null;
+  FakeStatsRepository? statsOf(GameMode mode) => stats[mode];
 }
 
 class FakeDailyRepository implements DailyRepository {

@@ -1,25 +1,23 @@
-# Teste da v1.2.0 no A34
+# Teste da v1.4.0 no A34
 
-Uns 20 minutos. O "Sudoku Teste" instala **ao lado** do seu Sudoku e não toca na
-sua partida. Não desinstale o seu.
+Uns 20 minutos. É o app oficial: ele **atualiza** o seu Sudoku e mantém a sua
+partida. Não desinstale o que você tem. O mais importante vem primeiro.
 
-1. **Instale** `sudoku-teste.apk`. Se o Android recusar por causa de um "Sudoku
-   Teste" antigo, desinstale só ele.
-2. **Medições.** Teste no celular > **Medir a geração** e **Conferir os
-   tabuleiros fixos**. Esperado: "OK" nos quatro níveis e "16 de 16 iguais".
-3. **QR.** No PC, abra `qr-convite.png` e `qr-revanche.png` e leia com **Abrir o
-   leitor de QR**. O texto não pode ficar embaixo dos botões do Android. Depois,
-   toque em **Copiar resultados** e me mande.
+1. **Atualização.** Antes, deixe uma partida no meio. Instale
+   `sudoku-1.4.0-arm64-v8a.apk` por cima e abra: "Continuar" traz a mesma
+   partida, e as configurações são as suas.
+2. **Câmera.** Início > Duelo > Escanear. No PC, abra `qr-convite.png` e leia: o
+   convite abre. O texto não pode ficar embaixo dos botões do Android. Negue a
+   câmera nas permissões e tente de novo: o app sugere colar o código.
+3. **Duelo.** Crie um convite no Fácil, confira o QR, toque em Enviar (a escolha
+   de app do Android abre) e em Pronto. Não pode haver pausa nem dica. Feche o
+   app no meio, espere um minuto e abra: o tempo continuou contando.
 4. **Diário.** Jogue o Fácil de hoje, saia e volte no meio: a jogada continua lá.
    Termine: o nível fica "Concluído".
-5. **Duelo.** Início > Duelo > Fácil. Confira o QR do convite, toque em Enviar (a
-   escolha de app do Android abre) e em Pronto. Não pode haver pausa nem dica.
-6. **Feche o app no meio** pelos recentes, espere um minuto e abra: o tempo
-   continuou contando. Termine e veja o resultado.
-7. **Desistência.** Crie outro convite, comece e desista.
-8. **Câmera no duelo.** Em Duelo, toque em Escanear e leia `qr-convite.png`: abre
-   o convite. Depois negue a câmera nas permissões do Android e tente de novo: o
-   app sugere colar o código.
-9. **Partida normal.** Durante tudo isso, "Continuar" abre a sua partida como
-   estava.
-10. **TalkBack.** Passe pelo calendário e pela tela do convite.
+5. **Treino.** Início > Outros modos > Treino de técnica > X-Wing. Leia o
+   exemplo, toque em Treinar e peça uma dica: ela mostra o X-Wing.
+6. **Mini 6×6.** Jogue um Fácil até o fim. Em Estatísticas, ele aparece separado.
+7. **Diagonal.** Abra um Médio e um Especialista. Veja se os traços das
+   diagonais aparecem bem nos dois temas e se o tabuleiro abre rápido.
+8. **Partida normal.** Depois de tudo isso, "Continuar" ainda abre a sua partida.
+9. **TalkBack.** Passe pela diagonal, pelo calendário e pela tela do convite.

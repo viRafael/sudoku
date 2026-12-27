@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/data/services/engine_technique_finder.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
 import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku_engine/sudoku_engine.dart' as engine;
@@ -84,7 +85,7 @@ void main() {
   });
 
   test('o que o texto afirma vale no tabuleiro', () {
-    bool sees(int a, int b) => a != b && Board.sharesUnit(a, b);
+    bool sees(int a, int b) => a != b && Variant.classic.sharesUnit(a, b);
     samples.forEach((technique, list) {
       for (final s in list) {
         final p = s.step.pattern;

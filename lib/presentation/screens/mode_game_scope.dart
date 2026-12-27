@@ -53,7 +53,7 @@ class _ModeGameScopeState extends ConsumerState<ModeGameScope> {
       session: session,
       generator: switch (session.technique) {
         final t? => ref.read(modePuzzlesProvider).training(t),
-        null => null,
+        null => ref.read(modePuzzlesProvider).variant(session.variant),
       },
       child: widget.child,
     );

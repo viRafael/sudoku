@@ -8,7 +8,7 @@ class ToggleNote {
   const new();
 
   GameSession call(GameSession session, int index, int value) {
-    RangeError.checkValueInInterval(value, 1, 9, 'value');
+    RangeError.checkValueInInterval(value, 1, session.variant.size, 'value');
     if (session.isPaused || session.isCompleted) return session;
     final cell = session.board[index];
     if (cell.isGiven || !cell.isEmpty) return session;

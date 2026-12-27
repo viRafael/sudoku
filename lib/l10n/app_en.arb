@@ -280,7 +280,7 @@
   "previousRow": "Previous row",
   "solvedBoard": "Solved board",
   "dynamicColors": "Wallpaper colors",
-  "unitThe": "{kind, select, row{row {n}} column{column {n}} box{box {n}} rows{rows {n}} columns{columns {n}} other{boxes {n}}}",
+  "unitThe": "{kind, select, row{row {n}} column{column {n}} box{box {n}} rows{rows {n}} columns{columns {n}} down{the diagonal going down to the right} up{the diagonal going up to the right} other{boxes {n}}}",
   "@unitThe": {
     "placeholders": {
       "kind": {
@@ -291,7 +291,7 @@
       }
     }
   },
-  "unitIn": "{kind, select, row{in row {n}} column{in column {n}} box{in box {n}} rows{in rows {n}} columns{in columns {n}} other{in boxes {n}}}",
+  "unitIn": "{kind, select, row{in row {n}} column{in column {n}} box{in box {n}} rows{in rows {n}} columns{in columns {n}} down{on the diagonal going down to the right} up{on the diagonal going up to the right} other{in boxes {n}}}",
   "@unitIn": {
     "placeholders": {
       "kind": {
@@ -302,7 +302,7 @@
       }
     }
   },
-  "unitOf": "{kind, select, row{of row {n}} column{of column {n}} box{of box {n}} rows{of rows {n}} columns{of columns {n}} other{of boxes {n}}}",
+  "unitOf": "{kind, select, row{of row {n}} column{of column {n}} box{of box {n}} rows{of rows {n}} columns{of columns {n}} down{of the diagonal going down to the right} up{of the diagonal going up to the right} other{of boxes {n}}}",
   "@unitOf": {
     "placeholders": {
       "kind": {
@@ -351,7 +351,7 @@
       }
     }
   },
-  "hintWhyHiddenSingle": "The {n} {unitOf} fits in only one cell: {cell}. In the other empty cells, it is blocked by another {n} in the same row, column or box{after, select, yes{, or was ruled out in the earlier steps} other{}}.",
+  "hintWhyHiddenSingle": "The {n} {unitOf} fits in only one cell: {cell}. In the other empty cells, it is blocked by another {n} in the same {shares}{after, select, yes{, or was ruled out in the earlier steps} other{}}.",
   "@hintWhyHiddenSingle": {
     "placeholders": {
       "n": {
@@ -365,10 +365,13 @@
       },
       "after": {
         "type": "String"
+      },
+      "shares": {
+        "type": "String"
       }
     }
   },
-  "hintWhyNakedSingle": "The marked cell ({cell}) can only be {n}. Every other number already appears in the same row, column or box{after, select, yes{, or was ruled out in the earlier steps} other{}}.",
+  "hintWhyNakedSingle": "The marked cell ({cell}) can only be {n}. Every other number already appears in the same {shares}{after, select, yes{, or was ruled out in the earlier steps} other{}}.",
   "@hintWhyNakedSingle": {
     "placeholders": {
       "cell": {
@@ -378,6 +381,9 @@
         "type": "int"
       },
       "after": {
+        "type": "String"
+      },
+      "shares": {
         "type": "String"
       }
     }
@@ -447,7 +453,7 @@
       }
     }
   },
-  "hintWhyTwoLinks": "The {n} fits only in A or B {firstIn}, and only in C or D {secondIn}. B and C are both {sharedIn}, so they can’t both be {n}: A or D has to be. That rules {n} out of the cells that share a row, column or box with both A and D.",
+  "hintWhyTwoLinks": "The {n} fits only in A or B {firstIn}, and only in C or D {secondIn}. B and C are both {sharedIn}, so they can’t both be {n}: A or D has to be. That rules {n} out of the cells that share a {shares} with both A and D.",
   "@hintWhyTwoLinks": {
     "placeholders": {
       "n": {
@@ -461,10 +467,13 @@
       },
       "sharedIn": {
         "type": "String"
+      },
+      "shares": {
+        "type": "String"
       }
     }
   },
-  "hintWhyXyWing": "If A is {a}, B has to be {z}; if A is {b}, C has to be {z}. Either way, {z} leaves the cells that share a row, column or box with both B and C.",
+  "hintWhyXyWing": "If A is {a}, B has to be {z}; if A is {b}, C has to be {z}. Either way, {z} leaves the cells that share a {shares} with both B and C.",
   "@hintWhyXyWing": {
     "placeholders": {
       "a": {
@@ -475,10 +484,13 @@
       },
       "z": {
         "type": "int"
+      },
+      "shares": {
+        "type": "String"
       }
     }
   },
-  "hintWhyXyzWing": "If A is {a}, B has to be {z}; if A is {b}, C has to be {z}; and A itself can be {z}. In every case, {z} leaves the cells that share a row, column or box with all three.",
+  "hintWhyXyzWing": "If A is {a}, B has to be {z}; if A is {b}, C has to be {z}; and A itself can be {z}. In every case, {z} leaves the cells that share a {shares} with all three.",
   "@hintWhyXyzWing": {
     "placeholders": {
       "a": {
@@ -489,10 +501,13 @@
       },
       "z": {
         "type": "int"
+      },
+      "shares": {
+        "type": "String"
       }
     }
   },
-  "hintWhyWWing": "The {x} {unitOf} fits only in B or C. If it is in B, A has to be {y}; if it is in C, D has to be {y}. Either way, {y} leaves the cells that share a row, column or box with both A and D.",
+  "hintWhyWWing": "The {x} {unitOf} fits only in B or C. If it is in B, A has to be {y}; if it is in C, D has to be {y}. Either way, {y} leaves the cells that share a {shares} with both A and D.",
   "@hintWhyWWing": {
     "placeholders": {
       "x": {
@@ -502,6 +517,9 @@
         "type": "int"
       },
       "unitOf": {
+        "type": "String"
+      },
+      "shares": {
         "type": "String"
       }
     }
@@ -517,7 +535,7 @@
       }
     }
   },
-  "hintWhyXyChain": "Follow the letters. If A is not {z}, each cell forces the next: {chain}. So A or {last} is {z}, and {z} leaves the cells that share a row, column or box with both.",
+  "hintWhyXyChain": "Follow the letters. If A is not {z}, each cell forces the next: {chain}. So A or {last} is {z}, and {z} leaves the cells that share a {shares} with both.",
   "@hintWhyXyChain": {
     "placeholders": {
       "z": {
@@ -527,6 +545,9 @@
         "type": "String"
       },
       "last": {
+        "type": "String"
+      },
+      "shares": {
         "type": "String"
       }
     }
@@ -647,7 +668,7 @@
       }
     }
   },
-  "hintBoxAt": "{n} ({place, select, b1{top left} b2{top center} b3{top right} b4{middle left} b5{center} b6{middle right} b7{bottom left} b8{bottom center} other{bottom right}})",
+  "hintBoxAt": "{n} ({place, select, b1{top left} b2{top center} b3{top right} b4{middle left} b5{center} b6{middle right} b7{bottom left} b8{bottom center} m1{top left} m2{top right} m3{middle left} m4{middle right} m5{bottom left} m6{bottom right} other{bottom right}})",
   "@hintBoxAt": {
     "placeholders": {
       "n": {
@@ -741,7 +762,7 @@
   "backToCalendar": "Back to calendar",
   "otherModes": "Other modes",
   "modesHelp": "Each mode keeps its own game. The classic one does not change.",
-  "modeName": "{mode, select, training{Technique practice} other{}}",
+  "modeName": "{mode, select, training{Technique practice} mini{Mini 6×6} other{Diagonal}}",
   "@modeName": {
     "placeholders": {
       "mode": {
@@ -749,7 +770,7 @@
       }
     }
   },
-  "modeAbout": "{mode, select, training{Pick a technique and solve a board that needs it.} other{}}",
+  "modeAbout": "{mode, select, training{Pick a technique and solve a board that needs it.} mini{A smaller board, with numbers from 1 to 6.} other{The classic game where both diagonals count too.}}",
   "@modeAbout": {
     "placeholders": {
       "mode": {
@@ -927,5 +948,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "modeRules": "{mode, select, mini{Fill in the numbers from 1 to 6. Every row, column and box of 2 rows by 3 columns has all six, with no repeats.} other{The classic rules plus one: each of the two diagonals, marked with a line, also has the numbers from 1 to 9, with no repeats.}}",
+  "@modeRules": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "modeOtherLevel": "Pick another level",
+  "cellLabelDiagonal": "Row {row}, column {col}, on the diagonal",
+  "@cellLabelDiagonal": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "unitsClassic": "row, column or box",
+  "unitsDiagonal": "row, column, box or diagonal"
 }

@@ -4,7 +4,6 @@ import 'dart:developer' as developer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sudoku/domain/core/result.dart';
-import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
@@ -469,7 +468,7 @@ class GameController extends Notifier<GameState?> {
   }
 
   static bool _hasMistake(GameSession s) =>
-      Iterable<int>.generate(Board.cellCount).any(s.isMistakeAt);
+      Iterable<int>.generate(s.solution.length).any(s.isMistakeAt);
 
   /// Abre a explicação ou passa ao próximo passo dela. É aqui que a dica
   /// conta, uma vez só.
@@ -527,7 +526,7 @@ class GameController extends Notifier<GameState?> {
     int? changed;
     int? notesOnly;
     var notesChanged = 0;
-    for (var i = 0; i < 81; i++) {
+    for (var i = 0; i < next.solution.length; i++) {
       final a = st.session.board[i];
       final b = next.board[i];
       if (a == b) continue;

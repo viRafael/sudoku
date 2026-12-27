@@ -1,4 +1,3 @@
-import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/domain/services/technique_finder.dart';
@@ -14,9 +13,9 @@ class FindHint {
 
   Hint? call(GameSession session) {
     if (session.isPaused || session.isCompleted) return null;
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < session.board.cells.length; i++) {
       if (session.isMistakeAt(i)) return MistakeHint(i);
     }
-    return _finder.explain(session.board.values);
+    return _finder.explain(session.board.values, variant: session.variant);
   }
 }

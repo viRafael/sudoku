@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/duel_code.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 
 /// Por que um texto não virou um código de duelo.
 enum DuelCodeError {
@@ -78,7 +79,8 @@ abstract final class DuelCodec {
   static const _alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
   static final _pattern = RegExp('$prefix([A-Z2-7]+)');
-  static final BigInt _puzzleLimit = BigInt.from(10).pow(Board.cellCount);
+  static final BigInt _puzzleLimit = BigInt.from(10)
+      .pow(Variant.classic.cellCount);
 
   static String encode(DuelCode code) {
     final bytes = BytesBuilder();
@@ -220,7 +222,7 @@ abstract final class DuelCodec {
   /// Indica se [givens] pode ser um tabuleiro: 81 casas, de [minClues] a
   /// [maxClues] pistas e nenhuma repetida em linha, coluna ou bloco.
   static bool looksPlayable(List<int> givens) {
-    if (givens.length != Board.cellCount) return false;
+    if (givens.length != Variant.classic.cellCount) return false;
     if (givens.any((v) => v < 0 || v > 9)) return false;
     final clues = givens.where((v) => v != 0).length;
     return clues >= minClues &&
@@ -252,7 +254,7 @@ abstract final class DuelCodec {
       number = number << 8 | BigInt.from(b);
     }
     if (number >= _puzzleLimit) return null;
-    final digits = number.toString().padLeft(Board.cellCount, '0');
+    final digits = number.toString().padLeft(Variant.classic.cellCount, '0');
     final givens = [for (final ch in digits.split('')) int.parse(ch)];
     return looksPlayable(givens) ? givens : null;
   }

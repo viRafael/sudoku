@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/l10n/generated/app_localizations.dart';
@@ -44,7 +43,11 @@ String describeCell(
   bool showConflicts = false,
 }) {
   final c = session.board[i];
-  final where = l.cellLabel(Board.rowOf(i) + 1, Board.colOf(i) + 1);
+  final v = session.variant;
+  final (row, col) = (v.rowOf(i) + 1, v.colOf(i) + 1);
+  final where = v.isOnAnyDiagonal(i)
+      ? l.cellLabelDiagonal(row, col)
+      : l.cellLabel(row, col);
   final String what;
   if (c.isGiven) {
     what = l.cellGiven(c.value);
@@ -61,6 +64,6 @@ String describeCell(
   final repeated =
       showConflicts &&
       !c.isEmpty &&
-      Board.peersOf(i).any((p) => session.board[p].value == c.value);
+      v.peersOf(i).any((p) => session.board[p].value == c.value);
   return repeated ? l.cellRepeated(text) : text;
 }

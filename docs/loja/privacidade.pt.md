@@ -26,7 +26,8 @@ Para funcionar, o app guarda na área privada dele, no seu aparelho:
   placar, a partida em andamento e os códigos dos convites já usados, para o
   mesmo convite não valer duas vezes. Nas estatísticas, as vitórias, as derrotas
   e o melhor tempo de cada nível;
-- a partida em andamento de cada um dos outros modos, como o treino de técnica;
+- a partida em andamento de cada um dos outros modos (treino de técnica, mini 6×6
+  e diagonal) e as estatísticas do mini e da diagonal;
 - as suas configurações: idioma, tema, destaques, cronômetro, teclado, dicas,
   vibração e som.
 

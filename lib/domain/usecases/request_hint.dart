@@ -1,5 +1,4 @@
 import 'package:meta/meta.dart';
-import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 
 /// Resultado de uma dica: a sessão nova e a célula revelada, ou `null` se
@@ -50,14 +49,14 @@ class RequestHint {
       !s.board[i].isGiven && s.board[i].value != s.solution[i];
 
   static int? _firstWrong(GameSession s) {
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < s.solution.length; i++) {
       if (s.isMistakeAt(i)) return i;
     }
     return null;
   }
 
   static int? _firstNeedingHelp(GameSession s) {
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < s.solution.length; i++) {
       if (_needsHelp(s, i)) return i;
     }
     return null;
@@ -66,36 +65,30 @@ class RequestHint {
   /// Célula vazia resolvível por single (naked ou hidden), olhando só os
   /// números do tabuleiro. Chamada quando não há erros no tabuleiro.
   static int? _deducibleCell(GameSession s) {
-    const all = 0x3FE; // bits 1..9
-    final used = List<int>.filled(27, 0); // 9 linhas, 9 colunas, 9 blocos
-    for (var i = 0; i < Board.cellCount; i++) {
-      final v = s.board[i].value;
-      if (v == 0) continue;
-      used[Board.rowOf(i)] |= 1 << v;
-      used[9 + Board.colOf(i)] |= 1 << v;
-      used[18 + Board.boxOf(i)] |= 1 << v;
+    final variant = s.variant;
+    int candidates(int i) {
+      var free = (1 << variant.size) - 1;
+      for (final p in variant.peersOf(i)) {
+        final v = s.board[p].value;
+        if (v != 0) free &= ~(1 << (v - 1));
+      }
+      return free;
     }
-    int candidates(int i) =>
-        all &
-        ~(used[Board.rowOf(i)] |
-            used[9 + Board.colOf(i)] |
-            used[18 + Board.boxOf(i)]);
 
     // Naked single: a célula tem um só candidato.
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < s.solution.length; i++) {
       if (!s.board[i].isEmpty) continue;
       final c = candidates(i);
       if (c != 0 && c & (c - 1) == 0) return i;
     }
     // Hidden single: o número só cabe numa célula da unidade.
-    for (var unit = 0; unit < 27; unit++) {
-      final cells = _unitCells[unit];
-      for (var v = 1; v <= 9; v++) {
-        if (used[unit] & (1 << v) != 0) continue;
+    for (final cells in variant.units) {
+      for (var v = 1; v <= variant.size; v++) {
+        if (cells.any((i) => s.board[i].value == v)) continue;
         int? only;
         var count = 0;
         for (final i in cells) {
-          if (s.board[i].isEmpty && candidates(i) & (1 << v) != 0) {
+          if (s.board[i].isEmpty && candidates(i) & (1 << (v - 1)) != 0) {
             only = i;
             count++;
             if (count > 1) break;
@@ -106,14 +99,4 @@ class RequestHint {
     }
     return null;
   }
-
-  static final List<List<int>> _unitCells = [
-    for (var r = 0; r < 9; r++) [for (var c = 0; c < 9; c++) r * 9 + c],
-    for (var c = 0; c < 9; c++) [for (var r = 0; r < 9; r++) r * 9 + c],
-    for (var b = 0; b < 9; b++)
-      [
-        for (var k = 0; k < 9; k++)
-          (b ~/ 3) * 27 + (b % 3) * 3 + (k ~/ 3) * 9 + k % 3,
-      ],
-  ];
 }

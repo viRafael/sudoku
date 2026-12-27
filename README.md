@@ -20,6 +20,7 @@ analytics, sem compras e sem rede: o app nem pede a permissão de internet.
   QR code ou um código por mensagem. Sem conta e sem internet no app.
 - Treino de técnica: um tabuleiro que não se resolve sem a técnica escolhida, com
   explicação e exemplo.
+- Mini 6×6 e diagonal (Sudoku X), com dicas e estatísticas próprias.
 - A partida é salva sozinha. Tema claro e escuro, português e inglês.
 - Pensado para leitor de tela (TalkBack) e fonte grande.
 

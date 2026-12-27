@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sudoku/domain/entities/game_mode.dart';
 import 'package:sudoku/domain/entities/hint.dart';
 import 'package:sudoku/presentation/routes.dart';
 import 'package:sudoku/presentation/screens/completion_screen.dart';
@@ -16,6 +17,7 @@ import 'package:sudoku/presentation/screens/modes_screen.dart';
 import 'package:sudoku/presentation/screens/settings_screen.dart';
 import 'package:sudoku/presentation/screens/stats_screen.dart';
 import 'package:sudoku/presentation/screens/training_screen.dart';
+import 'package:sudoku/presentation/screens/variant_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = createRouter();
@@ -81,7 +83,12 @@ GoRouter createRouter({Widget home = const HomeScreen()}) => GoRouter(
                   Routes.mode(state.pathParameters) == null
                   ? Routes.modes
                   : null,
-              builder: (context, state) => const TrainingScreen(),
+              builder: (context, state) => switch (Routes.mode(
+                state.pathParameters,
+              )!) {
+                GameMode.training => const TrainingScreen(),
+                final mode => VariantScreen(key: ValueKey(mode), mode: mode),
+              },
               routes: [
                 GoRoute(
                   path: 'learn/:technique',

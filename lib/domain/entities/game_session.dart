@@ -4,6 +4,7 @@ import 'package:sudoku/domain/entities/board_delta.dart';
 import 'package:sudoku/domain/entities/cell.dart';
 import 'package:sudoku/domain/entities/difficulty.dart';
 import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 
 /// Estado completo de uma partida.
 ///
@@ -29,8 +30,13 @@ final class GameSession {
        hintedCells = Set<int>.unmodifiable(hintedCells),
        undoStack = List<BoardDelta>.unmodifiable(undoStack),
        redoStack = List<BoardDelta>.unmodifiable(redoStack) {
-    if (this.solution.length != Board.cellCount) {
-      throw ArgumentError.value(solution.length, 'solution', 'precisa ter 81');
+    final count = board.variant.cellCount;
+    if (this.solution.length != count) {
+      throw ArgumentError.value(
+        solution.length,
+        'solution',
+        'precisa ter $count',
+      );
     }
   }
 
@@ -40,9 +46,10 @@ final class GameSession {
     required List<int> givens,
     required List<int> solution,
     HintTechnique? technique,
+    Variant variant = Variant.classic,
   }) => GameSession(
     difficulty: difficulty,
-    board: Board.fromGivens(givens),
+    board: Board.fromGivens(givens, variant: variant),
     solution: solution,
     technique: technique,
   );
@@ -54,7 +61,9 @@ final class GameSession {
   final HintTechnique? technique;
   final Board board;
 
-  /// Solução única do puzzle (81 valores de 1 a 9).
+  Variant get variant => board.variant;
+
+  /// Solução única do puzzle (um número por célula).
   final List<int> solution;
 
   /// Tempo de jogo acumulado até a última pausa ou salvamento. O tempo em
@@ -83,9 +92,9 @@ final class GameSession {
   bool get canRedo => redoStack.isNotEmpty;
 
   /// Tabuleiro completo e igual à solução. Como a solução é única, isso
-  /// equivale a cada linha, coluna e bloco ter 1 a 9 sem repetição.
+  /// equivale a cada linha, coluna e bloco ter todos os números.
   bool get isCompleted {
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < solution.length; i++) {
       if (board[i].value != solution[i]) return false;
     }
     return true;
@@ -100,23 +109,23 @@ final class GameSession {
   /// Quantas células têm [n] corretamente colocado.
   int correctCount(int n) {
     var count = 0;
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < solution.length; i++) {
       if (board[i].value == n && solution[i] == n) count++;
     }
     return count;
   }
 
-  /// Os nove [n] estão corretamente colocados (RF07b).
-  bool isNumberComplete(int n) => correctCount(n) == 9;
+  /// Todos os [n] estão corretamente colocados (RF07b).
+  bool isNumberComplete(int n) => correctCount(n) == variant.size;
 
-  /// Quantos [n] ainda faltam colocar, de 0 a 9. Com [countMistakes], os
+  /// Quantos [n] ainda faltam colocar. Com [countMistakes], os
   /// errados também contam como colocados, para o número não denunciar um
   /// erro a quem desligou o destaque de erros (D80).
   int remaining(int n, {required bool countMistakes}) {
     final placed = countMistakes
         ? board.cells.where((c) => c.value == n).length
         : correctCount(n);
-    return placed >= 9 ? 0 : 9 - placed;
+    return placed >= variant.size ? 0 : variant.size - placed;
   }
 
   /// Aplica um novo tabuleiro como jogada: a diferença para o atual vai para
@@ -144,13 +153,14 @@ final class GameSession {
   /// para trás e para a frente. Usada ao carregar um
   /// arquivo salvo, que pode ter sido adulterado ou gravado por um bug.
   String? invariantViolation() {
-    if (!_isValidGrid(solution)) return 'solução inválida';
-    for (var i = 0; i < Board.cellCount; i++) {
+    if (!_isValidGrid(solution, variant)) return 'solução inválida';
+    for (var i = 0; i < solution.length; i++) {
       final cell = board[i];
       if (cell.isGiven && cell.value != solution[i]) {
         return 'pista diferente da solução na célula $i';
       }
       if (_hasNumberAndNotes(cell)) return 'célula $i com número e rascunho';
+      if (_isTooBig(cell)) return 'célula $i com número grande demais';
     }
     final history =
         _historyViolation(undoStack, forward: false) ??
@@ -159,7 +169,7 @@ final class GameSession {
     if (mistakes < 0 || hintsUsed < 0 || elapsed.isNegative) {
       return 'contadores negativos';
     }
-    if (hintedCells.any((i) => i < 0 || i >= Board.cellCount)) {
+    if (hintedCells.any((i) => i < 0 || i >= solution.length)) {
       return 'dica fora do tabuleiro';
     }
     return null;
@@ -167,13 +177,17 @@ final class GameSession {
 
   static bool _hasNumberAndNotes(Cell c) => !c.isEmpty && c.hasNotes;
 
+  /// O número ou o rascunho passa do maior número do tabuleiro.
+  bool _isTooBig(Cell c) =>
+      c.value > variant.size || c.notes >> variant.size != 0;
+
   /// Percorre [stack] a partir do tabuleiro atual, do passo mais próximo ao
   /// mais distante.
   String? _historyViolation(List<BoardDelta> stack, {required bool forward}) {
     final cells = List<Cell>.of(board.cells);
     for (final delta in stack.reversed) {
       for (final c in delta.changes) {
-        if (c.index < 0 || c.index >= Board.cellCount) {
+        if (c.index < 0 || c.index >= solution.length) {
           return 'histórico fora do tabuleiro';
         }
         final (from, to) = forward ? (c.before, c.after) : (c.after, c.before);
@@ -184,29 +198,18 @@ final class GameSession {
         if (_hasNumberAndNotes(to)) {
           return 'célula ${c.index} com número e rascunho';
         }
+        if (_isTooBig(to)) return 'número grande demais no histórico';
         cells[c.index] = to;
       }
     }
     return null;
   }
 
-  static bool _isValidGrid(List<int> grid) {
-    final rows = List<int>.filled(9, 0);
-    final cols = List<int>.filled(9, 0);
-    final boxes = List<int>.filled(9, 0);
-    for (var i = 0; i < Board.cellCount; i++) {
-      final v = grid[i];
-      if (v < 1 || v > 9) return false;
-      final bit = 1 << v;
-      final r = Board.rowOf(i);
-      final c = Board.colOf(i);
-      final b = Board.boxOf(i);
-      if ((rows[r] | cols[c] | boxes[b]) & bit != 0) return false;
-      rows[r] |= bit;
-      cols[c] |= bit;
-      boxes[b] |= bit;
-    }
-    return true;
+  static bool _isValidGrid(List<int> grid, Variant variant) {
+    if (grid.any((v) => v < 1 || v > variant.size)) return false;
+    return variant.units.every(
+      (unit) => {for (final i in unit) grid[i]}.length == variant.size,
+    );
   }
 
   GameSession copyWith({

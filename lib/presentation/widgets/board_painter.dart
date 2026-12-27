@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sudoku/domain/entities/board.dart';
 import 'package:sudoku/domain/entities/game_session.dart';
 import 'package:sudoku/domain/entities/hint.dart';
+import 'package:sudoku/domain/entities/variant.dart';
 import 'package:sudoku/presentation/hint_text.dart';
 import 'package:sudoku/presentation/theme/sudoku_tokens.dart';
 
@@ -38,7 +39,8 @@ class HintMarks {
     );
   }
 
-  /// Linhas (0 a 8), colunas (9 a 17) e blocos (18 a 26) contornados.
+  /// Linhas (0 a 8), colunas (9 a 17), blocos (18 a 26) e diagonais (27 e 28)
+  /// contornados.
   final List<int> units;
 
   /// Células do raciocínio, na ordem das letras.
@@ -57,7 +59,7 @@ class HintMarks {
   final bool linked;
 }
 
-/// Desenha o tabuleiro 9×9: destaques, linhas finas e grossas, números,
+/// Desenha o tabuleiro: destaques, linhas finas e grossas, diagonais, números,
 /// rascunho e a seleção.
 class BoardPainter extends CustomPainter {
   new({
@@ -78,6 +80,9 @@ class BoardPainter extends CustomPainter {
   });
 
   final GameSession session;
+
+  Variant get _variant => session.variant;
+
   final SudokuTokens tokens;
 
   /// Fonte do tema (a do sistema); o painter não herda estilos de texto.
@@ -119,33 +124,39 @@ class BoardPainter extends CustomPainter {
       width * math.min(1, cell / 32);
 
   /// Índice da célula sob [position], ou `null` fora do tabuleiro.
-  static int? cellAt(Offset position, Size size) {
+  static int? cellAt(
+    Offset position,
+    Size size, {
+    Variant variant = Variant.classic,
+  }) {
     if (position.dx < 0 ||
         position.dy < 0 ||
         position.dx >= size.width ||
         position.dy >= size.height) {
       return null;
     }
-    final col = (position.dx / (size.width / 9)).floor().clamp(0, 8);
-    final row = (position.dy / (size.height / 9)).floor().clamp(0, 8);
-    return row * 9 + col;
+    final n = variant.size;
+    final col = (position.dx / (size.width / n)).floor().clamp(0, n - 1);
+    final row = (position.dy / (size.height / n)).floor().clamp(0, n - 1);
+    return row * n + col;
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = size.width / 9;
+    final cell = size.width / _variant.size;
     final fill = Paint()..style = PaintingStyle.fill;
 
     canvas.drawRect(Offset.zero & size, fill..color = tokens.surface);
 
     // Destaques de fundo.
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < _variant.cellCount; i++) {
       final color = backgroundFor(i);
       if (color == null) continue;
       final rect = i == selected ? _selectedRect(i, cell) : _rect(i, cell);
       canvas.drawRect(rect, fill..color = color);
     }
 
+    if (_variant.diagonals) _drawDiagonals(canvas, size, cell);
     _drawGrid(canvas, size, cell);
 
     // Seleção: borda de 2px em ink, por dentro da célula.
@@ -173,7 +184,7 @@ class BoardPainter extends CustomPainter {
       );
     }
 
-    for (var i = 0; i < Board.cellCount; i++) {
+    for (var i = 0; i < _variant.cellCount; i++) {
       final c = session.board[i];
       if (!c.isEmpty) {
         _drawNumber(canvas, i, cell);
@@ -193,7 +204,16 @@ class BoardPainter extends CustomPainter {
       ..strokeWidth = 3
       ..color = tokens.accent;
     for (final unit in hint.units) {
-      canvas.drawRect(_unitRect(unit, cell).deflate(1.5), stroke);
+      if (unit < 27) {
+        canvas.drawRect(_unitRect(unit, cell).deflate(1.5), stroke);
+        continue;
+      }
+      // Uma diagonal não é um retângulo: contorna casa por casa.
+      for (var i = 0; i < _variant.cellCount; i++) {
+        if (_variant.isOnDiagonal(unit - 27, i)) {
+          canvas.drawRect(_rect(i, cell).deflate(1.5), stroke);
+        }
+      }
     }
     if (hint.linked) {
       // Só entre as casas: dentro delas, a linha cobriria a letra.
@@ -304,12 +324,14 @@ class BoardPainter extends CustomPainter {
 
   /// Centro do lugar [k] (0 a 8) da grade 3×3 de anotações da célula. A folga
   /// é para os números não encostarem nas linhas dos blocos.
-  static Offset _miniCenter(int i, int k, double cell) {
+  Offset _miniCenter(int i, int k, double cell) {
     final rect = _rect(i, cell).deflate(1.5);
     final mini = _miniSide(cell);
+    // Com seis números são só duas fileiras, centradas.
+    final top = (3 - _variant.size / 3) / 2;
     return Offset(
       rect.left + mini * (k % 3 + 0.5),
-      rect.top + mini * (k ~/ 3 + 0.5),
+      rect.top + mini * (top + k ~/ 3 + 0.5),
     );
   }
 
@@ -323,7 +345,7 @@ class BoardPainter extends CustomPainter {
     final hl = highlightNumber;
     if (hl != null && value == hl) return tokens.sameNumber;
     final sel = selected;
-    if (highlightUnits && sel != null && Board.sharesUnit(sel, i)) {
+    if (highlightUnits && sel != null && _variant.sharesUnit(sel, i)) {
       return tokens.highlight;
     }
     return null;
@@ -336,18 +358,18 @@ class BoardPainter extends CustomPainter {
     final thick = Paint()
       ..color = tokens.ink
       ..strokeWidth = _scaled(thickLine, cell);
-    for (var k = 1; k < 9; k++) {
-      if (k % 3 == 0) continue;
-      final p = k * cell;
-      canvas
-        ..drawLine(Offset(p, 0), Offset(p, size.height), thin)
-        ..drawLine(Offset(0, p), Offset(size.width, p), thin);
-    }
-    for (final k in const [3, 6]) {
-      final p = k * cell;
-      canvas
-        ..drawLine(Offset(p, 0), Offset(p, size.height), thick)
-        ..drawLine(Offset(0, p), Offset(size.width, p), thick);
+    final Variant(size: n, :boxRows, :boxCols) = _variant;
+    // As grossas por cima das finas.
+    for (final (paint, isBox) in [(thin, false), (thick, true)]) {
+      for (var k = 1; k < n; k++) {
+        final p = k * cell;
+        if ((k % boxCols == 0) == isBox) {
+          canvas.drawLine(Offset(p, 0), Offset(p, size.height), paint);
+        }
+        if ((k % boxRows == 0) == isBox) {
+          canvas.drawLine(Offset(0, p), Offset(size.width, p), paint);
+        }
+      }
     }
     canvas.drawRect(
       (Offset.zero & size).deflate(_scaled(thickLine, cell) / 2),
@@ -357,6 +379,33 @@ class BoardPainter extends CustomPainter {
         ..color = tokens.ink,
     );
   }
+
+  /// Um traço por diagonal: elas não dependem da cor. Onde há número ou
+  /// anotação, o traço só aparece nos cantos da casa.
+  void _drawDiagonals(Canvas canvas, Size size, double cell) {
+    canvas.save();
+    for (var i = 0; i < _variant.cellCount; i++) {
+      if (!_variant.isOnAnyDiagonal(i)) continue;
+      final c = session.board[i];
+      final marked = hint?.candidates.containsKey(i) ?? false;
+      if (c.isEmpty && !c.hasNotes && !marked) continue;
+      canvas.clipRect(
+        _rect(i, cell).deflate(cell * 0.16),
+        clipOp: ClipOp.difference,
+      );
+    }
+    final line = Paint()
+      ..color = tokens.gridLine
+      ..strokeWidth = _scaled(2, cell);
+    canvas
+      ..drawLine(Offset.zero, size.bottomRight(Offset.zero), line)
+      ..drawLine(size.topRight(Offset.zero), size.bottomLeft(Offset.zero), line)
+      ..restore();
+  }
+
+  /// No 6×6 as casas são maiores, e os números também.
+  double _fontSize(double largest, double wanted) =>
+      math.min(largest * 9 / _variant.size, wanted);
 
   void _drawNumber(Canvas canvas, int i, double cell) {
     final c = session.board[i];
@@ -371,7 +420,7 @@ class BoardPainter extends CustomPainter {
     // Erro nunca depende só da cor: fica em negrito e sublinhado.
     final style = SudokuTokens.boardNumber.copyWith(
       fontFamily: fontFamily,
-      fontSize: math.min(28, cell * 0.66),
+      fontSize: _fontSize(28, cell * 0.66),
       color: color,
       fontWeight: c.isGiven
           ? FontWeight.w600
@@ -412,7 +461,7 @@ class BoardPainter extends CustomPainter {
     final onSelected = i == selected;
     final base = SudokuTokens.boardPencil.copyWith(
       fontFamily: fontFamily,
-      fontSize: math.min(13, cell * 0.3),
+      fontSize: _fontSize(13, cell * 0.3),
       color: onSelected ? tokens.onSelectedCell : tokens.inkMuted,
     );
     for (final n in session.board[i].noteList) {
@@ -454,22 +503,29 @@ class BoardPainter extends CustomPainter {
   Rect _selectedRect(int i, double cell) =>
       _rect(i, cell).deflate(cell * (1 - selectScale) / 2);
 
-  static Rect _unitRect(int unit, double cell) {
+  /// Retângulo da linha, da coluna ou do bloco [unit].
+  Rect _unitRect(int unit, double cell) {
     final n = unit % 9;
+    final Variant(:size, :boxRows, :boxCols) = _variant;
+    final across = size ~/ boxCols;
     return switch (unit ~/ 9) {
-      0 => Rect.fromLTWH(0, n * cell, 9 * cell, cell),
-      1 => Rect.fromLTWH(n * cell, 0, cell, 9 * cell),
+      0 => Rect.fromLTWH(0, n * cell, size * cell, cell),
+      1 => Rect.fromLTWH(n * cell, 0, cell, size * cell),
       _ => Rect.fromLTWH(
-        n % 3 * 3 * cell,
-        n ~/ 3 * 3 * cell,
-        3 * cell,
-        3 * cell,
+        n % across * boxCols * cell,
+        n ~/ across * boxRows * cell,
+        boxCols * cell,
+        boxRows * cell,
       ),
     };
   }
 
-  static Rect _rect(int i, double cell) =>
-      Rect.fromLTWH((i % 9) * cell, (i ~/ 9) * cell, cell, cell);
+  Rect _rect(int i, double cell) => Rect.fromLTWH(
+    _variant.colOf(i) * cell,
+    _variant.rowOf(i) * cell,
+    cell,
+    cell,
+  );
 
   @override
   bool shouldRepaint(BoardPainter oldDelegate) =>
