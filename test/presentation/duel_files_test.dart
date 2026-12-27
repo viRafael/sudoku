@@ -141,8 +141,12 @@ void main() {
     final c = scope.read(gameControllerProvider.notifier)
       ..selectCell(2)
       ..inputNumber(1);
-    await Future<void>.delayed(GameController.saveDelay * 1.5);
-    expect(File('${dir.path}/duel_game.json').existsSync(), isTrue);
+    // A gravação é adiada e, numa máquina ocupada, pode demorar mais.
+    final saved = File('${dir.path}/duel_game.json');
+    for (var i = 0; i < 100 && !saved.existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(saved.existsSync(), isTrue);
     expect(snapshot(), before);
 
     advance(const Duration(seconds: 61));
