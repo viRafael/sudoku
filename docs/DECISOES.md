@@ -185,6 +185,7 @@ O plano completo, com as opções comparadas, está em [PLANO_1.2.0.md](PLANO_1.
 | # | Decisão | Motivo | Onde |
 |---|---|---|---|
 | D130 | Estatísticas, desafio diário e duelo entram no escopo. Rede, contas, ranking, sequências de dias e notificações continuam fora. Revê a parte da D92 que recusava estatísticas | Pedido na pesquisa com jogadores; os princípios do PRD continuam valendo | `PRD.md`, RF18 a RF20 e RNF12 |
+| D131 | A gravação atômica, a fila e a cópia do arquivo ilegível saem de `FileGameRepository` para `JsonFileStore`, que cada arquivo novo reutiliza. O `saved_game.json` continua igual, byte a byte | Estatísticas, diário e duelo precisam da mesma segurança, e cada um fica no seu arquivo. Um teste compara com um arquivo gravado pelo código da v1.1.0 | `JsonFileStore`, `saved_game_bytes_test` |
 
 ### Cobertura da PRD
 
