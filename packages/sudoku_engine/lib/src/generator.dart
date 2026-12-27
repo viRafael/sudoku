@@ -212,7 +212,6 @@ class Generator {
   ///
   /// O solver preenche a grade vazia sempre a partir do canto superior
   /// esquerdo, o que dá um viés de posição medido em 100 mil grades (MG-04).
-  @visibleForTesting
   static List<int> shuffleGrid(List<int> grid, Random rng) {
     List<int> three() {
       final list = [0, 1, 2];

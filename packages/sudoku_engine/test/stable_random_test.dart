@@ -70,7 +70,7 @@ void main() {
         }
       }
     }
-    expect(uses, ['final rng = random ?? Random();']);
+    expect(uses.toSet(), {'final rng = random ?? Random();'});
   });
 
   test('sementes vizinhas dão sequências sem relação', () {

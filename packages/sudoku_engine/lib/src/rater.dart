@@ -202,6 +202,26 @@ class Rater {
   Rating rate(List<int> cells, {Technique upTo = Technique.contradiction}) =>
       _rate(cells, upTo, null);
 
+  /// Até onde dá para preencher [cells] sem as técnicas [except] e sem
+  /// contradição: os números do tabuleiro quando nada mais avança.
+  ///
+  /// `null` se as pistas tiverem conflito ou se esse raciocínio chegar a um
+  /// absurdo.
+  List<int>? fillWithout(List<int> cells, Set<Technique> except) {
+    checkShape(cells);
+    final state = _State.fromGivens(cells);
+    if (state == null) return null;
+    final allowed = [
+      for (final t in Technique.values)
+        if (t != Technique.contradiction && !except.contains(t)) t,
+    ];
+    while (!state.isSolved) {
+      if (state.isBroken) return null;
+      if (!allowed.any(state.apply)) break;
+    }
+    return List.unmodifiable(state.values);
+  }
+
   /// Como [rate], mas confere depois de cada passo que nenhuma técnica tirou
   /// de uma célula o valor de [solution]. Lança [StateError] se tirar.
   @visibleForTesting
